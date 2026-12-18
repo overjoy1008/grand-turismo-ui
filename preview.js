@@ -252,6 +252,7 @@ function centerInstruments() {
   // Reserve the same center line even when a vertical scrollbar is visible.
   stage.scrollLeft = Math.max(0, (stage.scrollWidth - stage.offsetWidth) / 2);
   if (instruments.dataset.view === "both") stage.scrollTop = stage.scrollHeight;
+  if (instruments.dataset.view === "center") stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
 }
 
 new ResizeObserver(centerInstruments).observe(stage);

@@ -4,9 +4,11 @@
 
 [![Original 계기판의 어두운 배경과 흰 차체 배경 동시 재생](docs/media/original-tones.gif)](docs/media/original-tones.mp4?raw=1)
 
-**[Original 영상 다운로드 · 1080p 60fps](docs/media/original-tones.mp4?raw=1)**　[어두운 배경](docs/media/original.jpg)　[흰 차체](docs/media/original-light.jpg)　[트랙 맵 확대](#오른쪽-아래-트랙-맵)　[상태등 확대](docs/media/status-lights.jpg)
+**[전체 화면 영상 · 1080p 60fps](docs/media/original-tones.mp4?raw=1)**　[1920×1080 어두운 배경](docs/media/original.jpg)　[1920×1080 흰 차체](docs/media/original-light.jpg)
 
-위쪽은 어두운 배경, 아래쪽은 흰 차체다. 두 화면 모두 같은 프레임을 브라우저에서 캡처했다. GIF는 15fps로 재생되므로 한 프레임만 켜지는 ABS까지 확인하려면 60fps 영상을 사용한다.
+[중앙 계기판](#중앙-계기판) · [전체 트랙 맵과 바람](#오른쪽-위-전체-트랙-맵과-바람) · [좌측 계기](#좌측-계기) · [상태등](#상태등) · [주변 트랙 맵](#오른쪽-아래-트랙-맵)
+
+위쪽은 어두운 배경, 아래쪽은 흰 차체다. 두 화면 모두 같은 시점의 브라우저 캡처다. 비교 영상은 위아래 지도 사이의 여백을 줄였고, 사진은 1920×1080 배치를 유지한다. GIF는 15fps로 재생되므로 한 프레임만 켜지는 ABS는 60fps 영상에서 확인할 수 있다.
 
 | 시점 | 프레임 | 확인할 부분 |
 | --- | ---: | --- |
@@ -34,9 +36,17 @@ python -m http.server 4197 --bind 127.0.0.1
 
 ## 중앙 계기판
 
+[![Original 중앙 계기판과 좌우 페달을 같은 프레임에서 두 배경으로 비교](docs/media/center-tones.gif)](docs/media/center-tones.mp4?raw=1)
+
+**[중앙 계기판 영상 · 60fps](docs/media/center-tones.mp4?raw=1)**　[변속 직전 확대 사진](docs/media/center.jpg)　[제동 확대 사진](docs/media/center-braking.jpg)
+
 [중앙 계기판 열기](http://127.0.0.1:4197/?view=center#original)에서 조향점, RPM, 속도, 기어, 권장 기어와 측면 표시를 양쪽 페달과 함께 볼 수 있다. **가속**을 누르면 오른쪽 스로틀이, **제동**을 누르면 왼쪽 브레이크가 차오른다. 전체 화면과 단독 보기 모두 속도와 기어 사이의 구분선을 화면 가로 중앙에 맞춘다.
 
 ## 오른쪽 위 전체 트랙 맵과 바람
+
+[![고정된 전체 코스 위를 따라 움직이는 내 차와 주변 차량, 지도 아래 풍향과 풍속](docs/media/course-map.gif)](docs/media/course-map.mp4?raw=1)
+
+**[전체 트랙 맵 영상 · 60fps](docs/media/course-map.mp4?raw=1)**　[코너 확대 사진](docs/media/course-map.jpg)　[풍향과 풍속 확대 사진](docs/media/wind.jpg)
 
 [전체 트랙 맵 열기](http://127.0.0.1:4197/?view=overview#original)에서 **코스 · 분기선 · 구간선 · 내 차 · 주변 차량 · 풍향 · 풍속**을 하나씩 켜고 끌 수 있다. 이 지도에서는 코스가 고정되고 차량이 움직인다.
 

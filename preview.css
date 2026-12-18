@@ -105,7 +105,7 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 .readouts:has(hud-speedometer:not([hidden])) + hud-pedals { margin-top: 14em; }
 
 /* The center axis is independent of the space used by either side of the HUD. */
-#stage:has([data-view="both"]) {
+#stage:has([data-view="both"], [data-view="center"]) {
   container-type: size;
   overflow: auto;
 }
@@ -126,11 +126,14 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 }
 
 #instruments[data-view="center"] {
-  --hud-scale: min(3px, (100vw - 24px) / 580, max(1px, (100svh - 418px) / 177));
+  --hud-scale: min(3px, (100cqw - 24px) / 580, 100cqh / var(--cluster-height, 146));
+  grid-template-rows: 12em 28em 49em 16em;
+  padding-block: 12em;
   width: 580em;
 }
 
 #instruments[data-view="center"]:has(hud-pedals[layout="horizontal"]) {
+  --cluster-height: 168;
   grid-template-rows: 12em 28em 49em auto;
 }
 
