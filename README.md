@@ -1,10 +1,22 @@
 # 주행 HUD 컴포넌트
 
-오텀 링에서 측정한 13초의 주행 데이터를 바탕으로 계기판을 재생한다. 속도계부터 개별 상태등까지 각각 확대하고, 같은 프레임에서 Original과 Alternate를 비교할 수 있다.
+오텀 링 주행 영상에서 읽은 13초 분량의 표시값으로 계기판을 재생한다. 속도계부터 개별 상태등까지 각각 확대하고, 같은 프레임에서 Original과 Alternate를 비교할 수 있다.
 
-![가속 5.30초의 Original 구현 화면](docs/media/original.jpg)
+[![위쪽은 Original, 아래쪽은 Alternate로 동시에 재생되는 주행 HUD](docs/media/hud-preview.gif)](docs/media/hud-comparison.mp4?raw=1)
 
-## 미리보기
+**[비교 영상 다운로드 · 1080p 60fps](docs/media/hud-comparison.mp4?raw=1)**　[Original 가속 화면](docs/media/original.jpg)　[Alternate 제동 화면](docs/media/alternate.jpg)　[상태등 확대](docs/media/status-lights.jpg)
+
+위 GIF는 15fps 미리보기다. 한 프레임만 켜지는 ABS까지 확인하려면 60fps 영상을 사용한다. 위아래 화면은 브라우저에서 같은 프레임을 각각 캡처했다. 두 배치 모두 밝은 배경과 어두운 배경을 지원한다.
+
+| 시점 | 프레임 | 확인할 부분 |
+| --- | ---: | --- |
+| 2.50초 | 150 | Original의 빨간 조향점이 중앙 기준점과 거의 같은 높이에 있다. |
+| 5.30초 | 318 | 왼쪽 측면의 안쪽 반원이 붉게 켜져 있다. |
+| 5.67초 | 340 | ABS가 처음으로 한 프레임 동안 붉게 켜진다. |
+| 7.50초 | 450 | ABS가 켜진 상태에서 두 페달 배치의 제동량을 비교할 수 있다. |
+| 12.98초 | 779 | 오른쪽 측면 표시와 권장 2단이 보인다. |
+
+## 로컬 미리보기
 
 [index.html](index.html)을 브라우저에서 열면 된다. 필요한 서체와 표시값은 저장소에 포함돼 있다.
 
@@ -30,6 +42,8 @@ python -m http.server 4197 --bind 127.0.0.1
 | [`hud-odometer`](components/odometer.js) | `value`는 0~999999.9다. 정수 여섯 자리와 소수 한 자리를 표시한다. |
 
 ## 상태등
+
+![340프레임에 동시에 켜진 ABS와 왼쪽 측면 표시](docs/media/status-lights.jpg)
 
 [상태등 열기](http://127.0.0.1:4197/?view=lights)에서 **표시할 상태등**을 선택하면 각각의 기호를 확대할 수 있다. **가속** 표본에서는 왼쪽 측면 표시가, **제동** 표본에서는 ABS가 붉게 켜진다. 재생을 멈추고 프레임 슬라이더에 초점을 두면 방향키로 한 프레임씩 이동할 수 있다.
 

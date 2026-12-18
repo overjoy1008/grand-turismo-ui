@@ -393,8 +393,9 @@ select:disabled { opacity: 0.45; cursor: default; }
   .fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .fields label[data-part="speed"] { grid-column: span 3; }
   .fields label[data-part="gear"] { grid-column: span 2; }
-  #vehicle-settings .fields, #light-settings { grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); }
-  #light-settings label:first-child { grid-column: 1 / -1; }
+  #vehicle-settings .fields { grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); }
+  #light-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #light-settings label:first-child, #light-settings:has(label[hidden]) label { grid-column: 1 / -1; }
   .inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inputs label[data-part="fuel"] { grid-column: 1 / -1; }
   .inputs label:not([hidden]):only-child,
