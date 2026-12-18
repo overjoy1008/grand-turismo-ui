@@ -1,0 +1,52 @@
+hud-lap-timer, hud-lap-record {
+  display: block;
+  position: relative;
+  font: 400 var(--hud-scale, 1px)/1 Arial, sans-serif;
+  color: #fafafa;
+}
+
+hud-lap-timer[hidden], hud-lap-record[hidden],
+hud-lap-timer [data-layer][hidden], hud-lap-record [data-layer][hidden] { display: none; }
+
+hud-lap-timer { width: 226em; height: 38em; }
+hud-lap-timer svg, hud-lap-record svg { display: block; width: 100%; height: 100%; }
+
+.timer-digits {
+  font: 400 22.25px/1 var(--hud-digits, "HUD Wide", Michroma, sans-serif);
+  font-feature-settings: "ss01";
+  text-rendering: geometricPrecision;
+  text-anchor: middle;
+  fill: currentColor;
+  stroke: rgb(0 0 0 / 47%);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 51%));
+}
+
+hud-lap-record { width: 182em; height: 32em; }
+hud-lap-record > span { position: absolute; inset: 0 0 0 44em; }
+
+hud-lap-record .record-lap {
+  inset: 0 auto 0 0;
+  width: 42em;
+  display: grid;
+  place-items: center;
+  border-radius: 1em;
+  background: rgb(255 255 255 / 62%);
+  color: #050505;
+}
+
+.record-lap b { font-size: 18.5em; transform: translate(.02em, .05em); }
+.record-plate { background: linear-gradient(to right, rgb(0 0 0 / 34%) 72%, transparent); }
+.record-time { width: 90em; fill: currentColor; }
+.record-time span {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  font-size: 17em;
+  font-variant-numeric: tabular-nums;
+}
+
+hud-lap-record:is([milliseconds], [blink-off]) svg,
+.record-time span:empty { display: none; }

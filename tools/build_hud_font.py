@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -61,6 +62,8 @@ figures["nine"] = figures["six"]
 
 def build():
     paths = {".notdef": "M0 0 H320 V240 H0 Z" + counter(35, 205), "space": "", **figures}
+    # The timer uses an open top bar without the speedometer's short hook.
+    paths["seven.timer"] = "M0 0 H320 V37 L100 240 H47 L269 35 H0 Z"
     glyphs, metrics = {}, {}
     for name, path in paths.items():
         pen = TTGlyphPen(None)
@@ -84,6 +87,7 @@ def build():
     font.setupOS2(sTypoAscender=280, sTypoDescender=-40, usWinAscent=280,
                   usWinDescent=40, sCapHeight=CAP, fsType=0)
     font.setupPost(isFixedPitch=1)
+    addOpenTypeFeaturesFromString(font.font, "feature ss01 { sub seven by seven.timer; } ss01;")
     font.font.flavor = "woff2"
     font.save(OUTPUT)
 

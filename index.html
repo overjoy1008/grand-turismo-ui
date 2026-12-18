@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>주행 HUD · 계기판 미리보기</title>
-  <link rel="stylesheet" href="./components/instruments.css?v=7">
+  <link rel="stylesheet" href="./components/instruments.css?v=8">
   <link rel="stylesheet" href="./components/track-map.css?v=3">
   <link rel="stylesheet" href="./components/course-map.css?v=2">
   <link rel="stylesheet" href="./components/race.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=16">
+  <link rel="stylesheet" href="./components/lap-timing.css?v=2">
+  <link rel="stylesheet" href="./preview.css?v=17">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -24,10 +25,11 @@
   <script defer src="./components/wind.js"></script>
   <script defer src="./components/race-summary.js"></script>
   <script defer src="./components/standings.js"></script>
+  <script defer src="./components/lap-timing.js?v=1"></script>
   <script defer src="./preview-traces.js?v=3"></script>
   <script defer src="./preview-map.js?v=2"></script>
-  <script defer src="./preview-race.js"></script>
-  <script defer src="./preview.js?v=11"></script>
+  <script defer src="./preview-race.js?v=2"></script>
+  <script defer src="./preview.js?v=12"></script>
 </head>
 <body>
   <main>
@@ -49,6 +51,8 @@
         <button type="button" data-value="wind" aria-pressed="false">풍향·풍속</button>
         <button type="button" data-value="standings" aria-pressed="false">순위표</button>
         <button type="button" data-value="laps" aria-pressed="false">순위·랩</button>
+        <button type="button" data-value="timer" aria-pressed="false">랩 타이머</button>
+        <button type="button" data-value="records" aria-pressed="false">랩 기록</button>
       </div>
       <div class="switch" role="group" aria-label="HUD 스타일" id="layout" data-part="steer pedals">
         <button type="button" data-value="original" aria-pressed="true" title="곡선 조향과 세로 페달">
@@ -127,6 +131,8 @@
           </div>
           <hud-standings data-part="standings"></hud-standings>
         </div>
+        <hud-lap-timer data-part="timer"></hud-lap-timer>
+        <hud-lap-record data-part="records" lap="1"></hud-lap-record>
       </div>
     </section>
 
@@ -147,6 +153,11 @@
         <button type="button" data-value="310" data-race-sample aria-pressed="false" hidden>3위 진입 <span>5.17초</span></button>
         <button type="button" data-value="359" data-race-sample aria-pressed="false" hidden>뒤차 격차 <span>5.98초</span></button>
         <button type="button" data-value="701" data-race-sample aria-pressed="false" hidden>최종 순서 <span>11.68초</span></button>
+        <button type="button" data-value="12" data-timing-sample aria-pressed="false" hidden>첫 표시 <span>0.20초</span></button>
+        <button type="button" data-value="42" data-timing-sample aria-pressed="false" hidden>기록 숨김 <span>0.70초</span></button>
+        <button type="button" data-value="460" data-timing-sample aria-pressed="false" hidden>10초 진입 <span>7.67초</span></button>
+        <button type="button" data-value="461" data-timing-sample aria-pressed="false" hidden>10초 유지 <span>7.68초</span></button>
+        <button type="button" data-value="779" data-timing-sample aria-pressed="false" hidden>마지막 <span>12.98초</span></button>
       </div>
       <div class="fields">
         <label data-part="speed">속도<input id="speed" type="number" min="0" max="999" step="1"></label>
@@ -213,9 +224,22 @@
         <button type="button" data-section="intervals" aria-pressed="true">앞뒤 간격</button>
         <button type="button" id="reset-race">전체 표시</button>
       </div>
+      <div id="timer-settings" class="layer-settings" role="group" aria-label="랩 타이머 요소" hidden>
+        <button type="button" data-layer="plate" aria-pressed="true">배경판</button>
+        <button type="button" data-layer="clock" aria-pressed="true">분·초</button>
+        <button type="button" data-layer="fraction" aria-pressed="true">밀리초</button>
+        <button type="button">전체 표시</button>
+      </div>
+      <div id="records-settings" class="layer-settings" role="group" aria-label="랩 기록 요소" hidden>
+        <button type="button" data-layer="number" aria-pressed="true">랩 번호</button>
+        <button type="button" data-layer="plate" aria-pressed="true">배경판</button>
+        <button type="button" data-layer="time" aria-pressed="true">기록</button>
+        <button type="button">전체 표시</button>
+      </div>
       <div id="lap-settings" hidden>
         <label>현재 랩<input id="current-lap" type="number" min="1" max="6" value="1"></label>
         <label>총 랩<input id="total-laps" type="number" min="1" max="99" value="6"></label>
+        <label hidden>랩 기록 (초)<input id="record-time" type="number" min="0" max="5999.999" step=".001" placeholder="--:--.---"></label>
         <button type="button" id="reset-laps">영상 기준값</button>
       </div>
       <div id="map-settings" role="group" aria-label="트랙 맵 요소" hidden>

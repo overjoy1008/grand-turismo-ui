@@ -45,3 +45,28 @@ function raceSample(frame) {
     changeAge: frame - 304
   };
 }
+
+// The timer starts 139 ticks into lap one. At these points the displayed
+// time is one 60 Hz tick ahead of the clip. End frames are exclusive.
+const timerAdvance = [
+  [445, 446], [448, 449], [451, 452], [454, 455], [457, 458], [460, 461],
+  [463, 465], [466, 468], [469, 471], [472, 474], [475, 477], [478, 480],
+  [481, 483], [484, 502], [504, 508], [509, 511], [512, 526], [528, 529],
+  [530, 532], [533, 534], [536, 538], [539, 541], [542, 543], [548, 549],
+  [551, 552], [554, 556], [558, 559], [561, 562], [563, 564], [567, 568]
+];
+
+// Only the dashes and punctuation blink. The index and strip stay visible.
+const recordVisible = [
+  [12, 42], [72, 101], [131, 161], [191, 221], [251, 281], [311, 341],
+  [371, 401], [431, 461], [491, 521], [551, 582], [612, 642], [672, 702], [732, 762]
+];
+
+function timingSample(frame) {
+  const contains = ([start, end]) => start <= frame && frame < end;
+  const ticks = frame + 139 + Number(timerAdvance.some(contains));
+  return {
+    milliseconds: Math.floor(ticks * 1000 / 60),
+    visible: recordVisible.some(contains)
+  };
+}

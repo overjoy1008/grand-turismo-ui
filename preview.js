@@ -60,6 +60,11 @@ const raceSettings = document.querySelector("#race-settings");
 const lapSettings = document.querySelector("#lap-settings");
 const currentLap = document.querySelector("#current-lap");
 const totalLaps = document.querySelector("#total-laps");
+const lapTimer = document.querySelector("hud-lap-timer");
+const lapRecord = document.querySelector("hud-lap-record");
+const recordTime = document.querySelector("#record-time");
+const timerSettings = document.querySelector("#timer-settings");
+const recordsSettings = document.querySelector("#records-settings");
 trackMap.route.setCourse(mapCourse);
 courseMap.setCourse(mapCourse);
 const stage = document.querySelector("#stage");
@@ -190,12 +195,19 @@ function updateLaps() {
   currentLap.value = lap;
   lapCounter.setAttribute("lap", lap);
   lapCounter.setAttribute("total", total);
+  lapRecord.setAttribute("lap", lap);
+  if (recordTime.value && recordTime.validity.valid) {
+    lapRecord.setAttribute("milliseconds", Math.round(recordTime.valueAsNumber * 1000));
+  } else {
+    lapRecord.removeAttribute("milliseconds");
+  }
 }
 
 function resetLaps() {
-  if (currentLap.value === currentLap.defaultValue && totalLaps.value === totalLaps.defaultValue) return;
+  if (currentLap.value === currentLap.defaultValue && totalLaps.value === totalLaps.defaultValue && !recordTime.value) return;
   currentLap.value = currentLap.defaultValue;
   totalLaps.value = totalLaps.defaultValue;
+  recordTime.value = "";
   updateLaps();
 }
 
@@ -206,6 +218,9 @@ function showRace(frame) {
   }
   racePosition.highlight(state.changeAge);
   standings.setRace(state);
+  const timing = timingSample(frame);
+  lapTimer.setAttribute("milliseconds", timing.milliseconds);
+  lapRecord.toggleAttribute("blink-off", !timing.visible);
 }
 
 function showFrame(frame) {
@@ -320,10 +335,15 @@ function showView(view) {
   overviewSettings.hidden = view !== "overview";
   windSettings.hidden = view !== "wind";
   raceSettings.hidden = view !== "standings";
-  lapSettings.hidden = view !== "laps";
+  timerSettings.hidden = view !== "timer";
+  recordsSettings.hidden = view !== "records";
+  lapSettings.hidden = view !== "laps" && view !== "records";
+  recordTime.parentElement.hidden = view !== "records";
   const raceView = view === "standings" || view === "laps";
+  const timingView = view === "timer" || view === "records";
   for (const button of samples.querySelectorAll("button")) {
-    button.hidden = button.hasAttribute("data-race-sample") !== raceView;
+    button.hidden = button.hasAttribute("data-race-sample") !== raceView ||
+      button.hasAttribute("data-timing-sample") !== timingView;
   }
   if (view === "wind") {
     for (const layer of [windArrow, windReading]) {
@@ -335,25 +355,28 @@ function showView(view) {
   filterLights();
 }
 
-function bindMapLayers(settings, root) {
+function bindLayers(settings, root, onChange) {
   const buttons = settings.querySelectorAll("[data-layer]");
   for (const button of buttons) {
     const layer = root.querySelector(`[data-layer="${button.dataset.layer}"]`);
     button.addEventListener("click", () => {
       const hidden = layer.toggleAttribute("hidden");
       button.setAttribute("aria-pressed", String(!hidden));
-      refreshMap(frameSlider.valueAsNumber);
+      onChange?.();
     });
   }
   settings.querySelector("button:not([data-layer])").addEventListener("click", () => {
     for (const layer of root.querySelectorAll("[data-layer]")) layer.removeAttribute("hidden");
     for (const button of buttons) button.setAttribute("aria-pressed", "true");
-    refreshMap(frameSlider.valueAsNumber);
+    onChange?.();
   });
 }
 
-bindMapLayers(mapSettings, trackMap);
-bindMapLayers(overviewSettings, document.querySelector(".course-group"));
+const syncMapLayers = () => refreshMap(frameSlider.valueAsNumber);
+bindLayers(mapSettings, trackMap, syncMapLayers);
+bindLayers(overviewSettings, document.querySelector(".course-group"), syncMapLayers);
+bindLayers(timerSettings, lapTimer);
+bindLayers(recordsSettings, lapRecord);
 
 function setRacePart(button, visible) {
   button.setAttribute("aria-pressed", String(visible));
