@@ -138,29 +138,23 @@ hud-steering {
   justify-items: center;
 }
 
-hud-steering::before {
-  content: "";
-  width: 5em;
-  height: 5em;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 28%);
+hud-steering svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-hud-steering .steer-cursor {
-  position: absolute;
-  top: calc(50% + var(--steer-drop, 0em));
-  width: 5em;
-  height: 5em;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: var(--hud-pointer, #d60831);
-}
+hud-steering .steer-center { fill: rgb(255 255 255 / 28%); }
+hud-steering .steer-cursor { fill: var(--hud-pointer, #d60831); }
 
 hud-steering[variant="alternate"] {
   width: 320em;
 }
 
 hud-steering[variant="alternate"]::before {
+  content: "";
   box-sizing: border-box;
   width: 100%;
   height: 6em;
@@ -172,11 +166,7 @@ hud-steering[variant="alternate"]::before {
   opacity: 0.65;
 }
 
-hud-steering[variant="alternate"] .steer-cursor {
-  top: 50%;
-  width: 6em;
-  height: 6em;
-}
+hud-steering[variant="alternate"] .steer-center { display: none; }
 
 /* Axle centers are 54 units apart, with a 12 × 36 fill per wheel. */
 hud-tires {

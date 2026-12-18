@@ -56,20 +56,21 @@ let animationId = null;
 
 // Expand the short traces once so that scrubbing backwards and playing
 // forwards both land on the same reading for every video frame.
-function expandTrace(points) {
-  const values = new Int16Array(lastFrame + 1);
+function expandTrace(points, precision = 1) {
+  const values = new Float64Array(lastFrame + 1);
   for (let i = 1; i < points.length; i++) {
     const [start, from] = points[i - 1];
     const [end, to] = points[i];
     for (let frame = start; frame <= end; frame++) {
-      values[frame] = Math.round(from + (to - from) * (frame - start) / (end - start));
+      const value = from + (to - from) * (frame - start) / (end - start);
+      values[frame] = Math.round(value * precision) / precision;
     }
   }
   return values;
 }
 
 const traces = Object.fromEntries(
-  Object.entries(inputTraces).map(([name, points]) => [name, expandTrace(points)])
+  Object.entries(inputTraces).map(([name, points]) => [name, expandTrace(points, name === "steer" ? 10 : 1)])
 );
 const controls = Array.from(document.querySelectorAll(".inputs input"), input => ({
   input,

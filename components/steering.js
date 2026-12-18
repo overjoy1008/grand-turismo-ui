@@ -1,12 +1,16 @@
 class HudSteering extends HTMLElement {
-  static observedAttributes = ["position"];
+  static observedAttributes = ["position", "variant"];
 
   connectedCallback() {
     if (!this.cursor) {
       this.setAttribute("role", "img");
-      this.cursor = document.createElement("span");
-      this.cursor.className = "steer-cursor";
-      this.replaceChildren(this.cursor);
+      // Both centers must go through the same subpixel-to-device-pixel transform.
+      this.innerHTML = `<svg viewBox="0 0 392 12" aria-hidden="true">
+        <circle class="steer-center" cx="196" cy="6" r="2.5"/>
+        <circle class="steer-cursor" cx="196" cy="6" r="2.5"/>
+      </svg>`;
+      this.scale = this.querySelector("svg");
+      this.cursor = this.querySelector(".steer-cursor");
     }
     this.render();
   }
@@ -26,8 +30,15 @@ class HudSteering extends HTMLElement {
   render() {
     const position = this.position;
     const offset = position / 100;
-    this.cursor.style.left = (1 + offset) * 50 + "%";
-    this.cursor.style.setProperty("--steer-drop", 14 * offset * offset + "em");
+    const alternate = this.getAttribute("variant") === "alternate";
+    const span = alternate ? 320 : 392;
+    if (this.span !== span) {
+      this.span = span;
+      this.scale.setAttribute("viewBox", "0 0 " + span + " 12");
+      this.cursor.setAttribute("r", alternate ? 3 : 2.5);
+    }
+    this.cursor.setAttribute("cx", span / 2 * (1 + offset));
+    this.cursor.setAttribute("cy", alternate ? 6 : 6 + 14 * offset * offset);
     const direction = position < 0 ? "왼쪽 " : "오른쪽 ";
     this.setAttribute("aria-label", "조향 " + (position ? direction + Math.abs(position) + "%" : "중앙"));
   }
