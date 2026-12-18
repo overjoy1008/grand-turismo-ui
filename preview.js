@@ -45,8 +45,16 @@ const lightSelect = document.querySelector("#light");
 const absState = document.querySelector("#abs-state");
 const sideState = document.querySelector("#side-state");
 const trackMap = document.querySelector("hud-track-map");
+const courseMap = document.querySelector("hud-course-map");
 const mapSettings = document.querySelector("#map-settings");
+const overviewSettings = document.querySelector("#overview-settings");
+const windSettings = document.querySelector("#wind-settings");
+const windAngle = document.querySelector("#wind-angle");
+const windSpeed = document.querySelector("#wind-speed");
+const windArrow = document.querySelector("hud-wind-arrow");
+const windReading = document.querySelector("hud-wind-speed");
 trackMap.route.setCourse(mapCourse);
+courseMap.setCourse(mapCourse);
 const stage = document.querySelector("#stage");
 const instruments = document.querySelector("#instruments");
 const samples = document.querySelector("#samples");
@@ -144,10 +152,30 @@ function setLights(abs, side) {
 }
 
 function refreshMap(frame) {
-  if (!trackMap.hidden) trackMap.setScene(mapSample(mapCamera, frame), mapSample(mapTraffic, frame));
+  if (trackMap.hidden && courseMap.hidden) return;
+  const camera = mapSample(mapCamera, frame);
+  const rivals = mapSample(mapTraffic, frame);
+  if (!trackMap.hidden) trackMap.setScene(camera, rivals);
+  if (!courseMap.hidden) {
+    const [x, y, degrees] = camera;
+    courseMap.setScene([x, y, degrees - 90], HudTrackRoute.toCourse(camera, rivals));
+  }
+}
+
+function updateWind() {
+  if (windAngle.value && windAngle.validity.valid) windArrow.setAttribute("direction", windAngle.value);
+  if (windSpeed.value && windSpeed.validity.valid) windReading.setAttribute("value", windSpeed.value);
+}
+
+function resetWind() {
+  if (windAngle.value === windAngle.defaultValue && windSpeed.value === windSpeed.defaultValue) return;
+  windAngle.value = windAngle.defaultValue;
+  windSpeed.value = windSpeed.defaultValue;
+  updateWind();
 }
 
 function showFrame(frame) {
+  resetWind();
   refreshMap(frame);
   const mph = speedChanges.findLast(([start]) => start <= frame)[1];
   const current = gearChanges.findLast(([start]) => start <= frame)[1];
@@ -221,8 +249,12 @@ function seek(value) {
 frameSlider.addEventListener("input", () => seek(frameSlider.value));
 bindButtons("#samples", seek);
 function centerInstruments() {
-  stage.scrollLeft = Math.max(0, (stage.scrollWidth - stage.clientWidth) / 2);
+  // Reserve the same center line even when a vertical scrollbar is visible.
+  stage.scrollLeft = Math.max(0, (stage.scrollWidth - stage.offsetWidth) / 2);
+  if (instruments.dataset.view === "both") stage.scrollTop = stage.scrollHeight;
 }
+
+new ResizeObserver(centerInstruments).observe(stage);
 
 function filterLights() {
   const selected = instruments.dataset.view === "lights" ? lightSelect.value : "all";
@@ -237,31 +269,54 @@ function filterLights() {
 
 function showView(view) {
   instruments.dataset.view = view;
-  const parts = view === "left" ? ["tires", "fuel", "left"] : [view];
+  const groups = {
+    left: ["tires", "fuel", "left"],
+    center: ["panel", "steer", "revs", "speed", "gear", "pedals", "center"]
+  };
+  const parts = groups[view] || [view];
   for (const part of document.querySelectorAll("[data-part]")) {
     part.hidden = view !== "both" && !part.dataset.part.split(" ").some(name => parts.includes(name));
   }
   document.querySelector("#vehicle-settings").hidden = !parts.includes("tires") && !parts.includes("fuel");
   document.querySelector("#light-settings").hidden = view !== "lights";
   mapSettings.hidden = view !== "map";
+  overviewSettings.hidden = view !== "overview";
+  windSettings.hidden = view !== "wind";
+  if (view === "wind") {
+    for (const layer of [windArrow, windReading]) {
+      layer.hidden = false;
+      overviewSettings.querySelector(`[data-layer="${layer.dataset.layer}"]`).setAttribute("aria-pressed", "true");
+    }
+  }
   refreshMap(frameSlider.valueAsNumber);
   filterLights();
 }
 
-for (const button of mapSettings.querySelectorAll("[data-layer]")) {
-  const layer = trackMap.querySelector(`[data-layer="${button.dataset.layer}"]`);
-  button.addEventListener("click", () => {
-    layer.hidden = !layer.hidden;
-    button.setAttribute("aria-pressed", String(!layer.hidden));
+function bindMapLayers(settings, root) {
+  const buttons = settings.querySelectorAll("[data-layer]");
+  for (const button of buttons) {
+    const layer = root.querySelector(`[data-layer="${button.dataset.layer}"]`);
+    button.addEventListener("click", () => {
+      const hidden = layer.toggleAttribute("hidden");
+      button.setAttribute("aria-pressed", String(!hidden));
+      refreshMap(frameSlider.valueAsNumber);
+    });
+  }
+  settings.querySelector("button:not([data-layer])").addEventListener("click", () => {
+    for (const layer of root.querySelectorAll("[data-layer]")) layer.removeAttribute("hidden");
+    for (const button of buttons) button.setAttribute("aria-pressed", "true");
     refreshMap(frameSlider.valueAsNumber);
   });
 }
 
-document.querySelector("#reset-map").addEventListener("click", () => {
-  for (const layer of trackMap.querySelectorAll("[data-layer]")) layer.hidden = false;
-  for (const button of mapSettings.querySelectorAll("[data-layer]")) button.setAttribute("aria-pressed", "true");
-  refreshMap(frameSlider.valueAsNumber);
+bindMapLayers(mapSettings, trackMap);
+bindMapLayers(overviewSettings, document.querySelector(".course-group"));
+
+windSettings.addEventListener("input", () => {
+  editReadout();
+  updateWind();
 });
+document.querySelector("#reset-wind").addEventListener("click", resetWind);
 
 lightSelect.addEventListener("change", filterLights);
 for (const select of [absState, sideState]) {

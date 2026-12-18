@@ -1,6 +1,8 @@
 // A road has width in the ground plane. Project both edges, so a distant
 // section narrows naturally even when the road changes direction.
 class HudTrackRoute extends HTMLElement {
+  static projection = { lateral: 1.4, forward: .77, perspective: .0049 };
+
   connectedCallback() {
     if (this.road) return;
     this.innerHTML = `
@@ -38,6 +40,7 @@ class HudTrackRoute extends HTMLElement {
   }
 
   project([x, y, degrees]) {
+    const projection = HudTrackRoute.projection;
     const angle = degrees * Math.PI / 180;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
@@ -47,13 +50,30 @@ class HudTrackRoute extends HTMLElement {
       for (const [u, v] of points) {
         const forward = (x - u) * cos + (y - v) * sin;
         const side = (u - x) * sin + (y - v) * cos;
-        const depth = Math.max(0.15, 1 + 0.0049 * forward);
-        d += (1.4 * side / depth).toFixed(2) + " " + (-0.77 * forward / depth).toFixed(2) + " ";
+        const depth = Math.max(0.15, 1 + projection.perspective * forward);
+        d += (projection.lateral * side / depth).toFixed(2) + " " + (-projection.forward * forward / depth).toFixed(2) + " ";
       }
       return d + "Z";
     };
     this.road.setAttribute("d", path(this.roadEdges));
     this.branch.setAttribute("d", path(this.branchEdges));
+  }
+
+  // Invert the local view so both maps use the same five moving samples.
+  static toCourse([x, y, degrees], offsets) {
+    const projection = HudTrackRoute.projection;
+    const angle = degrees * Math.PI / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const positions = [];
+    for (let i = 0; i < offsets.length; i += 3) {
+      const dy = offsets[i + 1];
+      const forward = -dy / (projection.forward + projection.perspective * dy);
+      const side = offsets[i] * (1 + projection.perspective * forward) / projection.lateral;
+      positions.push(x - forward * cos + side * sin, y - forward * sin - side * cos,
+        degrees + offsets[i + 2] - 90);
+    }
+    return positions;
   }
 }
 
@@ -71,7 +91,23 @@ class HudTrackMarker extends HTMLElement {
       </svg>`;
   }
 
-  place(x, y, heading) {
+  static placeGroup(group, positions, overhead = false) {
+    while (group.childElementCount > positions.length / 3) group.lastElementChild.remove();
+    for (let i = 0; i < positions.length; i += 3) {
+      let marker = group.children[i / 3];
+      if (!marker) {
+        marker = document.createElement("hud-track-marker");
+        group.append(marker);
+      }
+      marker.place(positions[i], positions[i + 1], positions[i + 2], overhead);
+    }
+  }
+
+  place(x, y, heading, overhead = false) {
+    if (overhead) {
+      this.style.transform = `translate(${x}em, ${y}em) rotate(${heading}deg)`;
+      return;
+    }
     const scale = 0.92 + y * 0.006;
     // The arrows are foreshortened as they swing across the road.
     const side = Math.sin(heading * Math.PI / 180) ** 2;
@@ -125,16 +161,7 @@ class HudTrackMap extends HTMLElement {
 
   setScene(camera, rivals) {
     if (!this.route.hidden) this.route.project(camera);
-    if (this.traffic.hidden) return;
-    while (this.traffic.childElementCount > rivals.length / 3) this.traffic.lastElementChild.remove();
-    for (let i = 0; i < rivals.length; i += 3) {
-      let marker = this.traffic.children[i / 3];
-      if (!marker) {
-        marker = document.createElement("hud-track-marker");
-        this.traffic.append(marker);
-      }
-      marker.place(rivals[i], rivals[i + 1], rivals[i + 2]);
-    }
+    if (!this.traffic.hidden) HudTrackMarker.placeGroup(this.traffic, rivals);
   }
 }
 

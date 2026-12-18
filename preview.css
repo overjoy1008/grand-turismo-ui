@@ -104,15 +104,34 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 .controls :is(.fields, .inputs):not(:has(label:not([hidden]))) { display: none; }
 .readouts:has(hud-speedometer:not([hidden])) + hud-pedals { margin-top: 14em; }
 
-/* At 1× the tires start at x=340 and the map ends at x=1910. */
-#instruments:has(hud-speedometer:not([hidden]) + hud-gear:not([hidden])) {
-  --hud-scale: min(2px, max(1px, (100vw - 20px) / 1900), (100vw - 20px) / 1570);
+/* The center axis is independent of the space used by either side of the HUD. */
+#stage:has([data-view="both"]) {
+  container-type: size;
+  overflow: auto;
+}
+
+#instruments:is([data-view="both"], [data-view="center"]) {
   position: relative;
-  box-sizing: content-box;
-  width: 556em;
-  padding-inline: clamp(342em, 100vw - 20px - 1228em, 672em) 672em;
-  padding-top: 141em;
-  grid-template-rows: auto auto auto 37em;
+  grid-template-columns: 100%;
+  grid-template-rows: 12em 28em 49em 37em;
+  padding-inline: 0;
+}
+
+#instruments[data-view="both"] {
+  --hud-scale: min(100cqw / 1920, 100cqh / 608);
+  width: 1920em;
+  height: clamp(608em, 100cqh, 1080em);
+  align-content: end;
+  padding-block: 0 6em;
+}
+
+#instruments[data-view="center"] {
+  --hud-scale: min(3px, (100vw - 24px) / 580, max(1px, (100svh - 418px) / 177));
+  width: 580em;
+}
+
+#instruments[data-view="center"]:has(hud-pedals[layout="horizontal"]) {
+  grid-template-rows: 12em 28em 49em auto;
 }
 
 .hud-panel:not([hidden]) ~ hud-track-map {
@@ -126,7 +145,57 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
   --hud-scale: min(3px, (100vw - 20px) / 356, max(.8px, (100svh - var(--map-controls, 328px)) / 288));
 }
 
-#map-settings:not([hidden]) {
+.course-group {
+  position: relative;
+  width: 228em;
+  height: 280em;
+}
+
+#instruments[data-view="both"] .course-group {
+  position: absolute;
+  left: calc(50% + 578em);
+  top: 22em;
+}
+
+.wind-readout {
+  position: absolute;
+  left: 65em;
+  top: 243em;
+  display: grid;
+  grid-template-columns: 32em auto;
+  column-gap: 11em;
+  align-items: center;
+  width: max-content;
+}
+
+.wind-readout hud-wind-speed { grid-column: 2; }
+
+#instruments[data-view="overview"] {
+  --hud-scale: min(3px, (100vw - 20px) / 264, max(.8px, (100svh - var(--map-controls, 328px)) / 316));
+}
+
+#instruments[data-view="wind"] {
+  --hud-scale: min(7px, (100vw - 24px) / 168, max(2px, (100svh - 380px) / 68));
+}
+
+#instruments[data-view="wind"] :is(.course-group, .wind-readout) {
+  position: static;
+  width: auto;
+  height: auto;
+}
+
+#wind-settings:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+#wind-settings button { border-color: var(--line); }
+
+:is(#map-settings, #overview-settings):not([hidden]) {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
@@ -134,7 +203,7 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
   padding-top: 14px;
 }
 
-#map-settings button {
+:is(#map-settings, #overview-settings) button {
   padding: 7px 2px;
   font-size: 12px;
   border-color: var(--line);
@@ -385,16 +454,21 @@ select:disabled { opacity: 0.45; cursor: default; }
 
 #vehicle-settings input[type="text"] { text-transform: uppercase; }
 
-@media (max-width: 1360px) {
+@media (max-width: 1660px) {
   .switch button { padding-inline: 9px; }
   .tools { gap: 5px; }
 }
 
-@media (min-width: 701px) and (max-width: 1200px) {
+@media (min-width: 701px) and (max-width: 1510px) {
   header { display: grid; grid-template-columns: auto auto; justify-content: center; }
   #view, #layout[hidden] + .tools { grid-column: 1 / -1; justify-self: center; }
   #layout { justify-self: end; }
-  #instruments[data-view="map"] { --map-controls: 380px; }
+  #instruments { --map-controls: 380px; }
+}
+
+@media (min-width: 701px) and (max-width: 975px) {
+  #view { display: grid; grid-template-columns: repeat(7, auto); }
+  #instruments { --map-controls: 416px; }
 }
 
 @media (max-width: 700px) {
@@ -402,10 +476,10 @@ select:disabled { opacity: 0.45; cursor: default; }
   #instruments:is([data-view="left"], [data-view="tires"], [data-view="fuel"]) {
     --status-height: max(1.5px, (100svh - 525px) / 146);
   }
-  #view { display: grid; flex-basis: 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 430px; }
+  #view { display: grid; flex-basis: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 480px; }
   #view button { padding: 6px 2px; }
-  #view button:first-child { grid-column: 1 / -1; }
-  #instruments[data-view="map"] { --map-controls: 438px; }
+  #view button:nth-child(-n+2) { grid-column: span 2; }
+  #instruments { --map-controls: 472px; }
   .fields, .inputs { grid-auto-flow: row; gap: 10px 14px; }
   .fields { grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); }
   .inputs { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
@@ -417,6 +491,10 @@ select:disabled { opacity: 0.45; cursor: default; }
 }
 
 @media (max-width: 520px) {
+  #stage:has(#instruments:is([data-view="both"], [data-view="center"])) { min-height: 126px; }
+  .controls { padding-block: 12px 16px; }
+  #wind-settings:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #wind-settings button { grid-column: 1 / -1; }
   .samples { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
   .samples button { padding: 5px 0; }
   .samples span { display: block; font-size: 11px; margin-top: 2px; color: var(--muted); }

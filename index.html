@@ -6,7 +6,8 @@
   <title>주행 HUD · 계기판 미리보기</title>
   <link rel="stylesheet" href="./components/instruments.css?v=7">
   <link rel="stylesheet" href="./components/track-map.css?v=3">
-  <link rel="stylesheet" href="./preview.css?v=11">
+  <link rel="stylesheet" href="./components/course-map.css?v=2">
+  <link rel="stylesheet" href="./preview.css?v=13">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -17,16 +18,19 @@
   <script defer src="./components/odometer.js"></script>
   <script defer src="./components/status-light.js"></script>
   <script defer src="./components/side-signal.js"></script>
-  <script defer src="./components/track-map.js?v=2"></script>
+  <script defer src="./components/track-map.js?v=4"></script>
+  <script defer src="./components/course-map.js"></script>
+  <script defer src="./components/wind.js"></script>
   <script defer src="./preview-traces.js?v=3"></script>
-  <script defer src="./preview-map.js"></script>
-  <script defer src="./preview.js?v=7"></script>
+  <script defer src="./preview-map.js?v=2"></script>
+  <script defer src="./preview.js?v=9"></script>
 </head>
 <body>
   <main>
     <header>
       <div class="switch" role="group" aria-label="표시할 컴포넌트" id="view">
-        <button type="button" data-value="both" aria-pressed="true">함께 보기</button>
+        <button type="button" data-value="both" aria-pressed="true">전체 화면</button>
+        <button type="button" data-value="center" aria-pressed="false">중앙 계기판</button>
         <button type="button" data-value="speed" aria-pressed="false">속도계</button>
         <button type="button" data-value="gear" aria-pressed="false">기어</button>
         <button type="button" data-value="revs" aria-pressed="false">RPM</button>
@@ -37,6 +41,8 @@
         <button type="button" data-value="fuel" aria-pressed="false">연료</button>
         <button type="button" data-value="lights" aria-pressed="false">상태등</button>
         <button type="button" data-value="map" aria-pressed="false">트랙 맵</button>
+        <button type="button" data-value="overview" aria-pressed="false">전체 트랙 맵</button>
+        <button type="button" data-value="wind" aria-pressed="false">풍향·풍속</button>
       </div>
       <div class="switch" role="group" aria-label="HUD 스타일" id="layout" data-part="steer pedals">
         <button type="button" data-value="original" aria-pressed="true" title="곡선 조향과 세로 페달">
@@ -64,7 +70,7 @@
     </header>
 
     <section id="stage" class="bonnet" aria-label="계기판 미리보기">
-      <div id="instruments">
+      <div id="instruments" data-view="both">
         <div class="hud-panel" data-part="panel" aria-hidden="true">
           <svg viewBox="0 0 396 95" focusable="false">
             <path d="M0 14 Q198 -14 396 14 V48 Q396 50 394 52 L353 93 Q351 95 348 95 H48 Q45 95 43 93 L2 52 Q0 50 0 48 Z"/>
@@ -90,7 +96,7 @@
             <hud-status-light kind="wheel"></hud-status-light>
           </div>
         </div>
-        <div class="side-signals" data-part="lights">
+        <div class="side-signals" data-part="lights center">
           <hud-side-signal side="left"></hud-side-signal>
           <hud-side-signal side="right"></hud-side-signal>
         </div>
@@ -101,6 +107,13 @@
           <hud-status-light kind="warning"></hud-status-light>
         </div>
         <hud-track-map data-part="map"></hud-track-map>
+        <div class="course-group" data-part="overview wind">
+          <hud-course-map data-part="overview"></hud-course-map>
+          <div class="wind-readout" role="group" aria-label="바람">
+            <hud-wind-arrow data-layer="direction" direction="34"></hud-wind-arrow>
+            <hud-wind-speed data-layer="wind-speed" value="6.2"></hud-wind-speed>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -181,6 +194,25 @@
         <button type="button" data-layer="arrows" aria-pressed="true">화살표</button>
         <button type="button" data-layer="pages" aria-pressed="true">페이지 점</button>
         <button type="button" id="reset-map">전체 표시</button>
+      </div>
+      <div id="overview-settings" role="group" aria-label="전체 트랙 맵 요소" hidden>
+        <button type="button" data-layer="road" aria-pressed="true">코스</button>
+        <button type="button" data-layer="branch" aria-pressed="true">분기선</button>
+        <button type="button" data-layer="splits" aria-pressed="true">구간선</button>
+        <button type="button" data-layer="player" aria-pressed="true">내 차</button>
+        <button type="button" data-layer="traffic" aria-pressed="true">주변 차량</button>
+        <button type="button" data-layer="direction" aria-pressed="true">풍향</button>
+        <button type="button" data-layer="wind-speed" aria-pressed="true">풍속</button>
+        <button type="button" id="reset-overview">전체 표시</button>
+      </div>
+      <div id="wind-settings" hidden>
+        <label>풍향 · 위에서 시계 방향 (°)
+          <input type="number" id="wind-angle" min="0" max="359" step="1" value="34">
+        </label>
+        <label>풍속 (m/s)
+          <input type="number" id="wind-speed" min="0" step="0.1" value="6.2">
+        </label>
+        <button type="button" id="reset-wind">영상 기준값</button>
       </div>
       <div id="light-settings" class="fields" hidden>
         <label>표시할 상태등
