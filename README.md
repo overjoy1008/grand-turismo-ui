@@ -4,7 +4,7 @@
 
 [![Original 계기판의 어두운 배경과 흰 차체 배경 동시 재생](docs/media/original-tones.gif)](docs/media/original-tones.mp4?raw=1)
 
-**[Original 영상 다운로드 · 1080p 60fps](docs/media/original-tones.mp4?raw=1)**　[어두운 배경](docs/media/original.jpg)　[흰 차체](docs/media/original-light.jpg)　[상태등 확대](docs/media/status-lights.jpg)
+**[Original 영상 다운로드 · 1080p 60fps](docs/media/original-tones.mp4?raw=1)**　[어두운 배경](docs/media/original.jpg)　[흰 차체](docs/media/original-light.jpg)　[트랙 맵 확대](#오른쪽-아래-트랙-맵)　[상태등 확대](docs/media/status-lights.jpg)
 
 위쪽은 어두운 배경, 아래쪽은 흰 차체다. 두 화면 모두 같은 프레임을 브라우저에서 캡처했다. GIF는 15fps로 재생되므로 한 프레임만 켜지는 ABS까지 확인하려면 60fps 영상을 사용한다.
 
@@ -14,6 +14,8 @@
 | 5.30초 | 318 | 왼쪽 측면의 안쪽 반원이 붉게 켜져 있다. |
 | 5.67초 | 340 | ABS가 처음으로 한 프레임 동안 붉게 켜진다. |
 | 7.50초 | 450 | ABS가 켜지고 왼쪽 브레이크 막대 끝에 빨간 구간이 보인다. |
+| 9.50초 | 570 | 트랙 맵에서 지나온 직선과 파란 차량들이 오른쪽으로 길게 이어진다. |
+| 11.50초 | 690 | 코너를 빠져나오면서 본선과 가는 분기선이 함께 보인다. |
 | 12.98초 | 779 | 오른쪽 측면 표시와 권장 2단이 보인다. |
 
 ## 로컬 미리보기
@@ -55,6 +57,10 @@ python -m http.server 4197 --bind 127.0.0.1
 이 구간에서 확인된 ABS 작동과 좌우 측면 표시만 재생 중에 색이 바뀐다. 나머지 상태등은 영상에서 보인 기본 상태를 유지한다.
 
 ## 오른쪽 아래 트랙 맵
+
+[![같은 시점의 Original 트랙 맵을 왼쪽은 어두운 배경, 오른쪽은 흰 차체 위에서 재생](docs/media/track-map.gif)](docs/media/track-map.mp4?raw=1)
+
+**[트랙 맵 확대 영상 · 60fps](docs/media/track-map.mp4?raw=1)**　[코너 확대 사진 · 690프레임](docs/media/track-map.jpg)
 
 [트랙 맵 열기](http://127.0.0.1:4197/?view=map#original)에서 **코스 · 십자선 · 내 차 · 주변 차량 · 제목 · 화살표 · 페이지 점**을 각각 켜고 끌 수 있다. **전체 표시**를 누르면 숨긴 요소가 모두 돌아온다.
 
