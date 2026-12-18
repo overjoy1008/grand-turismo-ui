@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>주행 HUD · 계기판 미리보기</title>
   <link rel="stylesheet" href="./components/instruments.css?v=7">
-  <link rel="stylesheet" href="./preview.css?v=8">
+  <link rel="stylesheet" href="./components/track-map.css?v=3">
+  <link rel="stylesheet" href="./preview.css?v=11">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -16,8 +17,10 @@
   <script defer src="./components/odometer.js"></script>
   <script defer src="./components/status-light.js"></script>
   <script defer src="./components/side-signal.js"></script>
+  <script defer src="./components/track-map.js?v=2"></script>
   <script defer src="./preview-traces.js?v=3"></script>
-  <script defer src="./preview.js?v=6"></script>
+  <script defer src="./preview-map.js"></script>
+  <script defer src="./preview.js?v=7"></script>
 </head>
 <body>
   <main>
@@ -33,6 +36,7 @@
         <button type="button" data-value="tires" aria-pressed="false">타이어</button>
         <button type="button" data-value="fuel" aria-pressed="false">연료</button>
         <button type="button" data-value="lights" aria-pressed="false">상태등</button>
+        <button type="button" data-value="map" aria-pressed="false">트랙 맵</button>
       </div>
       <div class="switch" role="group" aria-label="HUD 스타일" id="layout" data-part="steer pedals">
         <button type="button" data-value="original" aria-pressed="true" title="곡선 조향과 세로 페달">
@@ -96,6 +100,7 @@
           <hud-status-light kind="slip"></hud-status-light>
           <hud-status-light kind="warning"></hud-status-light>
         </div>
+        <hud-track-map data-part="map"></hud-track-map>
       </div>
     </section>
 
@@ -166,6 +171,16 @@
             <input id="fuel" type="range" aria-label="연료" min="0" max="100" value="100">
           </label>
         </div>
+      </div>
+      <div id="map-settings" role="group" aria-label="트랙 맵 요소" hidden>
+        <button type="button" data-layer="road" aria-pressed="true">코스</button>
+        <button type="button" data-layer="reticle" aria-pressed="true">십자선</button>
+        <button type="button" data-layer="player" aria-pressed="true">내 차</button>
+        <button type="button" data-layer="traffic" aria-pressed="true">주변 차량</button>
+        <button type="button" data-layer="title" aria-pressed="true">제목</button>
+        <button type="button" data-layer="arrows" aria-pressed="true">화살표</button>
+        <button type="button" data-layer="pages" aria-pressed="true">페이지 점</button>
+        <button type="button" id="reset-map">전체 표시</button>
       </div>
       <div id="light-settings" class="fields" hidden>
         <label>표시할 상태등

@@ -104,14 +104,40 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 .controls :is(.fields, .inputs):not(:has(label:not([hidden]))) { display: none; }
 .readouts:has(hud-speedometer:not([hidden])) + hud-pedals { margin-top: 14em; }
 
-/* The 1× display spans x=340..1322. At wide sizes keep the divider at x=960. */
+/* At 1× the tires start at x=340 and the map ends at x=1910. */
 #instruments:has(hud-speedometer:not([hidden]) + hud-gear:not([hidden])) {
-  --hud-scale: min(2px, max(1px, (100vw - 24px) / 1240), (100vw - 24px) / 982);
+  --hud-scale: min(2px, max(1px, (100vw - 20px) / 1900), (100vw - 20px) / 1570);
   position: relative;
   box-sizing: content-box;
   width: 556em;
-  padding-inline: 342em clamp(84em, 100vw - 24px - 898em, 342em);
+  padding-inline: clamp(342em, 100vw - 20px - 1228em, 672em) 672em;
+  padding-top: 141em;
   grid-template-rows: auto auto auto 37em;
+}
+
+.hud-panel:not([hidden]) ~ hud-track-map {
+  position: absolute;
+  grid-area: 2 / 1 / 4 / 2;
+  place-self: start center;
+  transform: translate(790em, -140em);
+}
+
+#instruments[data-view="map"] {
+  --hud-scale: min(3px, (100vw - 20px) / 356, max(.8px, (100svh - var(--map-controls, 328px)) / 288));
+}
+
+#map-settings:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+#map-settings button {
+  padding: 7px 2px;
+  font-size: 12px;
+  border-color: var(--line);
 }
 
 .vehicle-status {
@@ -221,6 +247,8 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 
 #stage:not(.bonnet) {
   --hud-lamp-off: rgb(255 255 255 / 24%);
+  --hud-map-arrow-bg: rgb(255 255 255 / 8%);
+  --hud-map-inactive: rgb(255 255 255 / 16%);
   --hud-rev-tick: rgb(154 155 158 / 66%);
   --hud-suggestion-idle: rgb(154 155 158 / 24%);
 }
@@ -357,24 +385,27 @@ select:disabled { opacity: 0.45; cursor: default; }
 
 #vehicle-settings input[type="text"] { text-transform: uppercase; }
 
-@media (max-width: 1270px) {
+@media (max-width: 1360px) {
   .switch button { padding-inline: 9px; }
   .tools { gap: 5px; }
 }
 
-@media (min-width: 631px) and (max-width: 1120px) {
+@media (min-width: 701px) and (max-width: 1200px) {
   header { display: grid; grid-template-columns: auto auto; justify-content: center; }
   #view, #layout[hidden] + .tools { grid-column: 1 / -1; justify-self: center; }
   #layout { justify-self: end; }
+  #instruments[data-view="map"] { --map-controls: 380px; }
 }
 
-@media (max-width: 630px) {
+@media (max-width: 700px) {
   header { padding: 12px 10px; gap: 8px; justify-content: center; }
   #instruments:is([data-view="left"], [data-view="tires"], [data-view="fuel"]) {
     --status-height: max(1.5px, (100svh - 525px) / 146);
   }
   #view { display: grid; flex-basis: 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 430px; }
   #view button { padding: 6px 2px; }
+  #view button:first-child { grid-column: 1 / -1; }
+  #instruments[data-view="map"] { --map-controls: 438px; }
   .fields, .inputs { grid-auto-flow: row; gap: 10px 14px; }
   .fields { grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); }
   .inputs { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }

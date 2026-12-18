@@ -44,6 +44,9 @@ const signals = document.querySelectorAll("hud-side-signal");
 const lightSelect = document.querySelector("#light");
 const absState = document.querySelector("#abs-state");
 const sideState = document.querySelector("#side-state");
+const trackMap = document.querySelector("hud-track-map");
+const mapSettings = document.querySelector("#map-settings");
+trackMap.route.setCourse(mapCourse);
 const stage = document.querySelector("#stage");
 const instruments = document.querySelector("#instruments");
 const samples = document.querySelector("#samples");
@@ -140,7 +143,12 @@ function setLights(abs, side) {
   if (sideState.value !== side) sideState.value = side;
 }
 
+function refreshMap(frame) {
+  if (!trackMap.hidden) trackMap.setScene(mapSample(mapCamera, frame), mapSample(mapTraffic, frame));
+}
+
 function showFrame(frame) {
+  refreshMap(frame);
   const mph = speedChanges.findLast(([start]) => start <= frame)[1];
   const current = gearChanges.findLast(([start]) => start <= frame)[1];
   const reading = distanceChanges.findLast(([start]) => start <= frame)[1];
@@ -235,8 +243,25 @@ function showView(view) {
   }
   document.querySelector("#vehicle-settings").hidden = !parts.includes("tires") && !parts.includes("fuel");
   document.querySelector("#light-settings").hidden = view !== "lights";
+  mapSettings.hidden = view !== "map";
+  refreshMap(frameSlider.valueAsNumber);
   filterLights();
 }
+
+for (const button of mapSettings.querySelectorAll("[data-layer]")) {
+  const layer = trackMap.querySelector(`[data-layer="${button.dataset.layer}"]`);
+  button.addEventListener("click", () => {
+    layer.hidden = !layer.hidden;
+    button.setAttribute("aria-pressed", String(!layer.hidden));
+    refreshMap(frameSlider.valueAsNumber);
+  });
+}
+
+document.querySelector("#reset-map").addEventListener("click", () => {
+  for (const layer of trackMap.querySelectorAll("[data-layer]")) layer.hidden = false;
+  for (const button of mapSettings.querySelectorAll("[data-layer]")) button.setAttribute("aria-pressed", "true");
+  refreshMap(frameSlider.valueAsNumber);
+});
 
 lightSelect.addEventListener("change", filterLights);
 for (const select of [absState, sideState]) {
