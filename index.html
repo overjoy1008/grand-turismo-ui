@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./components/race.css?v=2">
   <link rel="stylesheet" href="./components/lap-timing.css?v=2">
   <link rel="stylesheet" href="./components/rival-tag.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=20">
+  <link rel="stylesheet" href="./preview.css?v=21">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -32,7 +32,7 @@
   <script defer src="./preview-map.js?v=4"></script>
   <script defer src="./preview-race.js?v=2"></script>
   <script defer src="./preview-rivals.js?v=2"></script>
-  <script defer src="./preview.js?v=13"></script>
+  <script defer src="./preview.js?v=14"></script>
 </head>
 <body>
   <main>
@@ -128,7 +128,7 @@
             <hud-wind-speed data-layer="wind-speed" value="6.2"></hud-wind-speed>
           </div>
         </div>
-        <div id="rival-tags" data-part="rivals" role="group" aria-label="상대 차량 이름표"></div>
+        <div id="rival-tags" role="group" aria-label="상대 차량 이름표" hidden></div>
         <div class="race-group" data-part="standings laps">
           <div class="race-summary" role="group" aria-label="순위와 랩 정보">
             <hud-race-position data-race-part="position" position="4" total="12"></hud-race-position>

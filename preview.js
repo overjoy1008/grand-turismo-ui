@@ -222,7 +222,8 @@ function showRivals(frame, entries) {
     const previous = rivalPicker.value;
     rivalTags.dataset.order = order;
     rivalPicker.replaceChildren();
-    rivalPicker.disabled = !visible.length;
+    rivalPicker.add(new Option("영상 속 위치 · 전체 차량", "positions"));
+    rivalPicker.disabled = !visible.length && previous !== "positions";
     if (!visible.length) rivalPicker.add(new Option("카메라 전환 중", ""));
     while (rivalTags.childElementCount > visible.length) rivalTags.lastElementChild.remove();
     visible.forEach(({entry, rank, driver}, i) => {
@@ -232,16 +233,19 @@ function showRivals(frame, entries) {
       tag.setDriver(rank, entry, rivalNameWidths[driver]);
       rivalPicker.add(new Option(`${rank}위 · ${entry.name}`, driver));
     });
-    if (visible.length) {
+    if (previous === "positions") {
+      rivalPicker.value = previous;
+    } else if (visible.length) {
       const nearest = visible.reduce((a, b) => a.height * a.opacity > b.height * b.opacity ? a : b);
       rivalPicker.value = visible.some(car => car.driver === previous) ? previous : nearest.driver;
-    }
+    } else rivalPicker.value = "";
     focusRival();
   }
   visible.forEach(({x, y, height, opacity}, i) => rivalTags.children[i].place(x, y, height, opacity));
 }
 
 function focusRival() {
+  instruments.classList.toggle("rival-positions", rivalPicker.value === "positions");
   for (const tag of rivalTags.children) {
     tag.toggleAttribute("focused", tag.dataset.driver === rivalPicker.value);
   }
@@ -254,7 +258,7 @@ function showRace(frame) {
   }
   racePosition.highlight(state.changeAge);
   standings.setRace(state);
-  showRivals(frame, state.entries);
+  if (!rivalTags.hidden) showRivals(frame, state.entries);
   const timing = timingSample(frame);
   lapTimer.setAttribute("milliseconds", timing.milliseconds);
   lapRecord.toggleAttribute("blink-off", !timing.visible);
@@ -373,6 +377,11 @@ function showView(view) {
   windSettings.hidden = view !== "wind";
   raceSettings.hidden = view !== "standings";
   rivalSettings.hidden = view !== "rivals";
+  rivalTags.hidden = view !== "rivals";
+  if (!rivalTags.hidden) {
+    const frame = frameSlider.valueAsNumber;
+    showRivals(frame, raceSample(frame).entries);
+  }
   timerSettings.hidden = view !== "timer";
   recordsSettings.hidden = view !== "records";
   lapSettings.hidden = view !== "laps" && view !== "records";
@@ -417,7 +426,10 @@ bindLayers(overviewSettings, document.querySelector(".course-group"), syncMapLay
 bindLayers(timerSettings, lapTimer);
 bindLayers(recordsSettings, lapRecord);
 
-rivalPicker.addEventListener("change", focusRival);
+rivalPicker.addEventListener("change", () => {
+  focusRival();
+  centerInstruments();
+});
 const tagButtons = rivalSettings.querySelectorAll("[data-tag]");
 function setTagLayer(button, visible) {
   button.setAttribute("aria-pressed", String(visible));

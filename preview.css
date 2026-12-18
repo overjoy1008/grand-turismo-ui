@@ -105,7 +105,7 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 .readouts:has(hud-speedometer:not([hidden])) + hud-pedals { margin-top: 14em; }
 
 /* The center axis is independent of the space used by either side of the HUD. */
-#stage:has([data-view="both"], [data-view="center"]) {
+#stage:has([data-view="both"], [data-view="center"], [data-view="rivals"].rival-positions) {
   container-type: size;
   overflow: auto;
 }
@@ -119,12 +119,13 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 
 /* Only the 16:9 frame receives the selected background. Empty space outside
    the frame must never alter the distance between the top and bottom HUD. */
-#stage:has(#instruments[data-view="both"]) {
+#stage:has(#instruments[data-view="both"], [data-view="rivals"].rival-positions) {
   background: #08090a;
   min-height: min(56.25vw, max(220px, 100svh - var(--hud-reserved, 188px)));
 }
-#stage.bonnet #instruments[data-view="both"] { background: #d8d1ce; }
-#instruments[data-view="both"] {
+#stage.bonnet #instruments:is([data-view="both"], [data-view="rivals"].rival-positions) { background: #d8d1ce; }
+#instruments:is([data-view="both"], [data-view="rivals"].rival-positions) {
+  position: relative;
   --hud-scale: min(100cqw / 1920, 100cqh / 1080);
   width: 1920em;
   height: 1080em;
@@ -207,7 +208,6 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 .race-group hud-standings { margin-top: 58em; }
 #instruments[data-view="both"] .race-group {
   position: absolute;
-  z-index: 1;
   top: 40em;
   left: 40em;
 }
@@ -226,24 +226,24 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 
 #instruments[data-view="laps"] .race-group { width: 360em; }
 
-#instruments[data-view="both"] #rival-tags {
+#instruments[data-view="rivals"].rival-positions #rival-tags {
   position: absolute;
   inset: 0;
   isolation: isolate;
 }
 
-#instruments[data-view="both"] hud-rival-tag {
+#instruments[data-view="rivals"].rival-positions hud-rival-tag {
   position: absolute;
   left: calc(var(--tag-x) * var(--hud-scale));
   top: calc(var(--tag-y) * var(--hud-scale));
   transform: translateY(-50%);
 }
 
-#instruments[data-view="rivals"] {
+#instruments[data-view="rivals"]:not(.rival-positions) {
   --hud-scale: min(5px, (100vw - 24px) / 372, max(1px, (100svh - 470px) / 86));
 }
 
-#instruments[data-view="rivals"] hud-rival-tag:not([focused]) { display: none; }
+#instruments[data-view="rivals"]:not(.rival-positions) hud-rival-tag:not([focused]) { display: none; }
 #rival-tags.hide-rank hud-tag-rank b,
 #rival-tags.hide-flag hud-country-flag,
 #rival-tags.hide-name hud-tag-name { visibility: hidden; }
