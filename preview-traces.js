@@ -4,6 +4,13 @@
 // The level remains at 100% while the shift light blinks. End frames are exclusive.
 const shiftLightOff = [[107, 110], [702, 705], [708, 711], [714, 717], [720, 723], [726, 727]];
 
+// These lamps change independently of the amount of red in the pedal bars.
+const absIntervals = [
+  [340, 341], [345, 347], [361, 363], [365, 366], [370, 373], [375, 377], [378, 380],
+  [392, 393], [406, 407], [415, 416], [423, 430], [432, 433], [434, 439], [440, 528]
+];
+const sideIntervals = [[265, 362, "left"], [725, 780, "right"]];
+
 // Steer is signed. Each pedal's red portion is included in its total length.
 const inputTraces = {
   revs: [

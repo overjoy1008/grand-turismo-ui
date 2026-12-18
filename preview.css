@@ -57,7 +57,7 @@ header {
   background: var(--surface);
 }
 
-.switch[hidden] { display: none; }
+.switch[hidden], #light-settings[hidden] { display: none; }
 #layout button { display: flex; align-items: center; gap: 7px; }
 #layout svg { flex: none; }
 
@@ -104,14 +104,13 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 .controls :is(.fields, .inputs):not(:has(label:not([hidden]))) { display: none; }
 .readouts:has(hud-speedometer:not([hidden])) + hud-pedals { margin-top: 14em; }
 
-/* At 1× the center is x=960. Reserve room to its left through x=340.
-   The right margin yields first when fitting into a narrower viewport. */
+/* The 1× display spans x=340..1322. At wide sizes keep the divider at x=960. */
 #instruments:has(hud-speedometer:not([hidden]) + hud-gear:not([hidden])) {
-  --hud-scale: min(2px, max(1px, (100vw - 24px) / 1240), (100vw - 24px) / 898);
+  --hud-scale: min(2px, max(1px, (100vw - 24px) / 1240), (100vw - 24px) / 982);
   position: relative;
   box-sizing: content-box;
   width: 556em;
-  padding-inline: 342em clamp(0px, 100vw - 24px - 898em, 342em);
+  padding-inline: 342em clamp(84em, 100vw - 24px - 898em, 342em);
   grid-template-rows: auto auto auto 37em;
 }
 
@@ -123,6 +122,21 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 
 .vehicle-status:not(:has([data-part]:not([hidden]))) { display: none; }
 
+.light-bank:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, 32em);
+  gap: 8em;
+}
+
+.left-bank { margin-left: -2em; }
+
+.side-signals:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  gap: 16em;
+  pointer-events: none;
+}
+
 .fuel-stack:not([hidden]) {
   width: 108em;
   height: 110em;
@@ -133,21 +147,44 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
   padding-top: 15em;
 }
 
-.hud-panel:not([hidden]) ~ .vehicle-status {
+.hud-panel:not([hidden]) ~ :is(.vehicle-status, .right-bank, .side-signals) {
   position: absolute;
   grid-area: 3 / 1 / 4 / 2;
   place-self: center;
   margin-top: -5em;
-  transform: translateX(-501em);
 }
 
-#instruments:has(.hud-panel[hidden]):has(.vehicle-status [data-part]:not([hidden])) {
+.hud-panel:not([hidden]) ~ .vehicle-status { transform: translateX(-455em); }
+.hud-panel:not([hidden]) ~ .right-bank { transform: translateX(326em); }
+.hud-panel:not([hidden]) ~ .side-signals {
+  width: 424em;
+  transform: translateY(20em);
+}
+
+#instruments:is([data-view="left"], [data-view="tires"], [data-view="fuel"]) {
   --status-height: max(1.5px, (100svh - 364px) / 146);
-  --hud-scale: min(3px, (100vw - 24px) / var(--status-width, 274), var(--status-height));
+  --hud-scale: min(3px, (100vw - 24px) / var(--status-width, 366), var(--status-height));
 }
 
-#instruments:has(.hud-panel[hidden]):has(.vehicle-status [hidden]) {
+#instruments:is([data-view="tires"], [data-view="fuel"]) {
   --status-width: 144;
+}
+
+#instruments[data-view="lights"] {
+  display: flex;
+  align-items: center;
+  gap: 24em;
+  --hud-scale: min(4px, (100vw - 24px) / 372, max(2px, (100svh - 310px) / 108));
+}
+
+#instruments[data-view="lights"] .vehicle-status { display: contents; }
+#instruments[data-view="lights"] .left-bank { margin: 0; }
+#instruments[data-view="lights"]:has(hud-status-light[hidden]) {
+  --hud-scale: min(6px, (100vw - 24px) / 100, max(2px, (100svh - 310px) / 106));
+}
+#instruments[data-view="lights"] .light-bank:has([hidden]) { grid-template-columns: auto; }
+#instruments[data-view="lights"] :is(.light-bank, .side-signals):not(:has(> :not([hidden]))) {
+  display: none;
 }
 
 .readouts:has(hud-speedometer:not([hidden])) + hud-pedals[layout="vertical"] {
@@ -183,6 +220,7 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 }
 
 #stage:not(.bonnet) {
+  --hud-lamp-off: rgb(255 255 255 / 24%);
   --hud-rev-tick: rgb(154 155 158 / 66%);
   --hud-suggestion-idle: rgb(154 155 158 / 24%);
 }
@@ -319,12 +357,12 @@ select:disabled { opacity: 0.45; cursor: default; }
 
 #vehicle-settings input[type="text"] { text-transform: uppercase; }
 
-@media (max-width: 1190px) {
+@media (max-width: 1270px) {
   .switch button { padding-inline: 9px; }
   .tools { gap: 5px; }
 }
 
-@media (min-width: 631px) and (max-width: 1050px) {
+@media (min-width: 631px) and (max-width: 1120px) {
   header { display: grid; grid-template-columns: auto auto; justify-content: center; }
   #view, #layout[hidden] + .tools { grid-column: 1 / -1; justify-self: center; }
   #layout { justify-self: end; }
@@ -332,11 +370,11 @@ select:disabled { opacity: 0.45; cursor: default; }
 
 @media (max-width: 630px) {
   header { padding: 12px 10px; gap: 8px; justify-content: center; }
-  #instruments:has(.hud-panel[hidden]):has(.vehicle-status [data-part]:not([hidden])) {
+  #instruments:is([data-view="left"], [data-view="tires"], [data-view="fuel"]) {
     --status-height: max(1.5px, (100svh - 525px) / 146);
   }
-  #view { display: grid; flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 400px; }
-  #view button { padding-block: 5px; }
+  #view { display: grid; flex-basis: 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 430px; }
+  #view button { padding: 6px 2px; }
   .fields, .inputs { grid-auto-flow: row; gap: 10px 14px; }
   .fields { grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); }
   .inputs { grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); }
@@ -355,7 +393,8 @@ select:disabled { opacity: 0.45; cursor: default; }
   .fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .fields label[data-part="speed"] { grid-column: span 3; }
   .fields label[data-part="gear"] { grid-column: span 2; }
-  #vehicle-settings .fields { grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); }
+  #vehicle-settings .fields, #light-settings { grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); }
+  #light-settings label:first-child { grid-column: 1 / -1; }
   .inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inputs label[data-part="fuel"] { grid-column: 1 / -1; }
   .inputs label:not([hidden]):only-child,
@@ -363,6 +402,6 @@ select:disabled { opacity: 0.45; cursor: default; }
 }
 
 @media (max-width: 390px) {
-  #view button { padding-inline: 6px; }
+  #view button { font-size: 12px; }
   header { padding: 12px 6px; gap: 6px; }
 }

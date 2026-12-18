@@ -1,6 +1,12 @@
 # 주행 HUD 컴포넌트
 
-속도, 기어, RPM, 조향, 페달, 타이어, 연료와 주행거리를 조절할 수 있는 브라우저 미리보기다. [index.html](index.html)을 브라우저에서 열면 된다. 필요한 서체와 13초 분량의 표시값을 저장소에 포함했다.
+오텀 링에서 측정한 13초의 주행 데이터를 바탕으로 계기판을 재생한다. 속도계부터 개별 상태등까지 각각 확대하고, 같은 프레임에서 Original과 Alternate를 비교할 수 있다.
+
+![가속 5.30초의 Original 구현 화면](docs/media/original.jpg)
+
+## 미리보기
+
+[index.html](index.html)을 브라우저에서 열면 된다. 필요한 서체와 표시값은 저장소에 포함돼 있다.
 
 로컬 서버로 실행하려면 저장소 루트에서 다음 명령을 실행한다.
 
@@ -22,6 +28,18 @@ python -m http.server 4197 --bind 127.0.0.1
 | [`hud-tires`](components/tires.js) | `front-left`, `front-right`, `rear-left`, `rear-right`는 0~100이다. `front-compound`, `rear-compound`는 기본값이 CM이다. |
 | [`hud-fuel`](components/fuel.js) | `level`은 E부터 F까지 0~100이다. |
 | [`hud-odometer`](components/odometer.js) | `value`는 0~999999.9다. 정수 여섯 자리와 소수 한 자리를 표시한다. |
+
+## 상태등
+
+[상태등 열기](http://127.0.0.1:4197/?view=lights)에서 **표시할 상태등**을 선택하면 각각의 기호를 확대할 수 있다. **가속** 표본에서는 왼쪽 측면 표시가, **제동** 표본에서는 ABS가 붉게 켜진다. 재생을 멈추고 프레임 슬라이더에 초점을 두면 방향키로 한 프레임씩 이동할 수 있다.
+
+| 구역 | 컴포넌트 | 표시 |
+| --- | --- | --- |
+| 연료 게이지 오른쪽 | [`hud-status-light`](components/status-light.js) | ABS · 브레이크 경고 · 브레이크 보조 · 스티어링 휠 |
+| 중앙 패널 양옆 | [`hud-side-signal`](components/side-signal.js) | 좌우 화살표와 각 측면의 반원 |
+| 가속 페달 오른쪽 | [`hud-status-light`](components/status-light.js) | 전조등 · 조향 보조 · 미끄럼 표시 · 삼각 경고 |
+
+이 구간에서 확인된 ABS 작동과 좌우 측면 표시만 재생 중에 색이 바뀐다. 나머지 상태등은 영상에서 보인 기본 상태를 유지한다.
 
 ## 기준 자료
 

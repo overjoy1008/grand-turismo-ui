@@ -25,7 +25,7 @@ const suggestionIntervals = [
   [51, 311], [313, 320], [322, 329], [331, 338], [340, 347], [349, 356],
   [358, 365], [367, 374], [376, 383], [385, 392], [394, 401], [403, 410],
   [412, 419], [421, 427], [430, 436], [439, 445], [448, 454], [457, 463],
-  [466, 472], [475, 481], [484, 490], [493, 499], [503, 507], [773, 780]
+  [466, 472], [475, 481], [484, 490], [493, 499], [503, 507], [773, 780, 2]
 ];
 
 const speedometer = document.querySelector("hud-speedometer");
@@ -38,6 +38,12 @@ const fuel = document.querySelector("hud-fuel");
 const odometer = document.querySelector("hud-odometer");
 const distance = document.querySelector("#distance");
 const compounds = document.querySelectorAll('#vehicle-settings input[type="text"]');
+const lights = document.querySelectorAll("hud-status-light, hud-side-signal");
+const absLamp = document.querySelector('hud-status-light[kind="abs"]');
+const signals = document.querySelectorAll("hud-side-signal");
+const lightSelect = document.querySelector("#light");
+const absState = document.querySelector("#abs-state");
+const sideState = document.querySelector("#side-state");
 const stage = document.querySelector("#stage");
 const instruments = document.querySelector("#instruments");
 const samples = document.querySelector("#samples");
@@ -125,14 +131,27 @@ function bindButtons(selector, onSelect) {
   }
 }
 
+function setLights(abs, side) {
+  if (absLamp.getAttribute("state") !== abs) absLamp.setAttribute("state", abs);
+  for (const signal of signals) {
+    signal.toggleAttribute("active", signal.getAttribute("side") === side);
+  }
+  if (absState.value !== abs) absState.value = abs;
+  if (sideState.value !== side) sideState.value = side;
+}
+
 function showFrame(frame) {
   const mph = speedChanges.findLast(([start]) => start <= frame)[1];
   const current = gearChanges.findLast(([start]) => start <= frame)[1];
   const reading = distanceChanges.findLast(([start]) => start <= frame)[1];
-  const advised = suggestionIntervals.some(([start, end]) => frame >= start && frame < end);
+  const suggestion = suggestionIntervals.find(([start, end]) => frame >= start && frame < end);
+  const advised = suggestion ? suggestion[2] ?? 1 : null;
+  const abs = absIntervals.some(([start, end]) => frame >= start && frame < end);
+  const side = sideIntervals.find(([start, end]) => frame >= start && frame < end);
+  setLights(abs ? "active" : "ready", side?.[2] ?? "none");
   if (speedometer.kmh !== mph * 1.609344) speedometer.kmh = mph * 1.609344;
   if (indicator.gear !== String(current)) indicator.gear = current;
-  if (indicator.suggested !== (advised ? 1 : null)) indicator.suggested = advised ? 1 : null;
+  if (indicator.suggested !== advised) indicator.suggested = advised;
   if (odometer.value !== reading) odometer.value = reading;
   if (distance.valueAsNumber !== reading) distance.value = reading.toFixed(1);
   for (const input of compounds) {
@@ -197,13 +216,34 @@ function centerInstruments() {
   stage.scrollLeft = Math.max(0, (stage.scrollWidth - stage.clientWidth) / 2);
 }
 
+function filterLights() {
+  const selected = instruments.dataset.view === "lights" ? lightSelect.value : "all";
+  for (const light of lights) {
+    const name = light.getAttribute("kind") || light.getAttribute("side");
+    light.hidden = selected !== "all" && name !== selected;
+  }
+  absState.parentElement.hidden = !["all", "abs"].includes(selected);
+  sideState.parentElement.hidden = !["all", "left", "right"].includes(selected);
+  centerInstruments();
+}
+
 function showView(view) {
-  const parts = view === "left" ? ["tires", "fuel"] : [view];
+  instruments.dataset.view = view;
+  const parts = view === "left" ? ["tires", "fuel", "left"] : [view];
   for (const part of document.querySelectorAll("[data-part]")) {
     part.hidden = view !== "both" && !part.dataset.part.split(" ").some(name => parts.includes(name));
   }
   document.querySelector("#vehicle-settings").hidden = !parts.includes("tires") && !parts.includes("fuel");
-  centerInstruments();
+  document.querySelector("#light-settings").hidden = view !== "lights";
+  filterLights();
+}
+
+lightSelect.addEventListener("change", filterLights);
+for (const select of [absState, sideState]) {
+  select.addEventListener("change", () => {
+    editReadout();
+    setLights(absState.value, sideState.value);
+  });
 }
 
 bindButtons("#view", view => {

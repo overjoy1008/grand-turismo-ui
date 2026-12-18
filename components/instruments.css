@@ -261,6 +261,48 @@ hud-odometer span {
   padding-inline-start: 0.0625em;
 }
 
+hud-status-light:not([hidden]),
+hud-side-signal:not([hidden]) {
+  display: block;
+  flex: none;
+  font-size: var(--hud-scale, 1px);
+}
+
+hud-status-light {
+  width: 32em;
+  height: 32em;
+  border-radius: 50%;
+  background: var(--hud-lamp-off, rgb(255 255 255 / 9%));
+  color: #000;
+}
+
+/* Composite the ink once, so intersecting spokes do not darken the hub. */
+hud-status-light svg { opacity: 0.60; }
+
+hud-status-light[state="ready"] {
+  background: rgb(238 238 237 / 78%);
+}
+
+hud-status-light[state="active"] {
+  background: var(--hud-lamp-active, rgb(211 15 35 / 84%));
+}
+hud-status-light[state="active"] svg { opacity: 0.82; }
+
+hud-side-signal {
+  width: 64em;
+  height: 70em;
+  color: rgb(0 0 0 / 6%);
+}
+
+hud-side-signal[side="right"] { transform: scaleX(-1); }
+hud-side-signal[active] { color: rgb(218 0 16 / 36%); }
+hud-status-light svg,
+hud-side-signal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 hud-rev-bar {
   /* Clip the ribbon after painting. The ticks stay vertical even at the ends. */
   width: 396em;
