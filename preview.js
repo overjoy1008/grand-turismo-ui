@@ -53,6 +53,13 @@ const windAngle = document.querySelector("#wind-angle");
 const windSpeed = document.querySelector("#wind-speed");
 const windArrow = document.querySelector("hud-wind-arrow");
 const windReading = document.querySelector("hud-wind-speed");
+const racePosition = document.querySelector("hud-race-position");
+const lapCounter = document.querySelector("hud-lap-counter");
+const standings = document.querySelector("hud-standings");
+const raceSettings = document.querySelector("#race-settings");
+const lapSettings = document.querySelector("#lap-settings");
+const currentLap = document.querySelector("#current-lap");
+const totalLaps = document.querySelector("#total-laps");
 trackMap.route.setCourse(mapCourse);
 courseMap.setCourse(mapCourse);
 const stage = document.querySelector("#stage");
@@ -174,8 +181,37 @@ function resetWind() {
   updateWind();
 }
 
+function updateLaps() {
+  if (!currentLap.value || !totalLaps.value) return;
+  const total = Math.max(1, Math.min(99, Math.round(totalLaps.valueAsNumber)));
+  const lap = Math.max(1, Math.min(total, Math.round(currentLap.valueAsNumber)));
+  totalLaps.value = total;
+  currentLap.max = total;
+  currentLap.value = lap;
+  lapCounter.setAttribute("lap", lap);
+  lapCounter.setAttribute("total", total);
+}
+
+function resetLaps() {
+  if (currentLap.value === currentLap.defaultValue && totalLaps.value === totalLaps.defaultValue) return;
+  currentLap.value = currentLap.defaultValue;
+  totalLaps.value = totalLaps.defaultValue;
+  updateLaps();
+}
+
+function showRace(frame) {
+  const state = raceSample(frame);
+  if (racePosition.getAttribute("position") !== String(state.position)) {
+    racePosition.setAttribute("position", state.position);
+  }
+  racePosition.highlight(state.changeAge);
+  standings.setRace(state);
+}
+
 function showFrame(frame) {
   resetWind();
+  resetLaps();
+  showRace(frame);
   refreshMap(frame);
   const mph = speedChanges.findLast(([start]) => start <= frame)[1];
   const current = gearChanges.findLast(([start]) => start <= frame)[1];
@@ -283,6 +319,12 @@ function showView(view) {
   mapSettings.hidden = view !== "map";
   overviewSettings.hidden = view !== "overview";
   windSettings.hidden = view !== "wind";
+  raceSettings.hidden = view !== "standings";
+  lapSettings.hidden = view !== "laps";
+  const raceView = view === "standings" || view === "laps";
+  for (const button of samples.querySelectorAll("button")) {
+    button.hidden = button.hasAttribute("data-race-sample") !== raceView;
+  }
   if (view === "wind") {
     for (const layer of [windArrow, windReading]) {
       layer.hidden = false;
@@ -312,6 +354,29 @@ function bindMapLayers(settings, root) {
 
 bindMapLayers(mapSettings, trackMap);
 bindMapLayers(overviewSettings, document.querySelector(".course-group"));
+
+function setRacePart(button, visible) {
+  button.setAttribute("aria-pressed", String(visible));
+  for (const part of document.querySelectorAll(`[data-race-part="${button.dataset.section}"]`)) {
+    part.classList.toggle("race-part-muted", !visible);
+  }
+}
+
+const raceButtons = raceSettings.querySelectorAll("[data-section]");
+for (const button of raceButtons) {
+  button.addEventListener("click", () => setRacePart(button, button.getAttribute("aria-pressed") !== "true"));
+}
+document.querySelector("#reset-race").addEventListener("click", () => {
+  for (const button of raceButtons) setRacePart(button, true);
+});
+lapSettings.addEventListener("input", () => {
+  editReadout();
+  updateLaps();
+});
+lapSettings.addEventListener("change", () => {
+  if (!currentLap.value || !totalLaps.value) resetLaps();
+});
+document.querySelector("#reset-laps").addEventListener("click", resetLaps);
 
 windSettings.addEventListener("input", () => {
   editReadout();

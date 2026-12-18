@@ -7,7 +7,8 @@
   <link rel="stylesheet" href="./components/instruments.css?v=7">
   <link rel="stylesheet" href="./components/track-map.css?v=3">
   <link rel="stylesheet" href="./components/course-map.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=14">
+  <link rel="stylesheet" href="./components/race.css?v=2">
+  <link rel="stylesheet" href="./preview.css?v=16">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -21,9 +22,12 @@
   <script defer src="./components/track-map.js?v=4"></script>
   <script defer src="./components/course-map.js"></script>
   <script defer src="./components/wind.js"></script>
+  <script defer src="./components/race-summary.js"></script>
+  <script defer src="./components/standings.js"></script>
   <script defer src="./preview-traces.js?v=3"></script>
   <script defer src="./preview-map.js?v=2"></script>
-  <script defer src="./preview.js?v=10"></script>
+  <script defer src="./preview-race.js"></script>
+  <script defer src="./preview.js?v=11"></script>
 </head>
 <body>
   <main>
@@ -43,6 +47,8 @@
         <button type="button" data-value="map" aria-pressed="false">트랙 맵</button>
         <button type="button" data-value="overview" aria-pressed="false">전체 트랙 맵</button>
         <button type="button" data-value="wind" aria-pressed="false">풍향·풍속</button>
+        <button type="button" data-value="standings" aria-pressed="false">순위표</button>
+        <button type="button" data-value="laps" aria-pressed="false">순위·랩</button>
       </div>
       <div class="switch" role="group" aria-label="HUD 스타일" id="layout" data-part="steer pedals">
         <button type="button" data-value="original" aria-pressed="true" title="곡선 조향과 세로 페달">
@@ -114,6 +120,13 @@
             <hud-wind-speed data-layer="wind-speed" value="6.2"></hud-wind-speed>
           </div>
         </div>
+        <div class="race-group" data-part="standings laps">
+          <div class="race-summary" role="group" aria-label="순위와 랩 정보">
+            <hud-race-position data-race-part="position" position="4" total="12"></hud-race-position>
+            <hud-lap-counter data-race-part="lap" lap="1" total="6"></hud-lap-counter>
+          </div>
+          <hud-standings data-part="standings"></hud-standings>
+        </div>
       </div>
     </section>
 
@@ -129,6 +142,11 @@
         <button type="button" data-value="318" aria-pressed="true">가속 <span>5.3초</span></button>
         <button type="button" data-value="450" aria-pressed="false">제동 <span>7.5초</span></button>
         <button type="button" data-value="690" aria-pressed="false">코너 <span>11.5초</span></button>
+        <button type="button" data-value="238" data-race-sample aria-pressed="false" hidden>첫 격차 <span>3.97초</span></button>
+        <button type="button" data-value="303" data-race-sample aria-pressed="false" hidden>4위 <span>5.05초</span></button>
+        <button type="button" data-value="310" data-race-sample aria-pressed="false" hidden>3위 진입 <span>5.17초</span></button>
+        <button type="button" data-value="359" data-race-sample aria-pressed="false" hidden>뒤차 격차 <span>5.98초</span></button>
+        <button type="button" data-value="701" data-race-sample aria-pressed="false" hidden>최종 순서 <span>11.68초</span></button>
       </div>
       <div class="fields">
         <label data-part="speed">속도<input id="speed" type="number" min="0" max="999" step="1"></label>
@@ -184,6 +202,21 @@
             <input id="fuel" type="range" aria-label="연료" min="0" max="100" value="100">
           </label>
         </div>
+      </div>
+      <div id="race-settings" role="group" aria-label="순위표 요소" hidden>
+        <button type="button" data-section="position" aria-pressed="true">현재 순위</button>
+        <button type="button" data-section="lap" aria-pressed="true">랩 정보</button>
+        <button type="button" data-section="number" aria-pressed="true">순번</button>
+        <button type="button" data-section="name" aria-pressed="true">이름</button>
+        <button type="button" data-section="flag" aria-pressed="true">국기</button>
+        <button type="button" data-section="leader" aria-pressed="true">선두 격차</button>
+        <button type="button" data-section="intervals" aria-pressed="true">앞뒤 간격</button>
+        <button type="button" id="reset-race">전체 표시</button>
+      </div>
+      <div id="lap-settings" hidden>
+        <label>현재 랩<input id="current-lap" type="number" min="1" max="6" value="1"></label>
+        <label>총 랩<input id="total-laps" type="number" min="1" max="99" value="6"></label>
+        <button type="button" id="reset-laps">영상 기준값</button>
       </div>
       <div id="map-settings" role="group" aria-label="트랙 맵 요소" hidden>
         <button type="button" data-layer="road" aria-pressed="true">코스</button>

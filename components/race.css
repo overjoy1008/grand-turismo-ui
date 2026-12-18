@@ -1,0 +1,170 @@
+/* One design unit is one pixel in a 1920 × 1080 frame. */
+hud-race-position, hud-lap-counter, hud-standings, hud-driver-row,
+hud-country-flag, hud-race-gap {
+  display: block;
+  box-sizing: border-box;
+  font: 400 var(--hud-scale, 1px)/1 Arial, sans-serif;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+hud-race-position[hidden], hud-lap-counter[hidden], hud-standings[hidden],
+hud-driver-row[hidden], hud-country-flag[hidden], hud-race-gap[hidden] { display: none; }
+
+hud-race-position, hud-lap-counter {
+  position: relative;
+  height: 76em;
+  color: #f3f2ee;
+  text-shadow: 0 0 2em rgb(0 0 0 / 80%), 0 1em 1.5em rgb(0 0 0 / 55%);
+  -webkit-text-stroke: calc(2 * var(--hud-scale, 1px)) rgb(0 0 0 / 46%);
+  paint-order: stroke fill;
+}
+
+hud-race-position { width: 182em; }
+hud-lap-counter { min-width: 60em; }
+
+.position-plate {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 76em;
+  height: 76em;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 46%);
+  box-shadow: inset 0 0 0 2em rgb(255 255 255 / 9%);
+  color: rgb(255 255 255 / 82%);
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+.position-plate span { position: relative; font-size: 39em; font-weight: bold; color: #d3d5d5; }
+
+hud-race-position[flashing] .position-plate::before,
+hud-race-position[flashing] .position-plate::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+hud-race-position[flashing] .position-plate::before {
+  inset: 0;
+  background: rgb(255 255 255 / var(--rank-flash));
+}
+
+hud-race-position[flashing] .position-plate::after {
+  inset: calc(-1 * var(--rank-spread));
+  box-shadow: inset 0 0 0 2em rgb(255 255 255 / var(--rank-outline));
+}
+
+.race-caption, .race-count { position: absolute; left: var(--race-inset, 0); }
+hud-race-position { --race-inset: calc(93 * var(--hud-scale, 1px)); }
+
+.race-caption {
+  top: calc(6.5 * var(--hud-scale, 1px));
+  font-size: 18em;
+  line-height: 1.1;
+  letter-spacing: .012em;
+}
+
+.race-count {
+  display: flex;
+  align-items: center;
+  gap: 6em;
+  top: 38em;
+  height: 32em;
+}
+
+.race-count b { font-size: 28em; letter-spacing: .05em; }
+.race-count i { font-size: 28em; font-style: normal; font-weight: 600; transform: skewX(-5deg); }
+hud-race-position .race-count { gap: 11em; }
+hud-lap-counter .race-count i { transform: skewX(-22deg); }
+
+hud-standings {
+  width: 322em;
+  display: flex;
+  flex-direction: column;
+  gap: 2em;
+  color: #f2f1ed;
+}
+
+hud-driver-row {
+  position: relative;
+  display: grid;
+  width: 242em;
+  height: 38em;
+  grid-template-columns: 42em 198em;
+  column-gap: 2em;
+}
+
+.driver-place {
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 50%);
+  box-shadow: inset 0 0 0 2em rgb(255 255 255 / 23%);
+}
+.driver-place b { font-size: 18em; font-weight: 500; }
+
+.driver-info {
+  background: rgb(0 0 0 / 34%);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 150em 29em;
+  padding-inline: 8em 11em;
+}
+
+.driver-name {
+  font-size: 16.9em;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+hud-driver-row[selected] {
+  margin-block: 28em;
+  color: #141413;
+}
+
+hud-driver-row[selected] :is(.driver-place, .driver-info) {
+  background: rgb(255 255 255 / 65%);
+}
+
+hud-driver-row[selected] .driver-place {
+  box-shadow: inset 0 0 0 2em rgb(255 255 255 / 79%);
+}
+
+hud-country-flag {
+  width: 29em;
+  height: 20em;
+  padding: 1em;
+  background: rgb(0 0 0 / 69%);
+  box-shadow: 0 0 1em rgb(0 0 0 / 40%);
+}
+
+hud-country-flag svg { display: block; width: 100%; height: 100%; }
+
+hud-race-gap {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 242em;
+  height: 26em;
+  right: 0;
+  padding-inline-end: 12em;
+  background: linear-gradient(to right, transparent, rgb(0 0 0 / 68%) 56%);
+  color: #f4f3ef;
+}
+
+hud-race-gap span { font-size: 16em; }
+hud-race-gap[kind="ahead"] { top: -28em; }
+hud-race-gap[kind="behind"] { bottom: -28em; }
+hud-race-gap[kind="leader"] {
+  inset: 0 auto auto 100%;
+  width: 80em;
+  height: 38em;
+  padding-inline-end: 12em;
+  background: rgb(174 0 5 / 80%);
+}
+hud-race-gap[kind="leader"][compact] { width: 58em; }
+hud-race-gap[kind="leader"] span { font-size: 17em; }
+hud-race-gap[kind="leader"][compact][milliseconds] { justify-content: flex-start; padding-inline-start: 10em; }
