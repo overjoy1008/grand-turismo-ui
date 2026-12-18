@@ -1,0 +1,296 @@
+@font-face {
+  font-family: "HUD Wide";
+  src: url("./fonts/HudWide.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
+@font-face {
+  font-family: Michroma;
+  src: url("./fonts/Michroma-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+/* One em is one design unit at the native 1920 × 1080 preview scale. */
+hud-speedometer,
+hud-gear,
+hud-rev-bar,
+hud-steering,
+hud-pedals {
+  display: inline-grid;
+  flex: none;
+  box-sizing: border-box;
+  color: var(--hud-ink, #f0ecea);
+  font: 400 var(--hud-scale, 1px)/1 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--hud-shadow, 0 1px 3px rgb(0 0 0 / 48%));
+  white-space: nowrap;
+}
+
+hud-speedometer[hidden],
+hud-gear[hidden],
+hud-rev-bar[hidden],
+hud-steering[hidden],
+hud-pedals[hidden] {
+  display: none;
+}
+
+.hud-panel {
+  width: 396em;
+  height: 95em;
+  font-size: var(--hud-scale, 1px);
+  pointer-events: none;
+}
+
+.hud-panel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--hud-panel-ink, rgb(0 0 0 / 23%));
+}
+
+hud-speedometer {
+  min-width: 120em;
+  grid-template-rows: 36em 18em;
+  place-items: center end;
+}
+
+hud-speedometer .speed-digits,
+hud-gear .gear-current {
+  font-family: var(--hud-digits, "HUD Wide", Michroma, sans-serif);
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* Tabular figures occupy 75% of the em square. Align the face, not its bearing. */
+hud-speedometer .speed-digits {
+  font-size: 32em;
+  margin-inline-end: -0.109375em;
+}
+
+hud-speedometer .speed-unit {
+  position: relative;
+  top: 0.5em;
+  margin-inline-end: -0.2em;
+  color: var(--hud-secondary, #dad7d6);
+  font-size: 14em;
+}
+
+hud-gear {
+  grid-template-columns: 66em 44em;
+  grid-template-rows: 34em 20em;
+  column-gap: 8em;
+  place-items: center;
+}
+
+hud-gear .gear-current {
+  grid-area: 1 / 1 / 3 / 2;
+  font-size: calc(40em / 0.75);
+  position: relative;
+  bottom: calc(3.5 * var(--hud-scale, 1px));
+  color: var(--hud-gear-ink, #ecebe8);
+}
+
+/* Align the top of the slot to the visible cap of the large gear digit. */
+hud-gear .gear-mode,
+hud-gear .gear-target {
+  position: relative;
+  top: calc(4.5 * var(--hud-scale, 1px));
+}
+
+hud-gear .gear-mode {
+  grid-area: 2 / 2;
+  align-self: end;
+  font-size: 12em;
+  color: var(--hud-secondary, #dad7d6);
+  letter-spacing: 0.02em;
+}
+
+hud-gear .gear-target {
+  grid-area: 1 / 2;
+  place-self: stretch;
+  display: grid;
+  place-items: center end;
+  box-sizing: border-box;
+  border-radius: calc(5 * var(--hud-scale, 1px));
+  padding-right: calc(3 * var(--hud-scale, 1px));
+  font: 400 calc(22em / 0.75)/1 var(--hud-digits, "HUD Wide", Michroma, sans-serif);
+  background: var(--hud-suggestion, #ea0d0c);
+  color: var(--hud-suggestion-ink, #140404);
+  text-shadow: none;
+}
+
+hud-gear .gear-target:empty {
+  background: var(--hud-suggestion-idle, rgb(0 0 0 / 19%));
+}
+
+hud-steering {
+  position: relative;
+  width: 392em;
+  height: 12em;
+  align-items: center;
+  justify-items: center;
+}
+
+hud-steering::before {
+  content: "";
+  width: 5em;
+  height: 5em;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 28%);
+}
+
+hud-steering .steer-cursor {
+  position: absolute;
+  width: 5em;
+  height: 5em;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--hud-pointer, #d60831);
+  box-shadow: 0 0 1.5em 0.5em rgb(255 255 255 / 65%);
+}
+
+hud-rev-bar {
+  /* Clip the ribbon after painting. The ticks stay vertical even at the ends. */
+  width: 396em;
+  height: 28em;
+  --rev-visible: var(--rev-width, 0%);
+  --rev-color: color-mix(in srgb, var(--hud-rev, #c70f13), var(--hud-high, #d49bcd) var(--rev-blend));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 396 28' preserveAspectRatio='none'%3E%3Cpath d='M0 14Q198 -14 396 14V28Q198 0 0 28Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  background: transparent;
+}
+
+hud-rev-bar::before,
+hud-rev-bar::after {
+  content: "";
+  grid-area: 1 / 1;
+}
+
+hud-rev-bar::before {
+  width: var(--rev-visible);
+  background: var(--rev-color);
+}
+
+hud-rev-bar::after {
+  /* Unlit gaps show the surface behind the HUD, with no track paint. */
+  background: linear-gradient(to right, rgb(0 0 0 / 22%) var(--rev-visible),
+    var(--hud-rev-tick, rgb(0 0 0 / 27%)) var(--rev-visible));
+  mask: var(--rev-columns, linear-gradient(transparent, transparent)) center / 100% 100% no-repeat;
+}
+
+hud-rev-bar.shift { --rev-color: var(--hud-shift, #7debe7); }
+
+@media (prefers-reduced-motion: no-preference) {
+  hud-rev-bar.shift[shift-off] { --rev-visible: 0%; }
+}
+
+hud-pedals {
+  --pedal-direction: to right;
+  --pedal-rail: rgb(255 255 255 / 21%);
+  width: 320em;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16em;
+}
+
+hud-pedals .pedal {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  align-items: baseline;
+  row-gap: 5em;
+}
+
+hud-pedals .pedal-label {
+  color: var(--hud-secondary, #dad7d6);
+  font-size: 10em;
+  letter-spacing: 0.12em;
+}
+
+hud-pedals .pedal-value {
+  font: 400 12em/1 var(--hud-digits, Michroma, sans-serif);
+}
+
+hud-pedals .throttle .pedal-label { grid-column: 2; grid-row: 1; }
+hud-pedals .throttle .pedal-value { grid-column: 1; grid-row: 1; }
+hud-pedals .pedal-symbol { display: none; }
+hud-pedals .pedal-track {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 6em;
+  background:
+    linear-gradient(var(--pedal-direction),
+      currentColor 0 var(--pedal-white),
+      var(--hud-intervention, #ee2435) var(--pedal-white) var(--pedal-total),
+      transparent var(--pedal-total)),
+    var(--pedal-rail);
+  mask-image: repeating-linear-gradient(to right, #000 0 calc(25% - 1em), transparent 0 25%);
+}
+
+hud-pedals .brake .pedal-track { transform: scaleX(-1); }
+
+/* The vertical layout reserves the middle of the display for the instruments. */
+hud-pedals[layout="vertical"] {
+  --pedal-direction: to top;
+  --pedal-rail: transparent;
+  --pedal-line: rgb(255 255 255 / 70%);
+  --hud-intervention: #d30f19;
+  width: var(--hud-pedal-span, 556em);
+  height: 90em;
+  grid-template-columns: 43em 43em;
+  justify-content: space-between;
+}
+
+hud-pedals[layout="vertical"] :is(.pedal-label, .pedal-value) { display: none; }
+
+hud-pedals[layout="vertical"] .pedal {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 27em;
+  border-block: 1em solid var(--pedal-line);
+}
+
+hud-pedals[layout="vertical"] .brake {
+  justify-self: end;
+  border-right: 1em solid var(--pedal-line);
+}
+
+hud-pedals[layout="vertical"] .throttle {
+  justify-self: start;
+  border-left: 1em solid var(--pedal-line);
+}
+
+hud-pedals[layout="vertical"] .pedal::before,
+hud-pedals[layout="vertical"] .pedal-track,
+hud-pedals[layout="vertical"] .pedal-symbol {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+hud-pedals[layout="vertical"] .pedal::before {
+  content: "";
+  width: 16em;
+  height: 1em;
+  background: var(--pedal-line);
+}
+
+hud-pedals[layout="vertical"] .pedal-track {
+  width: 12em;
+  height: 84em;
+  mask: none;
+}
+
+hud-pedals[layout="vertical"] .pedal-symbol {
+  display: block;
+  width: 20em;
+  height: 16em;
+  opacity: 0.87;
+}
+
+hud-pedals[layout="vertical"] .brake::before { right: 0; }
+hud-pedals[layout="vertical"] .throttle::before { left: 0; }
+hud-pedals[layout="vertical"] .brake .pedal-track { right: 4em; }
+hud-pedals[layout="vertical"] .throttle .pedal-track { left: 4em; }
+hud-pedals[layout="vertical"] .brake .pedal-symbol { left: -16em; }
+hud-pedals[layout="vertical"] .throttle .pedal-symbol { right: -16em; }

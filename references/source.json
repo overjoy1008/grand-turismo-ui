@@ -1,0 +1,109 @@
+{
+  "game": "Gran Turismo 7",
+  "update": "1.73",
+  "track": "Autumn Ring",
+  "youtube_title": "Autumn Ring Returns.... But WHAT HAVE THEY DONE?",
+  "youtube_channel": "Super GT",
+  "youtube_upload_date_utc": "2026-12-11",
+  "youtube_url": "https://www.youtube.com/watch?v=sEE1g3626BQ",
+  "official_update_url": "https://www.gran-turismo.com/kr/gt7/news/00_4188406.html",
+  "original_excerpt_seconds_approx": [
+    188.5,
+    201.5
+  ],
+  "video": "video/gt7-1.73-autumn-ring-hud.mp4",
+  "width": 1920,
+  "height": 1080,
+  "frames_per_second": 60,
+  "duration_seconds": 13.0,
+  "contact_sheet": "contact-sheet.jpg",
+  "frame_numbering": "Sequence filenames are zero-based frame numbers in the retained clip.",
+  "overview": [
+    {
+      "clip_seconds": 0,
+      "clip_frame": 0,
+      "image": "frames/overview/clip-00000ms-rolling-pack.jpg"
+    },
+    {
+      "clip_seconds": 1.5,
+      "clip_frame": 90,
+      "image": "frames/overview/clip-01500ms-start-straight.jpg"
+    },
+    {
+      "clip_seconds": 2.5,
+      "clip_frame": 150,
+      "image": "frames/overview/clip-02500ms-gear-indicator.jpg"
+    },
+    {
+      "clip_seconds": 3.5,
+      "clip_frame": 210,
+      "image": "frames/overview/clip-03500ms-sunny-straight.jpg"
+    },
+    {
+      "clip_seconds": 4.5,
+      "clip_frame": 270,
+      "image": "frames/overview/clip-04500ms-track-map.jpg"
+    },
+    {
+      "clip_seconds": 5.5,
+      "clip_frame": 330,
+      "image": "frames/overview/clip-05500ms-pursuit.jpg"
+    },
+    {
+      "clip_seconds": 6.5,
+      "clip_frame": 390,
+      "image": "frames/overview/clip-06500ms-position-change.jpg"
+    },
+    {
+      "clip_seconds": 7.5,
+      "clip_frame": 450,
+      "image": "frames/overview/clip-07500ms-splits.jpg"
+    },
+    {
+      "clip_seconds": 8.5,
+      "clip_frame": 510,
+      "image": "frames/overview/clip-08500ms-braking.jpg"
+    },
+    {
+      "clip_seconds": 9.5,
+      "clip_frame": 570,
+      "image": "frames/overview/clip-09500ms-autumn-corner.jpg"
+    },
+    {
+      "clip_seconds": 11.5,
+      "clip_frame": 690,
+      "image": "frames/overview/clip-11500ms-bright-bonnet.jpg"
+    },
+    {
+      "clip_seconds": 12.5,
+      "clip_frame": 750,
+      "image": "frames/overview/clip-12500ms-corner-exit.jpg"
+    }
+  ],
+  "sequences": [
+    {
+      "path": "frames/start-straight",
+      "clip_start_seconds": 0.0,
+      "clip_end_seconds_exclusive": 2.0,
+      "first_clip_frame": 0,
+      "last_clip_frame": 119,
+      "image_count": 120
+    },
+    {
+      "path": "frames/gear-change",
+      "clip_start_seconds": 2.0,
+      "clip_end_seconds_exclusive": 4.0,
+      "first_clip_frame": 120,
+      "last_clip_frame": 239,
+      "image_count": 120
+    },
+    {
+      "path": "frames/corner",
+      "clip_start_seconds": 9.5,
+      "clip_end_seconds_exclusive": 11.5,
+      "first_clip_frame": 570,
+      "last_clip_frame": 689,
+      "image_count": 120
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+// Readouts sampled from the 60 fps clip in references/source.json.
+// Each pair records the first frame that shows the new speed in mph.
+const speedChanges = [
+  [0, 24], [2, 25], [7, 26], [12, 27], [17, 28], [22, 29], [27, 30],
+  [33, 31], [38, 32], [43, 33], [48, 34], [54, 35], [59, 36], [65, 37],
+  [71, 38], [77, 39], [83, 40], [90, 41], [98, 42], [106, 43], [145, 44],
+  [153, 45], [161, 46], [170, 47], [178, 48], [187, 49], [196, 50],
+  [205, 51], [214, 52], [223, 53], [232, 54], [242, 55], [251, 56],
+  [261, 57], [271, 58], [281, 59], [291, 60], [302, 61], [312, 62],
+  [324, 63], [331, 62], [343, 61], [351, 60], [359, 59], [366, 58],
+  [372, 57], [379, 56], [385, 55], [391, 54], [396, 53], [401, 52],
+  [406, 51], [411, 50], [416, 49], [421, 48], [426, 47], [431, 46],
+  [436, 45], [440, 44], [446, 43], [451, 42], [457, 41], [463, 40],
+  [469, 39], [474, 38], [480, 37], [485, 36], [492, 35], [499, 34],
+  [507, 33], [515, 32], [527, 31], [555, 32], [558, 33], [560, 34],
+  [561, 35], [563, 36], [565, 37], [567, 36], [580, 35], [598, 34],
+  [614, 33], [637, 34], [650, 35], [658, 36], [664, 37], [671, 38],
+  [684, 40], [691, 41], [697, 42], [704, 43], [711, 44], [718, 45],
+  [749, 46], [756, 47], [763, 48], [769, 49], [776, 50]
+];
+const gearChanges = [[0, 1], [114, 2], [455, 1], [723, 2]];
+const suggestionIntervals = [
+  [51, 311], [313, 320], [322, 329], [331, 338], [340, 347], [349, 356],
+  [358, 365], [367, 374], [376, 383], [385, 392], [394, 401], [403, 410],
+  [412, 419], [421, 427], [430, 436], [439, 445], [448, 454], [457, 463],
+  [466, 472], [475, 481], [484, 490], [493, 499], [503, 507], [773, 780]
+];
+
+const speedometer = document.querySelector("hud-speedometer");
+const indicator = document.querySelector("hud-gear");
+const revBar = document.querySelector("hud-rev-bar");
+const steering = document.querySelector("hud-steering");
+const pedals = document.querySelector("hud-pedals");
+const stage = document.querySelector("#stage");
+const instruments = document.querySelector("#instruments");
+const samples = document.querySelector("#samples");
+const speed = document.querySelector("#speed");
+const unit = document.querySelector("#unit");
+const gear = document.querySelector("#gear");
+const suggested = document.querySelector("#suggested");
+const mode = document.querySelector("#mode");
+const frameSlider = document.querySelector("#frame");
+const time = document.querySelector("#time");
+const play = document.querySelector("#play");
+const surface = document.querySelector("#surface");
+const fps = 60;
+const lastFrame = Number(frameSlider.max);
+let animationId = null;
+
+// Expand the short traces once so that scrubbing backwards and playing
+// forwards both land on the same reading for every video frame.
+function expandTrace(points) {
+  const values = new Int16Array(lastFrame + 1);
+  for (let i = 1; i < points.length; i++) {
+    const [start, from] = points[i - 1];
+    const [end, to] = points[i];
+    for (let frame = start; frame <= end; frame++) {
+      values[frame] = Math.round(from + (to - from) * (frame - start) / (end - start));
+    }
+  }
+  return values;
+}
+
+const traces = Object.fromEntries(
+  Object.entries(inputTraces).map(([name, points]) => [name, expandTrace(points)])
+);
+const controls = Array.from(document.querySelectorAll(".inputs input"), input => ({
+  input,
+  output: input.parentElement.querySelector("output")
+}));
+
+function setInput({input, output}, value, red = 0) {
+  const name = input.id;
+  if (name === "revs") {
+    if (revBar.level !== value) revBar.level = value;
+  } else if (name === "steer") {
+    if (steering.position !== value) steering.position = value;
+  } else {
+    pedals.setInput(name, value, red);
+  }
+
+  if (input.valueAsNumber !== value) input.value = value;
+  const direction = name === "steer" && value ? (value < 0 ? "좌 " : "우 ") : "";
+  const label = direction + Math.abs(value) + "%";
+  if (output.value === label) return;
+  output.value = label;
+  const progress = (value - Number(input.min)) / (Number(input.max) - Number(input.min));
+  input.style.setProperty("--progress", progress * 100 + "%");
+  input.setAttribute("aria-valuetext", output.value);
+}
+
+gear.add(new Option("R"));
+gear.add(new Option("N"));
+suggested.add(new Option("끔", ""));
+for (let value = 1; value <= 9; value++) {
+  gear.add(new Option(String(value)));
+  suggested.add(new Option(String(value)));
+}
+
+function selectButton(group, value) {
+  for (const button of group.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.value === value));
+  }
+}
+
+function bindButtons(selector, onSelect) {
+  const group = document.querySelector(selector);
+  for (const button of group.querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      selectButton(group, button.dataset.value);
+      onSelect(button.dataset.value);
+    });
+  }
+}
+
+function showFrame(frame) {
+  const mph = speedChanges.findLast(([start]) => start <= frame)[1];
+  const current = gearChanges.findLast(([start]) => start <= frame)[1];
+  const advised = suggestionIntervals.some(([start, end]) => frame >= start && frame < end);
+  if (speedometer.kmh !== mph * 1.609344) speedometer.kmh = mph * 1.609344;
+  if (indicator.gear !== String(current)) indicator.gear = current;
+  if (indicator.suggested !== (advised ? 1 : null)) indicator.suggested = advised ? 1 : null;
+  revBar.toggleAttribute("shift-off", shiftLightOff.some(([start, end]) => frame >= start && frame < end));
+  for (const control of controls) {
+    const name = control.input.id;
+    setInput(control, traces[name][frame], traces[name + "Red"]?.[frame]);
+  }
+  speed.value = speedometer.displaySpeed;
+  gear.value = indicator.gear;
+  suggested.value = indicator.suggested ?? "";
+  suggested.disabled = false;
+  frameSlider.value = frame;
+  frameSlider.style.setProperty("--progress", (frame / lastFrame * 100) + "%");
+  time.value = (frame / fps).toFixed(2).padStart(5, "0");
+  selectButton(samples, String(frame));
+}
+
+function pause() {
+  cancelAnimationFrame(animationId);
+  animationId = null;
+  play.classList.remove("playing");
+  play.title = "재생";
+  play.setAttribute("aria-label", play.title);
+}
+
+play.addEventListener("click", () => {
+  if (animationId !== null) {
+    pause();
+    return;
+  }
+
+  const frame = Number(frameSlider.value);
+  const firstFrame = frame === lastFrame ? 0 : frame;
+  const startTime = performance.now();
+  play.classList.add("playing");
+  play.title = "일시 정지";
+  play.setAttribute("aria-label", play.title);
+  function step(now) {
+    const elapsed = Math.max(0, now - startTime);
+    const nextFrame = firstFrame + Math.floor(elapsed * fps / 1000);
+    showFrame(Math.min(nextFrame, lastFrame));
+    if (nextFrame >= lastFrame) pause();
+    else animationId = requestAnimationFrame(step);
+  }
+  animationId = requestAnimationFrame(step);
+});
+
+function seek(value) {
+  pause();
+  showFrame(Number(value));
+}
+
+frameSlider.addEventListener("input", () => seek(frameSlider.value));
+bindButtons("#samples", seek);
+function centerInstruments() {
+  stage.scrollLeft = Math.max(0, (stage.scrollWidth - stage.clientWidth) / 2);
+}
+
+bindButtons("#view", view => {
+  for (const part of document.querySelectorAll("[data-part]")) {
+    part.hidden = view !== "both" && view !== part.dataset.part;
+  }
+  centerInstruments();
+});
+
+function applyPedalLayout() {
+  const layout = location.hash === "#horizontal" ? "horizontal" : "vertical";
+  selectButton(document.querySelector("#pedal-layout"), layout);
+  pedals.setAttribute("layout", layout);
+  centerInstruments();
+}
+
+bindButtons("#pedal-layout", layout => {
+  history.replaceState(null, "", "#" + layout);
+  applyPedalLayout();
+});
+window.addEventListener("hashchange", applyPedalLayout);
+applyPedalLayout();
+
+bindButtons("#zoom", zoom => {
+  if (zoom === "fit") instruments.style.removeProperty("--hud-scale");
+  else instruments.style.setProperty("--hud-scale", zoom + "px");
+  centerInstruments();
+});
+
+surface.addEventListener("click", () => {
+  surface.setAttribute("aria-pressed", String(stage.classList.toggle("bonnet")));
+});
+
+function editReadout() {
+  pause();
+  selectButton(samples, "");
+}
+
+for (const control of controls) {
+  control.input.addEventListener("input", () => {
+    editReadout();
+    if (control.input.id === "revs") revBar.removeAttribute("shift-off");
+    setInput(control, control.input.valueAsNumber);
+  });
+}
+
+speed.addEventListener("input", () => {
+  editReadout();
+  if (speed.value === "") return;
+  speedometer.displaySpeed = Math.max(0, Math.min(Number(speed.max), speed.valueAsNumber));
+});
+speed.addEventListener("change", () => {
+  speed.value = speedometer.displaySpeed;
+});
+unit.addEventListener("change", () => {
+  speedometer.unit = unit.value;
+  speed.max = unit.value === "mph" ? "999" : "1608";
+  speed.value = speedometer.displaySpeed;
+});
+gear.addEventListener("change", () => {
+  editReadout();
+  indicator.gear = gear.value;
+  suggested.disabled = gear.value === "R" || gear.value === "N";
+});
+suggested.addEventListener("change", () => {
+  editReadout();
+  indicator.suggested = suggested.value || null;
+});
+mode.addEventListener("change", () => {
+  indicator.mode = mode.value;
+});
+
+showFrame(Number(frameSlider.value));

@@ -1,0 +1,10 @@
+# Local study footage and frame captures. Keep the source index and notes.
+/references/video/
+/references/frames/
+/references/contact-sheet.jpg
+
+# Local inspection and generated Python files
+/.hud-*.png
+/.qa-*.b64
+__pycache__/
+*.pyc
