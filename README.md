@@ -38,6 +38,10 @@ python -m http.server 4197 --bind 127.0.0.1
 
 ## 왼쪽 위 순위표와 랩 정보
 
+[![왼쪽은 어두운 배경, 오른쪽은 흰 차체에서 4위가 3위로 바뀌는 순위표와 랩 정보](docs/media/standings.gif)](docs/media/standings.mp4?raw=1)
+
+**[순위표 영상 · 60fps](docs/media/standings.mp4?raw=1)**　[4위 · 303프레임](docs/media/standings-fourth.jpg)　[3위 · 359프레임](docs/media/standings-third.jpg)　[순위·랩 확대](docs/media/position-lap.jpg)
+
 [순위표 열기](http://127.0.0.1:4197/?view=standings#original)에서 **4위**를 선택하고 프레임 슬라이더에서 오른쪽 방향키를 한 번 누르면 3위로 올라가는 순간을 볼 수 있다. **3위 진입**은 순위 칸이 가장 밝아진 시점이다. 현재 순위, 랩 정보, 순번, 이름, 국기, 선두 격차, 앞뒤 간격을 각각 숨길 수 있다.
 
 [순위·랩 열기](http://127.0.0.1:4197/?view=laps#original)에서 상단 정보만 확대하고 현재 랩과 총 랩 수를 바꿀 수 있다. **영상 기준값**을 누르거나 프레임을 옮기면 1/6로 돌아간다.
