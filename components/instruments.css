@@ -16,6 +16,9 @@ hud-speedometer,
 hud-gear,
 hud-rev-bar,
 hud-steering,
+hud-tires,
+hud-fuel,
+hud-odometer,
 hud-pedals {
   display: inline-grid;
   flex: none;
@@ -23,7 +26,7 @@ hud-pedals {
   color: var(--hud-ink, #f0ecea);
   font: 400 var(--hud-scale, 1px)/1 Arial, sans-serif;
   font-variant-numeric: tabular-nums;
-  text-shadow: var(--hud-shadow, 0 1px 3px rgb(0 0 0 / 48%));
+  text-shadow: var(--hud-shadow, 0 1px 2px rgb(0 0 0 / 22%));
   white-space: nowrap;
 }
 
@@ -31,6 +34,9 @@ hud-speedometer[hidden],
 hud-gear[hidden],
 hud-rev-bar[hidden],
 hud-steering[hidden],
+hud-tires[hidden],
+hud-fuel[hidden],
+hud-odometer[hidden],
 hud-pedals[hidden] {
   display: none;
 }
@@ -142,12 +148,127 @@ hud-steering::before {
 
 hud-steering .steer-cursor {
   position: absolute;
+  top: calc(50% + var(--steer-drop, 0em));
   width: 5em;
   height: 5em;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: var(--hud-pointer, #d60831);
-  box-shadow: 0 0 1.5em 0.5em rgb(255 255 255 / 65%);
+}
+
+hud-steering[variant="alternate"] {
+  width: 320em;
+}
+
+hud-steering[variant="alternate"]::before {
+  box-sizing: border-box;
+  width: 100%;
+  height: 6em;
+  border-inline: 1em solid currentColor;
+  border-radius: 0;
+  background:
+    linear-gradient(currentColor, currentColor) center / 1em 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 1em no-repeat;
+  opacity: 0.65;
+}
+
+hud-steering[variant="alternate"] .steer-cursor {
+  top: 50%;
+  width: 6em;
+  height: 6em;
+}
+
+/* Axle centers are 54 units apart, with a 12 × 36 fill per wheel. */
+hud-tires {
+  position: relative;
+  width: 108em;
+  height: 110em;
+  place-items: center;
+  color: var(--hud-tire-ink, #ebebeb);
+}
+
+hud-tires .tire-compound {
+  position: absolute;
+  font-size: 14em;
+  line-height: 1;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.16em rgb(0 0 0 / 48%);
+}
+
+hud-tires .tire-compound.front { top: -0.14em; }
+hud-tires .tire-compound.rear { bottom: -0.14em; }
+hud-tires .tire-car {
+  width: 48em;
+  height: 80em;
+  color: var(--hud-car-ink, rgb(154 154 154 / 76%));
+  filter: drop-shadow(0 0 1em rgb(0 0 0 / 22%));
+}
+
+hud-tires .tire-car > path {
+  paint-order: stroke fill;
+  stroke: rgb(0 0 0 / 18%);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+hud-tires .tire-slot {
+  position: absolute;
+  width: 22em;
+  height: 46em;
+  border-radius: 3em;
+  background: rgb(0 0 0 / 10%);
+  box-shadow: inset 0 0 0 2.5em rgb(0 0 0 / 12%), 0 0 2em rgb(0 0 0 / 16%);
+}
+
+hud-tires .tire-slot.front { top: 5em; }
+hud-tires .tire-slot.rear { bottom: 5em; }
+hud-tires .tire-slot.left { left: 1em; }
+hud-tires .tire-slot.right { right: 1em; }
+hud-tires .tire-slot::before {
+  content: "";
+  position: absolute;
+  inset: 5em;
+  background: linear-gradient(to top, currentColor var(--tire-level), transparent 0);
+}
+
+hud-fuel {
+  position: relative;
+  width: 108em;
+  height: 50em;
+  color: var(--hud-fuel-ink, #eeeceb);
+  text-shadow: none;
+}
+
+/* Only the inside of the upper rim shades the scene. */
+hud-fuel::before {
+  content: "";
+  position: absolute;
+  inset: 0 14em 10em;
+  border-radius: 40em 40em 0 0;
+  background: radial-gradient(circle at 50% 100%, transparent 52%, rgb(0 0 0 / 21%) 91%);
+}
+
+hud-fuel svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 0.6em rgb(0 0 0 / 22%));
+}
+
+hud-odometer {
+  place-items: center;
+  width: 96em;
+  height: 21em;
+  border-radius: 1em;
+  background: rgb(0 0 0 / 18%);
+  color: var(--hud-distance-ink, #ebe9e8);
+  text-shadow: none;
+}
+
+hud-odometer span {
+  font-size: 16em;
+  letter-spacing: 0.0625em;
+  padding-inline-start: 0.0625em;
 }
 
 hud-rev-bar {

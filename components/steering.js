@@ -26,9 +26,8 @@ class HudSteering extends HTMLElement {
   render() {
     const position = this.position;
     const offset = position / 100;
-    // The pointer follows the same shallow arc as the rev strip.
     this.cursor.style.left = (1 + offset) * 50 + "%";
-    this.cursor.style.top = "calc(50% + " + 14 * offset * offset + "em)";
+    this.cursor.style.setProperty("--steer-drop", 14 * offset * offset + "em");
     const direction = position < 0 ? "왼쪽 " : "오른쪽 ";
     this.setAttribute("aria-label", "조향 " + (position ? direction + Math.abs(position) + "%" : "중앙"));
   }

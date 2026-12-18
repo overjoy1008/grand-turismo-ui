@@ -4,15 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>주행 HUD · 계기판 미리보기</title>
-  <link rel="stylesheet" href="./components/instruments.css">
-  <link rel="stylesheet" href="./preview.css">
+  <link rel="stylesheet" href="./components/instruments.css?v=4">
+  <link rel="stylesheet" href="./preview.css?v=6">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js"></script>
-  <script defer src="./components/steering.js?v=2"></script>
+  <script defer src="./components/steering.js?v=3"></script>
   <script defer src="./components/rev-bar.js"></script>
   <script defer src="./components/pedals.js?v=2"></script>
+  <script defer src="./components/tires.js"></script>
+  <script defer src="./components/fuel.js"></script>
+  <script defer src="./components/odometer.js"></script>
   <script defer src="./preview-traces.js"></script>
-  <script defer src="./preview.js"></script>
+  <script defer src="./preview.js?v=4"></script>
 </head>
 <body>
   <main>
@@ -24,17 +27,20 @@
         <button type="button" data-value="revs" aria-pressed="false">RPM</button>
         <button type="button" data-value="steer" aria-pressed="false">조향</button>
         <button type="button" data-value="pedals" aria-pressed="false">페달</button>
+        <button type="button" data-value="left" aria-pressed="false">좌측 계기</button>
+        <button type="button" data-value="tires" aria-pressed="false">타이어</button>
+        <button type="button" data-value="fuel" aria-pressed="false">연료</button>
       </div>
-      <div class="switch" role="group" aria-label="페달 표시 방식" id="pedal-layout" data-part="pedals">
-        <button type="button" data-value="vertical" aria-pressed="true" title="속도계 양옆에 세로로 표시">
+      <div class="switch" role="group" aria-label="HUD 스타일" id="layout" data-part="steer pedals">
+        <button type="button" data-value="original" aria-pressed="true" title="곡선 조향과 세로 페달">
           <svg width="18" height="16" viewBox="0 0 18 16" fill="currentColor" aria-hidden="true">
             <path d="M1 2h3v12H1zM14 2h3v12h-3zM6 7h6v2H6z"/>
-          </svg>영상형
+          </svg>Original
         </button>
-        <button type="button" data-value="horizontal" aria-pressed="false" title="속도계 아래에 퍼센트와 함께 표시">
+        <button type="button" data-value="alternate" aria-pressed="false" title="가로선 조향과 가로 페달">
           <svg width="18" height="16" viewBox="0 0 18 16" fill="currentColor" aria-hidden="true">
             <path d="M1 10h7v3H1zM10 10h7v3h-7zM6 4h6v2H6z"/>
-          </svg>가로형
+          </svg>Alternate
         </button>
       </div>
       <div class="tools">
@@ -64,6 +70,13 @@
           <hud-gear data-part="gear" mode="MT"></hud-gear>
         </div>
         <hud-pedals data-part="pedals" layout="vertical"></hud-pedals>
+        <div class="vehicle-status">
+          <hud-tires data-part="tires" front-compound="CM" rear-compound="CM"></hud-tires>
+          <div class="fuel-stack" data-part="fuel">
+            <hud-fuel level="100"></hud-fuel>
+            <hud-odometer value="0.8"></hud-odometer>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -104,6 +117,36 @@
         <label data-part="pedals">가속<output for="throttle"></output>
           <input id="throttle" type="range" aria-label="가속" min="0" max="100">
         </label>
+      </div>
+      <div id="vehicle-settings" hidden>
+        <div class="fields">
+          <label data-part="tires">앞타이어 코드
+            <input id="front-compound" type="text" maxlength="2" value="CM" autocomplete="off">
+          </label>
+          <label data-part="tires">뒤타이어 코드
+            <input id="rear-compound" type="text" maxlength="2" value="CM" autocomplete="off">
+          </label>
+          <label data-part="fuel">주행거리
+            <input id="distance" type="number" min="0" max="999999.9" step="0.1" value="0.8">
+          </label>
+        </div>
+        <div class="inputs">
+          <label data-part="tires">왼쪽 앞<output for="front-left"></output>
+            <input id="front-left" type="range" aria-label="왼쪽 앞타이어" min="0" max="100" value="100">
+          </label>
+          <label data-part="tires">오른쪽 앞<output for="front-right"></output>
+            <input id="front-right" type="range" aria-label="오른쪽 앞타이어" min="0" max="100" value="100">
+          </label>
+          <label data-part="tires">왼쪽 뒤<output for="rear-left"></output>
+            <input id="rear-left" type="range" aria-label="왼쪽 뒤타이어" min="0" max="100" value="100">
+          </label>
+          <label data-part="tires">오른쪽 뒤<output for="rear-right"></output>
+            <input id="rear-right" type="range" aria-label="오른쪽 뒤타이어" min="0" max="100" value="100">
+          </label>
+          <label data-part="fuel">연료<output for="fuel"></output>
+            <input id="fuel" type="range" aria-label="연료" min="0" max="100" value="100">
+          </label>
+        </div>
       </div>
     </section>
   </main>

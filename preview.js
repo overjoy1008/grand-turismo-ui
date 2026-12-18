@@ -19,6 +19,8 @@ const speedChanges = [
   [749, 46], [756, 47], [763, 48], [769, 49], [776, 50]
 ];
 const gearChanges = [[0, 1], [114, 2], [455, 1], [723, 2]];
+// The last odometer digit changes once, on zero-based frame 304.
+const distanceChanges = [[0, 0.7], [304, 0.8]];
 const suggestionIntervals = [
   [51, 311], [313, 320], [322, 329], [331, 338], [340, 347], [349, 356],
   [358, 365], [367, 374], [376, 383], [385, 392], [394, 401], [403, 410],
@@ -31,6 +33,11 @@ const indicator = document.querySelector("hud-gear");
 const revBar = document.querySelector("hud-rev-bar");
 const steering = document.querySelector("hud-steering");
 const pedals = document.querySelector("hud-pedals");
+const tires = document.querySelector("hud-tires");
+const fuel = document.querySelector("hud-fuel");
+const odometer = document.querySelector("hud-odometer");
+const distance = document.querySelector("#distance");
+const compounds = document.querySelectorAll('#vehicle-settings input[type="text"]');
 const stage = document.querySelector("#stage");
 const instruments = document.querySelector("#instruments");
 const samples = document.querySelector("#samples");
@@ -75,6 +82,10 @@ function setInput({input, output}, value, red = 0) {
     if (revBar.level !== value) revBar.level = value;
   } else if (name === "steer") {
     if (steering.position !== value) steering.position = value;
+  } else if (name === "fuel") {
+    if (fuel.level !== value) fuel.level = value;
+  } else if (input.parentElement.dataset.part === "tires") {
+    if (tires.getAttribute(name) !== String(value)) tires.setAttribute(name, value);
   } else {
     pedals.setInput(name, value, red);
   }
@@ -116,14 +127,23 @@ function bindButtons(selector, onSelect) {
 function showFrame(frame) {
   const mph = speedChanges.findLast(([start]) => start <= frame)[1];
   const current = gearChanges.findLast(([start]) => start <= frame)[1];
+  const reading = distanceChanges.findLast(([start]) => start <= frame)[1];
   const advised = suggestionIntervals.some(([start, end]) => frame >= start && frame < end);
   if (speedometer.kmh !== mph * 1.609344) speedometer.kmh = mph * 1.609344;
   if (indicator.gear !== String(current)) indicator.gear = current;
   if (indicator.suggested !== (advised ? 1 : null)) indicator.suggested = advised ? 1 : null;
+  if (odometer.value !== reading) odometer.value = reading;
+  if (distance.valueAsNumber !== reading) distance.value = reading.toFixed(1);
+  for (const input of compounds) {
+    if (input.value !== input.defaultValue) input.value = input.defaultValue;
+    if (tires.getAttribute(input.id) !== input.value) tires.setAttribute(input.id, input.value);
+  }
   revBar.toggleAttribute("shift-off", shiftLightOff.some(([start, end]) => frame >= start && frame < end));
   for (const control of controls) {
     const name = control.input.id;
-    setInput(control, traces[name][frame], traces[name + "Red"]?.[frame]);
+    // All four tire bars and the fuel arc stay full throughout this clip.
+    const value = traces[name]?.[frame] ?? Number(control.input.defaultValue);
+    setInput(control, value, traces[name + "Red"]?.[frame]);
   }
   speed.value = speedometer.displaySpeed;
   gear.value = indicator.gear;
@@ -176,26 +196,47 @@ function centerInstruments() {
   stage.scrollLeft = Math.max(0, (stage.scrollWidth - stage.clientWidth) / 2);
 }
 
-bindButtons("#view", view => {
+function showView(view) {
+  const parts = view === "left" ? ["tires", "fuel"] : [view];
   for (const part of document.querySelectorAll("[data-part]")) {
-    part.hidden = view !== "both" && view !== part.dataset.part;
+    part.hidden = view !== "both" && !part.dataset.part.split(" ").some(name => parts.includes(name));
   }
-  centerInstruments();
-});
-
-function applyPedalLayout() {
-  const layout = location.hash === "#horizontal" ? "horizontal" : "vertical";
-  selectButton(document.querySelector("#pedal-layout"), layout);
-  pedals.setAttribute("layout", layout);
+  document.querySelector("#vehicle-settings").hidden = !parts.includes("tires") && !parts.includes("fuel");
   centerInstruments();
 }
 
-bindButtons("#pedal-layout", layout => {
-  history.replaceState(null, "", "#" + layout);
-  applyPedalLayout();
+bindButtons("#view", view => {
+  showView(view);
+  // Local file URLs may only change their fragment via replaceState.
+  if (location.protocol === "file:") return;
+  const url = new URL(location.href);
+  if (view === "both") url.searchParams.delete("view");
+  else url.searchParams.set("view", view);
+  history.replaceState(null, "", url);
 });
-window.addEventListener("hashchange", applyPedalLayout);
-applyPedalLayout();
+
+const initialView = new URLSearchParams(location.search).get("view");
+if (Array.from(document.querySelectorAll("#view button")).some(button => button.dataset.value === initialView)) {
+  selectButton(document.querySelector("#view"), initialView);
+  showView(initialView);
+}
+
+function applyLayout() {
+  // Keep bookmarks made before the switch was renamed.
+  const alternate = location.hash === "#alternate" || location.hash === "#horizontal";
+  const variant = alternate ? "alternate" : "original";
+  selectButton(document.querySelector("#layout"), variant);
+  steering.setAttribute("variant", variant);
+  pedals.setAttribute("layout", alternate ? "horizontal" : "vertical");
+  centerInstruments();
+}
+
+bindButtons("#layout", layout => {
+  history.replaceState(null, "", "#" + layout);
+  applyLayout();
+});
+window.addEventListener("hashchange", applyLayout);
+applyLayout();
 
 bindButtons("#zoom", zoom => {
   if (zoom === "fit") instruments.style.removeProperty("--hud-scale");
@@ -244,6 +285,24 @@ suggested.addEventListener("change", () => {
 });
 mode.addEventListener("change", () => {
   indicator.mode = mode.value;
+});
+
+for (const input of compounds) {
+  input.addEventListener("input", () => {
+    editReadout();
+    tires.setAttribute(input.id, input.value);
+  });
+  input.addEventListener("change", () => {
+    input.value = input.value.trim().toUpperCase() || input.defaultValue;
+    tires.setAttribute(input.id, input.value);
+  });
+}
+distance.addEventListener("input", () => {
+  editReadout();
+  if (distance.value !== "") odometer.value = distance.valueAsNumber;
+});
+distance.addEventListener("change", () => {
+  distance.value = odometer.value.toFixed(1);
 });
 
 showFrame(Number(frameSlider.value));
