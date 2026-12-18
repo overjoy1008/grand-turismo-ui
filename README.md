@@ -2,13 +2,17 @@
 
 오텀 링 주행 영상에서 읽은 13초 분량의 표시값으로 **Original** 계기판을 재생한다. 어두운 배경과 흰 차체에서 같은 시점의 HUD를 비교할 수 있다. 랩 타이머와 랩 기록, 순위표, 중앙 계기판, 두 트랙 맵과 풍향·풍속은 각각 확대할 수 있다.
 
-[![Original 계기판의 어두운 배경과 흰 차체 배경 동시 재생](docs/media/original-tones.gif)](docs/media/original-tones.mp4?raw=1)
+[![Original 전체 화면을 어두운 배경과 흰 차체에서 차례로 재생하는 16:9 미리보기](docs/media/original-tones.gif)](docs/media/original-tones.mp4?raw=1)
 
-**[전체 화면 영상 · 1080p 60fps](docs/media/original-tones.mp4?raw=1)**　[1920×1080 어두운 배경](docs/media/original.jpg)　[1920×1080 흰 차체](docs/media/original-light.jpg)
+**[전체 화면 영상 · 1920×1080 · 60fps](docs/media/original-tones.mp4?raw=1)** · 같은 13초를 어두운 배경과 흰 차체에서 차례로 재생한다.
+
+| 어두운 배경 · [13초 영상](docs/media/original-dark.mp4?raw=1) | 흰 차체 · [13초 영상](docs/media/original-light.mp4?raw=1) |
+| --- | --- |
+| [![어두운 배경의 전체 HUD](docs/media/original.jpg)](docs/media/original.jpg) | [![흰 차체 배경의 전체 HUD](docs/media/original-light.jpg)](docs/media/original-light.jpg) |
 
 [랩 타이머와 랩 기록](#랩-타이머와-랩-기록) · [순위표와 랩 정보](#왼쪽-위-순위표와-랩-정보) · [중앙 계기판](#중앙-계기판) · [전체 트랙 맵과 바람](#오른쪽-위-전체-트랙-맵과-바람) · [좌측 계기](#좌측-계기) · [상태등](#상태등) · [주변 트랙 맵](#오른쪽-아래-트랙-맵)
 
-위쪽은 어두운 배경, 아래쪽은 흰 차체다. 두 화면 모두 같은 시점의 브라우저 캡처다. 비교 영상은 위아래 지도 사이의 여백을 줄였고, 사진은 1920×1080 배치를 유지한다. GIF는 15fps로 재생되므로 한 프레임만 켜지는 ABS는 60fps 영상에서 확인할 수 있다.
+전체 화면은 미리보기, 사진, 영상 모두 **16:9**다. 창 크기가 바뀌면 HUD 전체가 같은 비율로 줄어들고 상단 타이머와 하단 계기판은 가로 중앙에 남는다. 두 사진은 690프레임의 브라우저 캡처다. GIF는 15fps로 재생되므로 한 프레임만 켜지는 ABS는 60fps 영상에서 확인할 수 있다.
 
 | 시점 | 프레임 | 확인할 부분 |
 | --- | ---: | --- |
@@ -36,7 +40,7 @@ python -m http.server 4197 --bind 127.0.0.1
 
 [전체 화면](http://127.0.0.1:4197/#original) · [중앙 계기판](http://127.0.0.1:4197/?view=center#original) · [전체 트랙 맵](http://127.0.0.1:4197/?view=overview#original) · [풍향·풍속](http://127.0.0.1:4197/?view=wind#original)
 
-**1×**는 1920×1080 영상 속 계기판의 크기를 기준으로 한다. **흰 차체** 버튼으로 재생 위치를 유지한 채 배경색을 바꿀 수 있다.
+**맞춤**은 16:9 화면 전체를 창 안에 맞춘다. **1×**는 1920×1080 원래 크기로 표시한다. 작은 창에서는 스크롤해 각 영역을 확인할 수 있다. **흰 차체** 버튼으로 재생 위치를 유지한 채 배경색을 바꿀 수 있다.
 
 ## 랩 타이머와 랩 기록
 
