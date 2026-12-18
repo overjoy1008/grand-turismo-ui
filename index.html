@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="./components/course-map.css?v=2">
   <link rel="stylesheet" href="./components/race.css?v=2">
   <link rel="stylesheet" href="./components/lap-timing.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=17">
+  <link rel="stylesheet" href="./components/rival-tag.css?v=2">
+  <link rel="stylesheet" href="./preview.css?v=20">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -26,10 +27,12 @@
   <script defer src="./components/race-summary.js"></script>
   <script defer src="./components/standings.js"></script>
   <script defer src="./components/lap-timing.js?v=1"></script>
-  <script defer src="./preview-traces.js?v=3"></script>
-  <script defer src="./preview-map.js?v=2"></script>
+  <script defer src="./components/rival-tag.js"></script>
+  <script defer src="./preview-traces.js?v=4"></script>
+  <script defer src="./preview-map.js?v=4"></script>
   <script defer src="./preview-race.js?v=2"></script>
-  <script defer src="./preview.js?v=12"></script>
+  <script defer src="./preview-rivals.js?v=2"></script>
+  <script defer src="./preview.js?v=13"></script>
 </head>
 <body>
   <main>
@@ -53,6 +56,7 @@
         <button type="button" data-value="laps" aria-pressed="false">순위·랩</button>
         <button type="button" data-value="timer" aria-pressed="false">랩 타이머</button>
         <button type="button" data-value="records" aria-pressed="false">랩 기록</button>
+        <button type="button" data-value="rivals" aria-pressed="false">차량 이름표</button>
       </div>
       <div class="switch" role="group" aria-label="HUD 스타일" id="layout" data-part="steer pedals">
         <button type="button" data-value="original" aria-pressed="true" title="곡선 조향과 세로 페달">
@@ -124,6 +128,7 @@
             <hud-wind-speed data-layer="wind-speed" value="6.2"></hud-wind-speed>
           </div>
         </div>
+        <div id="rival-tags" data-part="rivals" role="group" aria-label="상대 차량 이름표"></div>
         <div class="race-group" data-part="standings laps">
           <div class="race-summary" role="group" aria-label="순위와 랩 정보">
             <hud-race-position data-race-part="position" position="4" total="12"></hud-race-position>
@@ -158,6 +163,11 @@
         <button type="button" data-value="460" data-timing-sample aria-pressed="false" hidden>10초 진입 <span>7.67초</span></button>
         <button type="button" data-value="461" data-timing-sample aria-pressed="false" hidden>10초 유지 <span>7.68초</span></button>
         <button type="button" data-value="779" data-timing-sample aria-pressed="false" hidden>마지막 <span>12.98초</span></button>
+        <button type="button" data-value="0" data-rival-sample aria-pressed="false" hidden>후방 <span>0초</span></button>
+        <button type="button" data-value="150" data-rival-sample aria-pressed="false" hidden>겹침 <span>2.50초</span></button>
+        <button type="button" data-value="225" data-rival-sample aria-pressed="false" hidden>2위 진입 <span>3.75초</span></button>
+        <button type="button" data-value="490" data-rival-sample aria-pressed="false" hidden>근접 <span>8.17초</span></button>
+        <button type="button" data-value="694" data-rival-sample aria-pressed="false" hidden>후방 추월 <span>11.57초</span></button>
       </div>
       <div class="fields">
         <label data-part="speed">속도<input id="speed" type="number" min="0" max="999" step="1"></label>
@@ -223,6 +233,18 @@
         <button type="button" data-section="leader" aria-pressed="true">선두 격차</button>
         <button type="button" data-section="intervals" aria-pressed="true">앞뒤 간격</button>
         <button type="button" id="reset-race">전체 표시</button>
+      </div>
+      <div id="rival-settings" hidden>
+        <div class="layer-settings" role="group" aria-label="차량 이름표 요소">
+          <button type="button" data-tag="rank" aria-pressed="true">순위</button>
+          <button type="button" data-tag="flag" aria-pressed="true">국기</button>
+          <button type="button" data-tag="name" aria-pressed="true">닉네임</button>
+          <button type="button" data-tag="plate" aria-pressed="true">배경판</button>
+        </div>
+        <div class="rival-picker">
+          <label>상대 차량<select id="rival"></select></label>
+          <button type="button" id="reset-rivals">전체 표시</button>
+        </div>
       </div>
       <div id="timer-settings" class="layer-settings" role="group" aria-label="랩 타이머 요소" hidden>
         <button type="button" data-layer="plate" aria-pressed="true">배경판</button>

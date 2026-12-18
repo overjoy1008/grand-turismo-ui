@@ -1,0 +1,56 @@
+/* The reference height is 40 units. The entire plate scales with distance. */
+hud-rival-tag {
+  display: flex;
+  width: max-content;
+  height: 40em;
+  color: #f7f7f6;
+  font: 400 calc(var(--hud-scale, 1px) * var(--tag-scale, 1))/1 Arial, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+hud-tag-rank {
+  width: 50em;
+  display: grid;
+  place-items: center;
+  background: rgb(14 14 14 / 90%);
+  border-radius: 8em 0 0 8em;
+}
+
+hud-tag-rank b {
+  font-size: 30em;
+  text-shadow: 0 .03em .08em rgb(0 0 0 / 85%);
+}
+
+.tag-identity {
+  display: flex;
+  align-items: center;
+  padding: 0 13em 0 11em;
+  gap: 11.5em;
+  background: rgb(0 0 0 / 17%);
+  border-radius: 0 8em 8em 0;
+}
+
+.tag-identity hud-country-flag {
+  font-size: inherit;
+  width: 30em;
+  height: 20em;
+  padding: 0;
+  border-radius: 1em;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: 0 0 2em rgb(0 0 0 / 35%);
+}
+
+hud-tag-name, hud-tag-name svg { display: block; height: 40em; }
+hud-tag-name svg { width: 100%; overflow: visible; }
+hud-tag-name text {
+  font: 400 26.5px Arial, sans-serif;
+  text-rendering: geometricPrecision;
+  fill: currentColor;
+  stroke: rgb(0 0 0 / 62%);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 .6px 1px rgb(0 0 0 / 56%));
+}

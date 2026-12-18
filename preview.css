@@ -117,10 +117,19 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
   padding-inline: 0;
 }
 
+/* Only the 16:9 frame receives the selected background. Empty space outside
+   the frame must never alter the distance between the top and bottom HUD. */
+#stage:has(#instruments[data-view="both"]) {
+  background: #08090a;
+  min-height: min(56.25vw, max(220px, 100svh - var(--hud-reserved, 188px)));
+}
+#stage.bonnet #instruments[data-view="both"] { background: #d8d1ce; }
 #instruments[data-view="both"] {
-  --hud-scale: min(100cqw / 1920, 100cqh / 664);
+  --hud-scale: min(100cqw / 1920, 100cqh / 1080);
   width: 1920em;
-  height: clamp(664em, 100cqh, 1080em);
+  height: 1080em;
+  background: #101113;
+  overflow: clip;
   align-content: end;
   padding-block: 0 6em;
 }
@@ -198,6 +207,7 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 .race-group hud-standings { margin-top: 58em; }
 #instruments[data-view="both"] .race-group {
   position: absolute;
+  z-index: 1;
   top: 40em;
   left: 40em;
 }
@@ -215,6 +225,39 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 }
 
 #instruments[data-view="laps"] .race-group { width: 360em; }
+
+#instruments[data-view="both"] #rival-tags {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+#instruments[data-view="both"] hud-rival-tag {
+  position: absolute;
+  left: calc(var(--tag-x) * var(--hud-scale));
+  top: calc(var(--tag-y) * var(--hud-scale));
+  transform: translateY(-50%);
+}
+
+#instruments[data-view="rivals"] {
+  --hud-scale: min(5px, (100vw - 24px) / 372, max(1px, (100svh - 470px) / 86));
+}
+
+#instruments[data-view="rivals"] hud-rival-tag:not([focused]) { display: none; }
+#rival-tags.hide-rank hud-tag-rank b,
+#rival-tags.hide-flag hud-country-flag,
+#rival-tags.hide-name hud-tag-name { visibility: hidden; }
+#rival-tags.hide-plate :is(hud-tag-rank, .tag-identity) { background: transparent; }
+
+.rival-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.rival-picker button { border-color: var(--line); }
 
 #instruments[data-view="both"] hud-lap-timer {
   position: absolute;
@@ -541,32 +584,36 @@ select:disabled { opacity: 0.45; cursor: default; }
 
 #vehicle-settings input[type="text"] { text-transform: uppercase; }
 
-@media (max-width: 1960px) {
+@media (max-width: 2090px) {
   .switch button { padding-inline: 9px; }
   .tools { gap: 5px; }
 }
 
-@media (min-width: 701px) and (max-width: 1820px) {
+@media (min-width: 701px) and (max-width: 1890px) {
+  #stage { --hud-reserved: 240px; }
   header { display: grid; grid-template-columns: auto auto; justify-content: center; }
   #view, #layout[hidden] + .tools { grid-column: 1 / -1; justify-self: center; }
   #layout { justify-self: end; }
   #instruments { --map-controls: 380px; }
 }
 
-@media (min-width: 701px) and (max-width: 1280px) {
-  #view { display: grid; grid-template-columns: repeat(9, auto); }
+@media (min-width: 701px) and (max-width: 1370px) {
+  #stage { --hud-reserved: 276px; }
+  #view { display: grid; grid-template-columns: repeat(10, auto); }
+  #view button:last-child { grid-column: span 2; }
   #view button { padding-inline: clamp(3px, 1vw - 4px, 9px); }
   #instruments { --map-controls: 416px; }
 }
 
 @media (max-width: 700px) {
+  #stage { --hud-reserved: 410px; }
   header { padding: 12px 10px; gap: 8px; justify-content: center; }
   #instruments:is([data-view="left"], [data-view="tires"], [data-view="fuel"]) {
     --status-height: max(1.5px, (100svh - 525px) / 146);
   }
   #view { display: grid; flex-basis: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 480px; }
   #view button { padding: 6px 2px; }
-  #view button:nth-last-child(-n+2) { grid-column: span 2; }
+  #view button:last-child { grid-column: span 2; }
   #instruments { --map-controls: 472px; }
   .fields, .inputs { grid-auto-flow: row; gap: 10px 14px; }
   .fields { grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); }
@@ -579,7 +626,7 @@ select:disabled { opacity: 0.45; cursor: default; }
 }
 
 @media (max-width: 520px) {
-  #stage:has(#instruments:is([data-view="both"], [data-view="center"])) { min-height: 126px; }
+  #stage:has(#instruments[data-view="center"]) { min-height: 126px; }
   .controls { padding-block: 12px 16px; }
   :is(#wind-settings, #lap-settings):not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :is(#wind-settings, #lap-settings) button { grid-column: 1 / -1; }

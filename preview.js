@@ -65,6 +65,9 @@ const lapRecord = document.querySelector("hud-lap-record");
 const recordTime = document.querySelector("#record-time");
 const timerSettings = document.querySelector("#timer-settings");
 const recordsSettings = document.querySelector("#records-settings");
+const rivalTags = document.querySelector("#rival-tags");
+const rivalSettings = document.querySelector("#rival-settings");
+const rivalPicker = document.querySelector("#rival");
 trackMap.route.setCourse(mapCourse);
 courseMap.setCourse(mapCourse);
 const stage = document.querySelector("#stage");
@@ -165,8 +168,8 @@ function setLights(abs, side) {
 
 function refreshMap(frame) {
   if (trackMap.hidden && courseMap.hidden) return;
-  const camera = mapSample(mapCamera, frame);
-  const rivals = mapSample(mapTraffic, frame);
+  const camera = sampleAtFrame(mapCamera, frame);
+  const rivals = sampleAtFrame(mapTraffic, frame);
   if (!trackMap.hidden) trackMap.setScene(camera, rivals);
   if (!courseMap.hidden) {
     const [x, y, degrees] = camera;
@@ -211,6 +214,39 @@ function resetLaps() {
   updateLaps();
 }
 
+function showRivals(frame, entries) {
+  const visible = rivalSample(frame, entries);
+  // Keep the DOM in depth order, even when a car changes rank.
+  const order = visible.map(({driver, rank}) => driver + rank).join();
+  if (rivalTags.dataset.order !== order) {
+    const previous = rivalPicker.value;
+    rivalTags.dataset.order = order;
+    rivalPicker.replaceChildren();
+    rivalPicker.disabled = !visible.length;
+    if (!visible.length) rivalPicker.add(new Option("카메라 전환 중", ""));
+    while (rivalTags.childElementCount > visible.length) rivalTags.lastElementChild.remove();
+    visible.forEach(({entry, rank, driver}, i) => {
+      if (!rivalTags.children[i]) rivalTags.append(document.createElement("hud-rival-tag"));
+      const tag = rivalTags.children[i];
+      tag.dataset.driver = driver;
+      tag.setDriver(rank, entry, rivalNameWidths[driver]);
+      rivalPicker.add(new Option(`${rank}위 · ${entry.name}`, driver));
+    });
+    if (visible.length) {
+      const nearest = visible.reduce((a, b) => a.height * a.opacity > b.height * b.opacity ? a : b);
+      rivalPicker.value = visible.some(car => car.driver === previous) ? previous : nearest.driver;
+    }
+    focusRival();
+  }
+  visible.forEach(({x, y, height, opacity}, i) => rivalTags.children[i].place(x, y, height, opacity));
+}
+
+function focusRival() {
+  for (const tag of rivalTags.children) {
+    tag.toggleAttribute("focused", tag.dataset.driver === rivalPicker.value);
+  }
+}
+
 function showRace(frame) {
   const state = raceSample(frame);
   if (racePosition.getAttribute("position") !== String(state.position)) {
@@ -218,6 +254,7 @@ function showRace(frame) {
   }
   racePosition.highlight(state.changeAge);
   standings.setRace(state);
+  showRivals(frame, state.entries);
   const timing = timingSample(frame);
   lapTimer.setAttribute("milliseconds", timing.milliseconds);
   lapRecord.toggleAttribute("blink-off", !timing.visible);
@@ -335,6 +372,7 @@ function showView(view) {
   overviewSettings.hidden = view !== "overview";
   windSettings.hidden = view !== "wind";
   raceSettings.hidden = view !== "standings";
+  rivalSettings.hidden = view !== "rivals";
   timerSettings.hidden = view !== "timer";
   recordsSettings.hidden = view !== "records";
   lapSettings.hidden = view !== "laps" && view !== "records";
@@ -343,7 +381,8 @@ function showView(view) {
   const timingView = view === "timer" || view === "records";
   for (const button of samples.querySelectorAll("button")) {
     button.hidden = button.hasAttribute("data-race-sample") !== raceView ||
-      button.hasAttribute("data-timing-sample") !== timingView;
+      button.hasAttribute("data-timing-sample") !== timingView ||
+      button.hasAttribute("data-rival-sample") !== (view === "rivals");
   }
   if (view === "wind") {
     for (const layer of [windArrow, windReading]) {
@@ -377,6 +416,19 @@ bindLayers(mapSettings, trackMap, syncMapLayers);
 bindLayers(overviewSettings, document.querySelector(".course-group"), syncMapLayers);
 bindLayers(timerSettings, lapTimer);
 bindLayers(recordsSettings, lapRecord);
+
+rivalPicker.addEventListener("change", focusRival);
+const tagButtons = rivalSettings.querySelectorAll("[data-tag]");
+function setTagLayer(button, visible) {
+  button.setAttribute("aria-pressed", String(visible));
+  rivalTags.classList.toggle("hide-" + button.dataset.tag, !visible);
+}
+for (const button of tagButtons) {
+  button.addEventListener("click", () => setTagLayer(button, button.getAttribute("aria-pressed") !== "true"));
+}
+document.querySelector("#reset-rivals").addEventListener("click", () => {
+  for (const button of tagButtons) setTagLayer(button, true);
+});
 
 function setRacePart(button, visible) {
   button.setAttribute("aria-pressed", String(visible));

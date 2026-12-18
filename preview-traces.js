@@ -1,3 +1,13 @@
+// Interpolate one map or nameplate track within a continuous camera shot.
+function sampleAtFrame(samples, frame) {
+  const index = samples.findLastIndex(point => point[0] <= frame);
+  const from = samples[Math.max(0, index)];
+  const to = samples[index + 1];
+  if (!to || frame <= from[0]) return from.slice(1);
+  const t = (frame - from[0]) / (to[0] - from[0]);
+  return from.slice(1).map((value, i) => value + (to[i + 1] - value) * t);
+}
+
 // Normalized readings from references/video/gt7-1.73-autumn-ring-hud.mp4.
 // Pairs are [frame at 60 fps, percent]. Interpolate between measured points.
 // Revs measure the lit part of the high-rev strip, not absolute engine RPM.

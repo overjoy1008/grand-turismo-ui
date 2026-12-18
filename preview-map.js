@@ -58,12 +58,3 @@ const mapTraffic = [
   [760,  0,-5,1,    5,12,-20,  9,18,-34, 16,24,-53, 28,29,-76],
   [779,  0,-5,0,    4,12,-17,  8,18,-29, 14,24,-45, 25,30,-67]
 ];
-
-function mapSample(samples, frame) {
-  const index = samples.findLastIndex(point => point[0] <= frame);
-  const from = samples[Math.max(0, index)];
-  const to = samples[index + 1];
-  if (!to || frame <= from[0]) return from.slice(1);
-  const t = (frame - from[0]) / (to[0] - from[0]);
-  return from.slice(1).map((value, i) => value + (to[i + 1] - value) * t);
-}
