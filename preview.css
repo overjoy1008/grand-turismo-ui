@@ -220,11 +220,13 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 #instruments[data-view="standings"] .race-part-muted { visibility: hidden; }
 
 #instruments[data-view="laps"] {
-  --hud-scale: min(4px, (100vw - 20px) / 408, max(1px, (100svh - 380px) / 124));
+  --hud-scale: min(4px, (100vw - 20px) / 432, max(1px, (100svh - 380px) / 124));
   padding: 24em;
 }
 
-#instruments[data-view="laps"] .race-group { width: 360em; }
+/* The LAP value at x=259 can extend to x=381 for a three-digit race. */
+#instruments[data-view="laps"] .race-group,
+#instruments[data-view="standings"][data-comparison] .race-group { width: 384em; }
 
 #instruments[data-view="rivals"].rival-positions #rival-tags {
   position: absolute;
@@ -274,6 +276,35 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 
 #instruments[data-view="timer"] {
   --hud-scale: min(5px, (100vw - 24px) / 262, max(1px, (100svh - 390px) / 74));
+}
+
+#instruments[data-view="timer"][data-comparison] {
+  --hud-scale: min(4px, (100vw - 24px) / 450, max(1px, (100svh - 456px) / 74));
+  padding-inline: 108em;
+}
+
+#instruments[data-view="records"][data-comparison] {
+  --hud-scale: min(5px, (100vw - 24px) / 218, max(.88px, (100svh - var(--map-controls, 380px)) / var(--record-height)));
+  /* Anchor the current lap when the previous lap is added underneath. */
+  min-height: calc((var(--record-height) - 2) * 1em);
+  align-content: start;
+}
+
+#instruments[data-view="standings"][data-comparison] {
+  --hud-scale: min(3px, (100cqw - 12px) / 432, (100cqh - 10px) / 654);
+  /* Reserve space for the first fastest-lap row before it appears. */
+  min-height: 650em;
+  align-content: start;
+}
+
+@media (max-width: 959px) {
+  #instruments[data-view="standings"][data-comparison] {
+    --hud-scale: min((100vw - 20px) / 432, max(.75px, (100svh - 460px) / 654));
+  }
+}
+
+#instruments[data-view="laps"][data-comparison] {
+  --hud-scale: min(4px, (100vw - 24px) / 432, max(1px, (100svh - 440px) / 124));
 }
 
 #instruments[data-view="records"] {
@@ -480,6 +511,20 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 }
 
 .timeline { gap: 16px; }
+#clip-settings:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+#clip-settings label { display: flex; gap: 10px; align-items: center; white-space: nowrap; min-width: 0; }
+#clip-settings select { margin: 0; min-width: 0; width: auto; font-size: 13px; }
+#clip-frame { flex: none; color: var(--muted); font: 12px Consolas, monospace; }
+@media (max-width: 520px) {
+  #clip-settings label { font-size: 0; gap: 0; }
+  #clip-settings select { padding: 6px 3px; font-size: 12px; }
+}
 #play {
   display: grid;
   place-items: center;
@@ -560,6 +605,10 @@ input[type="range"]::-moz-range-thumb {
 
 .inputs input { display: block; width: 100%; margin-top: 4px; }
 .inputs output { float: right; color: #e5e7eb; font-variant-numeric: tabular-nums; }
+.inputs :is(#brake, #throttle) {
+  background: linear-gradient(to right, #e5e7eb var(--white), #ee2435 var(--white) var(--progress),
+    #414449 var(--progress)) center / 100% 3px no-repeat;
+}
 #steer {
   background:
     linear-gradient(#9297a0, #9297a0) center / 1px 11px no-repeat,

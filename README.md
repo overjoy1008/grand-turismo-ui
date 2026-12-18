@@ -2,6 +2,8 @@
 
 오텀 링 주행 영상에서 읽은 13초 분량의 표시값으로 **Original** 계기판을 재생한다. 어두운 배경과 흰 차체에서 같은 시점의 HUD를 비교할 수 있다. 랩 타이머와 랩 기록, 순위표, 중앙 계기판, 두 트랙 맵과 풍향·풍속은 각각 확대할 수 있다.
 
+[RPM과 페달의 색 변화](#rpm과-페달의-색-변화) · [베스트와 느린 랩 비교](#베스트와-느린-랩-비교) · [영상 9개와 공개 코드로 대조한 결과](references/validation.md)
+
 [![Original 전체 화면을 어두운 배경과 흰 차체에서 차례로 재생하는 16:9 미리보기](docs/media/original-tones.gif)](docs/media/original-tones.mp4?raw=1)
 
 **[전체 화면 영상 · 1920×1080 · 60fps](docs/media/original-tones.mp4?raw=1)** · 같은 13초를 어두운 배경과 흰 차체에서 차례로 재생한다.
@@ -42,6 +44,8 @@ python -m http.server 4197 --bind 127.0.0.1
 
 **맞춤**은 16:9 화면 전체를 창 안에 맞춘다. **1×**는 1920×1080 원래 크기로 표시한다. 작은 창에서는 스크롤해 각 영역을 확인할 수 있다. **흰 차체** 버튼으로 재생 위치를 유지한 채 배경색을 바꿀 수 있다.
 
+단독 보기의 **영상 표본**에서 코스와 상황을 선택한다. 재생을 멈추고 프레임 슬라이더에서 방향키로 한 장씩 이동할 수 있다. 같은 표본에 속하는 랩 타이머와 랩 기록을 오갈 때는 프레임이 유지된다. 전체 화면으로 돌아오면 오텀 링의 이전 시점으로 복귀한다.
+
 ## 랩 타이머와 랩 기록
 
 [![왼쪽에 중앙 랩 타이머, 오른쪽에 1랩 번호와 깜빡이는 대기 표시. 위아래는 같은 시점의 두 배경](docs/media/lap-timing.gif)](docs/media/lap-timing.mp4?raw=1)
@@ -58,6 +62,16 @@ python -m http.server 4197 --bind 127.0.0.1
 이 구간에 완주한 랩은 없다. 기록 칸은 `--:--.---`가 깜빡이는 대기 상태다. **랩 기록 (초)**에 값을 입력하면 숫자가 들어간 모습을 시험할 수 있다. **영상 기준값**을 누르거나 프레임을 옮기면 1랩 대기 상태로 돌아간다.
 
 [`hud-lap-timer`와 `hud-lap-record`](components/lap-timing.js) · [숫자와 배경 스타일](components/lap-timing.css) · [프레임별 시간과 점멸 구간](preview-race.js)
+
+### 베스트와 느린 랩 비교
+
+[![위쪽은 쓰쿠바 3랩 베스트, 아래쪽은 4랩 지연. 상단 타이머와 오른쪽 기록의 갱신 시점 비교](docs/media/lap-comparison.gif)](docs/media/lap-comparison.mp4?raw=1)
+
+**[쓰쿠바 연속 두 랩 비교 영상 · 30fps](docs/media/lap-comparison.mp4?raw=1)**　[베스트 −0.550초](http://127.0.0.1:4197/?view=timer&clip=best#original)　[느린 랩 +0.904초](http://127.0.0.1:4197/?view=timer&clip=slower#original)
+
+위쪽은 3랩 **0:51.644**로 보라색 BEST가 뜬 순간이다. 아래쪽은 다음 랩 **0:52.548**로, 상단 시간차만 빨갛고 오른쪽 4랩은 일반 배경이다. 결승선을 통과하면 오른쪽 이력이 먼저 바뀐다. 한 프레임 뒤부터 상단은 약 3초간 이전 랩 기록을 유지한다.
+
+[오텀 링 구간 베스트](http://127.0.0.1:4197/?view=timer&clip=split#original)에서는 녹색 BEST와 파란 시간차를, [몬자 기록](http://127.0.0.1:4197/?view=records&clip=monza#original)에서는 빨간 기록보다 느린 유효 랩이 보라색으로 강조되는 장면을 볼 수 있다.
 
 ## 왼쪽 위 순위표와 랩 정보
 
@@ -78,6 +92,10 @@ python -m http.server 4197 --bind 127.0.0.1
 
 [순위와 시간차 기록](preview-race.js)은 각 표시가 처음 바뀐 프레임을 기준으로 한다. 아직 시간차가 나오지 않은 칸은 원본처럼 대시로 남긴다.
 
+[![노던 아일 29/100랩. 왼쪽은 2위와 최속 랩 행, 오른쪽은 피트 전후 기록과 P 표시](docs/media/standings-pit.jpg)](docs/media/standings-pit.jpg)
+
+[노던 아일 100랩 순위표](http://127.0.0.1:4197/?view=standings&clip=pit#original)와 [같은 시점의 랩 기록](http://127.0.0.1:4197/?view=records&clip=pit#original)을 각각 확대했다. 29랩에 들어서면 20~29랩이 보인다. 피트 전후 두 행은 주홍색이고 P는 27랩에만 표시된다. [오텀 링 첫 랩](http://127.0.0.1:4197/?view=standings&clip=race#original)에서는 FL 행이 처음 나타나는 시점을 확인할 수 있다.
+
 ## 중앙 계기판
 
 [![Original 중앙 계기판과 좌우 페달을 같은 프레임에서 두 배경으로 비교](docs/media/center-tones.gif)](docs/media/center-tones.mp4?raw=1)
@@ -85,6 +103,24 @@ python -m http.server 4197 --bind 127.0.0.1
 **[중앙 계기판 영상 · 60fps](docs/media/center-tones.mp4?raw=1)**　[변속 직전 확대 사진](docs/media/center.jpg)　[제동 확대 사진](docs/media/center-braking.jpg)
 
 [중앙 계기판 열기](http://127.0.0.1:4197/?view=center#original)에서 조향점, RPM, 속도, 기어, 권장 기어와 측면 표시를 양쪽 페달과 함께 볼 수 있다. **가속**을 누르면 오른쪽 스로틀이, **제동**을 누르면 왼쪽 브레이크가 차오른다. 전체 화면과 단독 보기 모두 속도와 기어 사이의 구분선을 화면 가로 중앙에 맞춘다.
+
+### RPM과 페달의 색 변화
+
+[![몬자 RPM 게이지가 20%, 60%, 92%, 청록색 점멸로 변하는 과정을 두 배경에서 비교](docs/media/rev-stages.jpg)](docs/media/rev-stages.jpg)
+
+[몬자 RPM 열기](http://127.0.0.1:4197/?view=revs&clip=dial#original)에서 **빨강 → 색 전환 → 분홍 → 변속등 → 변속 후**를 차례로 누른다. 원형 회전계를 판독할 수 있는 프레임에는 추정 RPM도 표시된다. [측정 방법과 차량별 기준값](references/validation.md#rpm-막대의-길이)
+
+[![쓰쿠바에서 변속할 때 가속이 잘리는 순간과 모션 패드 주행의 제동 안내를 두 배경에서 차례로 재생](docs/media/center-inputs.gif)](docs/media/center-inputs.mp4?raw=1)
+
+**[페달과 제동 안내 영상 · 30fps](docs/media/center-inputs.mp4?raw=1)**　[세 장면 확대](docs/media/center-pedals.jpg)　[페달 색상 분석](references/validation.md#페달-끝의-빨간-구간)
+
+| 표본 | 프레임 | 확인할 부분 |
+| --- | ---: | --- |
+| [쓰쿠바 페달 카메라](http://127.0.0.1:4197/?view=center&clip=tsukuba#original) | 21~23 | 4단 진입 시 오른쪽 가속 막대의 빨간 구간이 약 67%p에서 100%p로 늘었다 사라진다. |
+| 같은 표본 | 47, 60 | 양쪽 입력이 겹친 뒤 제동 중 다운시프트와 함께 가속 막대가 잠깐 솟는다. |
+| [모션 패드](http://127.0.0.1:4197/?view=center&clip=pad#original) | 79 | 브레이크 0%, 가속 100%에서 중앙 패널이 붉어진다. 제동 시점을 알리는 표시다. |
+
+페달 수치와 슬라이더에 마우스를 올리면 전체 높이 중 흰색과 빨간색이 각각 몇 %p인지 볼 수 있다.
 
 ## 오른쪽 위 전체 트랙 맵과 바람
 
@@ -149,4 +185,4 @@ python -m http.server 4197 --bind 127.0.0.1
 
 [Super GT의 오텀 링 주행 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=188s)에서 읽은 값을 60fps에 맞춰 재생한다. RPM은 화면에 켜진 막대의 비율이며 조향과 페달도 영상에서 추정한 값이다. 원본 영상과 프레임은 로컬 분석용으로만 보관한다.
 
-[프레임별 측정과 구현 차이](references/ui-analysis.md) · [출처와 프레임 목록](references/source.json) · [숫자 서체 생성 코드](tools/build_hud_font.py) · [Michroma 라이선스](components/fonts/OFL.txt)
+[오텀 링 분석](references/ui-analysis.md) · [기본 영상 출처](references/source.json) · [다른 주행과 교차 검증](references/validation.md) · [추가 13구간의 출처와 프레임](references/validation.json) · [숫자 서체 생성 코드](tools/build_hud_font.py) · [Michroma 라이선스](components/fonts/OFL.txt)

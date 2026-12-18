@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>주행 HUD · 계기판 미리보기</title>
-  <link rel="stylesheet" href="./components/instruments.css?v=8">
+  <link rel="stylesheet" href="./components/instruments.css?v=9">
   <link rel="stylesheet" href="./components/track-map.css?v=3">
   <link rel="stylesheet" href="./components/course-map.css?v=2">
-  <link rel="stylesheet" href="./components/race.css?v=2">
-  <link rel="stylesheet" href="./components/lap-timing.css?v=2">
+  <link rel="stylesheet" href="./components/race.css?v=3">
+  <link rel="stylesheet" href="./components/lap-timing.css?v=3">
   <link rel="stylesheet" href="./components/rival-tag.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=21">
+  <link rel="stylesheet" href="./preview.css?v=25">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js"></script>
   <script defer src="./components/steering.js?v=4"></script>
-  <script defer src="./components/rev-bar.js"></script>
-  <script defer src="./components/pedals.js?v=2"></script>
+  <script defer src="./components/rev-bar.js?v=2"></script>
+  <script defer src="./components/pedals.js?v=4"></script>
   <script defer src="./components/tires.js"></script>
   <script defer src="./components/fuel.js"></script>
   <script defer src="./components/odometer.js"></script>
@@ -25,14 +25,17 @@
   <script defer src="./components/course-map.js"></script>
   <script defer src="./components/wind.js"></script>
   <script defer src="./components/race-summary.js"></script>
-  <script defer src="./components/standings.js"></script>
-  <script defer src="./components/lap-timing.js?v=1"></script>
+  <script defer src="./components/standings.js?v=2"></script>
+  <script defer src="./components/lap-timing.js?v=4"></script>
   <script defer src="./components/rival-tag.js"></script>
-  <script defer src="./preview-traces.js?v=4"></script>
+  <script defer src="./preview-traces.js?v=5"></script>
   <script defer src="./preview-map.js?v=4"></script>
   <script defer src="./preview-race.js?v=2"></script>
   <script defer src="./preview-rivals.js?v=2"></script>
-  <script defer src="./preview.js?v=14"></script>
+  <script defer src="./preview-inputs.js"></script>
+  <script defer src="./preview-dial.js"></script>
+  <script defer src="./preview-sessions.js?v=2"></script>
+  <script defer src="./preview.js?v=17"></script>
 </head>
 <body>
   <main>
@@ -88,6 +91,7 @@
         <div class="hud-panel" data-part="panel" aria-hidden="true">
           <svg viewBox="0 0 396 95" focusable="false">
             <path d="M0 14 Q198 -14 396 14 V48 Q396 50 394 52 L353 93 Q351 95 348 95 H48 Q45 95 43 93 L2 52 Q0 50 0 48 Z"/>
+            <path class="braking-zone" d="M0 28 Q198 0 396 28 V48 Q396 50 394 52 L353 93 Q351 95 348 95 H48 Q45 95 43 93 L2 52 Q0 50 0 48 Z"/>
           </svg>
         </div>
         <hud-steering data-part="steer"></hud-steering>
@@ -142,10 +146,14 @@
     </section>
 
     <section class="controls" aria-label="표시 값 조절">
+      <div id="clip-settings" hidden>
+        <label>영상 표본<select id="clip"></select></label>
+        <output id="clip-frame" for="frame"></output>
+      </div>
       <div class="timeline">
         <button type="button" id="play" aria-label="재생" title="재생"></button>
         <input id="frame" type="range" aria-label="주행 프레임" min="0" max="779" value="318">
-        <div class="time"><output id="time" for="frame">05.30</output> / 13.00 s</div>
+        <div class="time"><output id="time" for="frame">05.30</output> / <span id="duration">13.00</span> s</div>
       </div>
       <div class="samples" role="group" id="samples" aria-label="영상 표본">
         <button type="button" data-value="105" aria-pressed="false">변속 직전 <span>1.75초</span></button>
@@ -260,7 +268,7 @@
       </div>
       <div id="lap-settings" hidden>
         <label>현재 랩<input id="current-lap" type="number" min="1" max="6" value="1"></label>
-        <label>총 랩<input id="total-laps" type="number" min="1" max="99" value="6"></label>
+        <label>총 랩<input id="total-laps" type="number" min="1" max="999" value="6"></label>
         <label hidden>랩 기록 (초)<input id="record-time" type="number" min="0" max="5999.999" step=".001" placeholder="--:--.---"></label>
         <button type="button" id="reset-laps">영상 기준값</button>
       </div>

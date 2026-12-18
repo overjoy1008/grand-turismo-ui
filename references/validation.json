@@ -1,0 +1,193 @@
+{
+  "description": "GT7 주행 HUD 대조용 로컬 표본. 시작 시간은 유튜브 기준 근삿값이며 프레임 번호는 각각의 보관 구간에서 0부터 센다.",
+  "paths": {
+    "video": "references/video/validation/{id}.mp4",
+    "hud": "references/frames/validation/{id}/hud-%04d.jpg",
+    "full": "references/frames/validation/{id}/frame-%04d.jpg"
+  },
+  "cropXYWH": {
+    "center": [
+      [660, 926, 600, 140]
+    ],
+    "wheel": [
+      [660, 690, 600, 354]
+    ],
+    "dial": [
+      [752, 700, 664, 358]
+    ],
+    "timing": [
+      [720, 236, 480, 62],
+      [1720, 336, 200, 350]
+    ],
+    "overview": [
+      [1128, 222, 152, 254]
+    ]
+  },
+  "clips": [
+    {
+      "id": "tsukuba-pedals",
+      "source": "Club-Version · Pedal Cam! + Time Attack - Tsukuba Test Footage",
+      "url": "https://www.youtube.com/watch?v=B_9yhtTD7cY&t=77s",
+      "approxStartSeconds": 77.8,
+      "resolution": "1920x1080",
+      "fps": "30/1",
+      "frameCount": 240,
+      "area": "center",
+      "fullFrames": [6, 46, 47, 55, 60, 74, 99, 161, 227],
+      "preview": "tsukuba",
+      "notes": "3→4단 변속과 빨간 가속 구간, 페달 입력 겹침, 제동 중 3회 다운시프트"
+    },
+    {
+      "id": "motion-pad",
+      "source": "アンソニー · GT7 모션 센서 타임 어택",
+      "url": "https://www.youtube.com/watch?v=50KXcj9N6XU&t=39s",
+      "approxStartSeconds": 39.201,
+      "resolution": "1920x1080",
+      "fps": "30000/1001",
+      "frameCount": 160,
+      "area": "center",
+      "fullFrames": [10, 25, 59, 79, 84, 89, 105, 133, 153],
+      "preview": "pad",
+      "notes": "권장 기어, 중앙 패널 점멸, 가속 해제와 실제 제동의 시간차"
+    },
+    {
+      "id": "monza-rpm",
+      "source": "ProdigyRacing · Monza Gr.3 - Daily Race Hot Lap",
+      "url": "https://www.youtube.com/watch?v=mYU4vJFsyQM&t=60s",
+      "approxStartSeconds": 60,
+      "resolution": "1920x1080",
+      "fps": "60000/1001",
+      "frameCount": 720,
+      "area": "dial",
+      "fullFrames": [10, 60, 136, 223, 320, 455, 512, 547, 650],
+      "preview": "dial",
+      "notes": "한 화면에 보이는 원형 회전계와 RPM 막대의 채움·색·점멸 비교"
+    },
+    {
+      "id": "monza-wheel",
+      "source": "ProdigyRacing · Monza Gr.3 - Daily Race Hot Lap",
+      "url": "https://www.youtube.com/watch?v=mYU4vJFsyQM&t=72s",
+      "approxStartSeconds": 72.837,
+      "resolution": "1920x1080",
+      "fps": "60000/1001",
+      "frameCount": 360,
+      "area": "wheel",
+      "fullFrames": [0, 55, 76, 93, 130, 174, 210, 253, 336],
+      "notes": "운전대 및 페달 카메라와 제동·변속 시점 대조"
+    },
+    {
+      "id": "spa-pad",
+      "source": "疾走シヴァ神 (ShivaGT213) · L2/R2 패드 주행",
+      "url": "https://www.youtube.com/watch?v=DvpWywG8KwY&t=336s",
+      "approxStartSeconds": 336,
+      "resolution": "1920x1080",
+      "fps": "60/1",
+      "frameCount": 420,
+      "area": "wheel",
+      "fullFrames": [32, 108, 160, 193, 242, 298, 342, 376, 404],
+      "notes": "패드 영상과 조향·가속 변화 대조, 일부 입력 가림"
+    },
+    {
+      "id": "tsukuba-best",
+      "source": "Club-Version · Pedal Cam! + Time Attack - Tsukuba Test Footage",
+      "url": "https://www.youtube.com/watch?v=B_9yhtTD7cY&t=168s",
+      "approxStartSeconds": 168.333,
+      "resolution": "1920x1080",
+      "fps": "30/1",
+      "frameCount": 180,
+      "area": "timing",
+      "fullFrames": [12, 57, 58, 59, 62, 89, 132, 148, 151],
+      "preview": "best",
+      "notes": "3랩 완료, 0:51.644와 −0.550초, 보라색 베스트"
+    },
+    {
+      "id": "tsukuba-slower",
+      "source": "Club-Version · Pedal Cam! + Time Attack - Tsukuba Test Footage",
+      "url": "https://www.youtube.com/watch?v=B_9yhtTD7cY&t=221s",
+      "approxStartSeconds": 221,
+      "resolution": "1920x1080",
+      "fps": "30/1",
+      "frameCount": 180,
+      "area": "timing",
+      "fullFrames": [14, 55, 56, 57, 60, 76, 114, 146, 147],
+      "preview": "slower",
+      "notes": "4랩 완료, 0:52.548과 +0.904초, 일반 기록 행"
+    },
+    {
+      "id": "autumn-lap",
+      "source": "Super GT · Autumn Ring Returns",
+      "url": "https://www.youtube.com/watch?v=sEE1g3626BQ&t=241s",
+      "approxStartSeconds": 241,
+      "resolution": "1920x1080",
+      "fps": "60/1",
+      "frameCount": 300,
+      "area": "timing",
+      "fullFrames": [5, 36, 57, 58, 59, 65, 117, 238, 239],
+      "preview": "race",
+      "notes": "첫 랩 통과와 최속 랩 행, 왼쪽 순위와 오른쪽 기록의 갱신 순서"
+    },
+    {
+      "id": "autumn-split",
+      "source": "Super GT · Autumn Ring Returns",
+      "url": "https://www.youtube.com/watch?v=sEE1g3626BQ&t=290s",
+      "approxStartSeconds": 290.333,
+      "resolution": "1920x1080",
+      "fps": "60/1",
+      "frameCount": 120,
+      "area": "timing",
+      "fullFrames": [1, 7, 29, 30, 37, 45, 74, 90, 118],
+      "preview": "split",
+      "notes": "녹색 BEST, 파란 −0.815초와 개인 베스트 행"
+    },
+    {
+      "id": "northern-pit",
+      "source": "Fonzy_Boy-1 fb1 · Northern Isle 100랩 커스텀 레이스",
+      "url": "https://www.youtube.com/watch?v=wIEpEaMzMKY&t=518s",
+      "approxStartSeconds": 518.001,
+      "resolution": "1920x1080",
+      "fps": "60000/1001",
+      "frameCount": 300,
+      "area": "timing",
+      "fullFrames": [18, 65, 66, 67, 68, 75, 149, 247, 249],
+      "preview": "pit",
+      "notes": "28→29/100랩, 피트 전후의 두 행, P 마크와 최근 10행"
+    },
+    {
+      "id": "monza-red",
+      "source": "Digit Racing · Monza Track Limits",
+      "url": "https://www.youtube.com/watch?v=ygZoqbzV3-s&t=81s",
+      "approxStartSeconds": 81.5,
+      "resolution": "1920x1080",
+      "fps": "60/1",
+      "frameCount": 180,
+      "area": "timing",
+      "fullFrames": [5, 60, 61, 62, 63, 72, 98, 137, 172],
+      "preview": "monza",
+      "notes": "빨간 1랩과 그보다 느린 보라색 2랩"
+    },
+    {
+      "id": "northern-kart",
+      "source": "b2swt Gaming · Northern Isle 카트 10랩",
+      "url": "https://www.youtube.com/watch?v=dcfcAR_gOuA&t=166s",
+      "approxStartSeconds": 166,
+      "resolution": "1280x720",
+      "fps": "60000/1001",
+      "frameCount": 420,
+      "area": "overview",
+      "fullFrames": [0, 50, 101, 156, 214, 254, 303, 342, 410],
+      "notes": "카트 레이스의 기록 목록과 랩 전환 교차 확인"
+    },
+    {
+      "id": "northern-trial",
+      "source": "Kenn Let's Play · Northern Isle 100랩 타임 트라이얼",
+      "url": "https://www.youtube.com/watch?v=E0fWEvvBi4k&t=488s",
+      "approxStartSeconds": 488,
+      "resolution": "1280x720",
+      "fps": "60/1",
+      "frameCount": 420,
+      "area": "overview",
+      "fullFrames": [0, 61, 101, 131, 172, 234, 292, 342, 410],
+      "notes": "장시간 타임 트라이얼의 행 개수와 색상 교차 확인"
+    }
+  ]
+}

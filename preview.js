@@ -82,8 +82,14 @@ const frameSlider = document.querySelector("#frame");
 const time = document.querySelector("#time");
 const play = document.querySelector("#play");
 const surface = document.querySelector("#surface");
-const fps = 60;
-const lastFrame = Number(frameSlider.max);
+const clipPicker = document.querySelector("#clip");
+const clipFrame = document.querySelector("#clip-frame");
+const panel = document.querySelector(".hud-panel");
+const originalSamples = Array.from(samples.children);
+let clip = null;
+let fps = 60;
+let lastFrame = Number(frameSlider.max);
+let originalFrame = frameSlider.valueAsNumber;
 let animationId = null;
 
 // Expand the short traces once so that scrubbing backwards and playing
@@ -126,11 +132,20 @@ function setInput({input, output}, value, red = 0) {
   if (input.valueAsNumber !== value) input.value = value;
   const direction = name === "steer" && value ? (value < 0 ? "좌 " : "우 ") : "";
   const label = direction + Math.abs(value) + "%";
+  if (name === "brake" || name === "throttle") {
+    const tip = Math.min(value, Math.max(0, red));
+    const detail = tip ? `${label} 중 흰색 ${value - tip}%p, 빨간색 ${tip}%p` : label;
+    if (output.title !== detail) {
+      input.title = output.title = detail;
+      input.setAttribute("aria-valuetext", detail);
+      input.style.setProperty("--white", (value - tip) + "%");
+    }
+  }
   if (output.value === label) return;
   output.value = label;
   const progress = (value - Number(input.min)) / (Number(input.max) - Number(input.min));
   input.style.setProperty("--progress", progress * 100 + "%");
-  input.setAttribute("aria-valuetext", output.value);
+  if (name !== "brake" && name !== "throttle") input.setAttribute("aria-valuetext", output.value);
 }
 
 gear.add(new Option("R"));
@@ -191,7 +206,7 @@ function resetWind() {
 
 function updateLaps() {
   if (!currentLap.value || !totalLaps.value) return;
-  const total = Math.max(1, Math.min(99, Math.round(totalLaps.valueAsNumber)));
+  const total = Math.max(1, Math.min(Number(totalLaps.max), Math.round(totalLaps.valueAsNumber)));
   const lap = Math.max(1, Math.min(total, Math.round(currentLap.valueAsNumber)));
   totalLaps.value = total;
   currentLap.max = total;
@@ -207,11 +222,22 @@ function updateLaps() {
 }
 
 function resetLaps() {
-  if (currentLap.value === currentLap.defaultValue && totalLaps.value === totalLaps.defaultValue && !recordTime.value) return;
-  currentLap.value = currentLap.defaultValue;
-  totalLaps.value = totalLaps.defaultValue;
-  recordTime.value = "";
-  updateLaps();
+  const timing = clip?.hold ? reviewTiming(clip, frameSlider.valueAsNumber) : null;
+  setLapSample(timing);
+}
+
+function setLapSample(timing) {
+  const lap = timing?.lap ?? Number(currentLap.defaultValue);
+  const total = clip?.total ?? Number(totalLaps.defaultValue);
+  if (currentLap.valueAsNumber !== lap) currentLap.value = lap;
+  if (totalLaps.valueAsNumber !== total) totalLaps.value = total;
+  currentLap.max = total;
+  if (recordTime.value) recordTime.value = "";
+  lapRecord.removeAttribute("milliseconds");
+  if (lapCounter.getAttribute("total") !== String(total)) lapCounter.setAttribute("total", total);
+  if (lapCounter.getAttribute("lap") !== String(lap)) lapCounter.setAttribute("lap", lap);
+  if (lapRecord.getAttribute("lap") !== String(lap)) lapRecord.setAttribute("lap", lap);
+  lapRecord.setHistory(timing?.history);
 }
 
 function showRivals(frame, entries) {
@@ -252,21 +278,72 @@ function focusRival() {
 }
 
 function showRace(frame) {
-  const state = raceSample(frame);
+  const state = clip?.race ? reviewRace(clip, frame) : raceSample(frame);
+  const total = String(state.total ?? 12);
+  if (racePosition.getAttribute("total") !== total) racePosition.setAttribute("total", total);
   if (racePosition.getAttribute("position") !== String(state.position)) {
     racePosition.setAttribute("position", state.position);
   }
   racePosition.highlight(state.changeAge);
   standings.setRace(state);
   if (!rivalTags.hidden) showRivals(frame, state.entries);
-  const timing = timingSample(frame);
+  const timing = clip?.hold ? reviewTiming(clip, frame) : timingSample(frame);
+  setLapSample(timing);
+  for (const name of ["best", "delta"]) {
+    if (timing[name] == null) lapTimer.removeAttribute(name);
+    else if (lapTimer.getAttribute(name) !== String(timing[name])) lapTimer.setAttribute(name, timing[name]);
+  }
   lapTimer.setAttribute("milliseconds", timing.milliseconds);
+  lapTimer.toggleAttribute("blink-off", Boolean(timing.blank));
   lapRecord.toggleAttribute("blink-off", !timing.visible);
 }
 
 function showFrame(frame) {
+  if (clip?.dial) {
+    const {level, off, rpm} = clip.dial;
+    const control = controls.find(({input}) => input.id === "revs");
+    revBar.toggleAttribute("shift-off", off.includes(frame));
+    setInput(control, level[frame]);
+    if (rpm[frame] != null) control.output.value = `원형계 약 ${rpm[frame]} rpm · ${level[frame]}%`;
+  } else if (clip?.inputs) showMeasuredInputs(frame);
+  else if (clip) showRace(frame);
+  else showOriginal(frame);
+  frameSlider.value = frame;
+  frameSlider.style.setProperty("--progress", (frame / lastFrame * 100) + "%");
+  time.value = (frame / fps).toFixed(2).padStart(5, "0");
+  clipFrame.value = `F${frame} · ${Number(fps.toFixed(2))} fps`;
+  selectButton(samples, String(frame));
+}
+
+function showMeasuredInputs(frame) {
+  const trace = clip.inputs;
+  const at = name => heldReading(trace[name], frame);
+  const percent = name => Math.round(at(name) / 84 * 100);
+  const warning = at("warning");
+  panel.toggleAttribute("data-warning", warning > 0);
+  panel.style.setProperty("--warning", warning + "%");
+  revBar.toggleAttribute("shift-off", trace.off.includes(frame));
+  for (const control of controls) {
+    const name = control.input.id;
+    if (name === "revs" || name === "steer") setInput(control, at(name));
+    if (name === "brake" || name === "throttle") setInput(control, percent(name), percent(name + "Red"));
+  }
+  setLights("ready", "none");
+  showReadouts(at("speed") * (clip.unit === "mph" ? 1.609344 : 1), at("gear"), at("suggested") || null);
+}
+
+function showReadouts(kmh, current, advised) {
+  if (speedometer.kmh !== kmh) speedometer.kmh = kmh;
+  if (indicator.gear !== String(current)) indicator.gear = current;
+  if (indicator.suggested !== advised) indicator.suggested = advised;
+  speed.value = speedometer.displaySpeed;
+  gear.value = indicator.gear;
+  suggested.value = indicator.suggested ?? "";
+  suggested.disabled = false;
+}
+
+function showOriginal(frame) {
   resetWind();
-  resetLaps();
   showRace(frame);
   refreshMap(frame);
   const mph = speedChanges.findLast(([start]) => start <= frame)[1];
@@ -277,9 +354,7 @@ function showFrame(frame) {
   const abs = absIntervals.some(([start, end]) => frame >= start && frame < end);
   const side = sideIntervals.find(([start, end]) => frame >= start && frame < end);
   setLights(abs ? "active" : "ready", side?.[2] ?? "none");
-  if (speedometer.kmh !== mph * 1.609344) speedometer.kmh = mph * 1.609344;
-  if (indicator.gear !== String(current)) indicator.gear = current;
-  if (indicator.suggested !== advised) indicator.suggested = advised;
+  showReadouts(mph * 1.609344, current, advised);
   if (odometer.value !== reading) odometer.value = reading;
   if (distance.valueAsNumber !== reading) distance.value = reading.toFixed(1);
   for (const input of compounds) {
@@ -293,14 +368,6 @@ function showFrame(frame) {
     const value = traces[name]?.[frame] ?? Number(control.input.defaultValue);
     setInput(control, value, traces[name + "Red"]?.[frame]);
   }
-  speed.value = speedometer.displaySpeed;
-  gear.value = indicator.gear;
-  suggested.value = indicator.suggested ?? "";
-  suggested.disabled = false;
-  frameSlider.value = frame;
-  frameSlider.style.setProperty("--progress", (frame / lastFrame * 100) + "%");
-  time.value = (frame / fps).toFixed(2).padStart(5, "0");
-  selectButton(samples, String(frame));
 }
 
 function pause() {
@@ -339,7 +406,69 @@ function seek(value) {
 }
 
 frameSlider.addEventListener("input", () => seek(frameSlider.value));
-bindButtons("#samples", seek);
+samples.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (button) seek(button.dataset.value);
+});
+
+function updateLocation() {
+  if (location.protocol === "file:") return;
+  const url = new URL(location.href);
+  const view = instruments.dataset.view;
+  if (view === "both") url.searchParams.delete("view");
+  else url.searchParams.set("view", view);
+  if (clip) url.searchParams.set("clip", clipPicker.value);
+  else url.searchParams.delete("clip");
+  history.replaceState(null, "", url);
+}
+
+function changeClip(next) {
+  if (clip === next) return;
+  pause();
+  if (!clip) originalFrame = frameSlider.valueAsNumber;
+  clip = next;
+  fps = clip?.fps ?? 60;
+  lastFrame = (clip?.count ?? 780) - 1;
+  frameSlider.max = lastFrame;
+  document.querySelector("#duration").textContent = ((lastFrame + 1) / fps).toFixed(2);
+  instruments.toggleAttribute("data-comparison", !!clip);
+  instruments.style.setProperty("--record-height", Math.min(10, (clip?.after ?? clip?.before ?? []).length + 1) * 34 + 36);
+  panel.removeAttribute("data-warning");
+  unit.value = clip?.unit ?? "mph";
+  speedometer.unit = unit.value;
+  speed.max = unit.value === "mph" ? "999" : "1608";
+  indicator.mode = mode.value = "MT";
+  currentLap.readOnly = totalLaps.readOnly = !!clip;
+  totalLaps.parentElement.hidden = !!clip && !clip.total;
+  if (clip) {
+    samples.replaceChildren(...clip.samples.map(([frame, label]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.value = frame;
+      button.textContent = label + " ";
+      button.appendChild(document.createElement("span")).textContent = (frame / fps).toFixed(2) + "초";
+      return button;
+    }));
+  } else samples.replaceChildren(...originalSamples);
+  showFrame(clip?.start ?? originalFrame);
+  centerInstruments();
+}
+
+function updateClipPicker(view, key = clipPicker.value) {
+  const choices = Object.entries(reviewClips).filter(([, item]) => item.views.includes(view));
+  document.querySelector("#clip-settings").hidden = !choices.length;
+  clipPicker.replaceChildren(new Option("오텀 링 · 출발", ""));
+  for (const [id, item] of choices) clipPicker.add(new Option(item.label, id));
+  const selected = choices.find(([id]) => id === key);
+  clipPicker.value = selected?.[0] ?? "";
+  changeClip(selected?.[1] ?? null);
+}
+
+clipPicker.addEventListener("change", () => {
+  changeClip(reviewClips[clipPicker.value] ?? null);
+  updateLocation();
+});
+
 function centerInstruments() {
   // Reserve the same center line even when a vertical scrollbar is visible.
   stage.scrollLeft = Math.max(0, (stage.scrollWidth - stage.offsetWidth) / 2);
@@ -360,7 +489,7 @@ function filterLights() {
   centerInstruments();
 }
 
-function showView(view) {
+function showView(view, clipKey) {
   instruments.dataset.view = view;
   const groups = {
     left: ["tires", "fuel", "left"],
@@ -378,6 +507,7 @@ function showView(view) {
   raceSettings.hidden = view !== "standings";
   rivalSettings.hidden = view !== "rivals";
   rivalTags.hidden = view !== "rivals";
+  updateClipPicker(view, clipKey);
   if (!rivalTags.hidden) {
     const frame = frameSlider.valueAsNumber;
     showRivals(frame, raceSample(frame).entries);
@@ -388,7 +518,7 @@ function showView(view) {
   recordTime.parentElement.hidden = view !== "records";
   const raceView = view === "standings" || view === "laps";
   const timingView = view === "timer" || view === "records";
-  for (const button of samples.querySelectorAll("button")) {
+  for (const button of originalSamples) {
     button.hidden = button.hasAttribute("data-race-sample") !== raceView ||
       button.hasAttribute("data-timing-sample") !== timingView ||
       button.hasAttribute("data-rival-sample") !== (view === "rivals");
@@ -481,18 +611,13 @@ for (const select of [absState, sideState]) {
 
 bindButtons("#view", view => {
   showView(view);
-  // Local file URLs may only change their fragment via replaceState.
-  if (location.protocol === "file:") return;
-  const url = new URL(location.href);
-  if (view === "both") url.searchParams.delete("view");
-  else url.searchParams.set("view", view);
-  history.replaceState(null, "", url);
+  updateLocation();
 });
 
 const initialView = new URLSearchParams(location.search).get("view");
 if (Array.from(document.querySelectorAll("#view button")).some(button => button.dataset.value === initialView)) {
   selectButton(document.querySelector("#view"), initialView);
-  showView(initialView);
+  showView(initialView, new URLSearchParams(location.search).get("clip"));
 }
 
 function applyLayout() {
@@ -579,4 +704,4 @@ distance.addEventListener("change", () => {
   distance.value = odometer.value.toFixed(1);
 });
 
-showFrame(Number(frameSlider.value));
+if (!clip) showFrame(Number(frameSlider.value));

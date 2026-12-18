@@ -24,11 +24,44 @@ hud-lap-timer svg, hud-lap-record svg { display: block; width: 100%; height: 100
   filter: drop-shadow(0 0 1px rgb(0 0 0 / 51%));
 }
 
-hud-lap-record { width: 182em; height: 32em; }
-hud-lap-record > span { position: absolute; inset: 0 0 0 44em; }
+.timer-best, .timer-delta {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: rgb(0 86 160 / 82%);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 17em;
+  /* Use the design scale for dimensions, independent of the text size. */
+  inset-block: calc(.5 * var(--hud-scale, 1px));
+  border-radius: calc(4 * var(--hud-scale, 1px));
+}
+.timer-best[hidden], .timer-delta[hidden] { display: none; }
+.timer-best {
+  right: calc(100% + 3 * var(--hud-scale, 1px));
+  width: calc(66 * var(--hud-scale, 1px));
+  background: rgb(5 145 26 / 88%);
+}
+.timer-delta {
+  box-sizing: border-box;
+  left: calc(100% + 3 * var(--hud-scale, 1px));
+  min-width: calc(82 * var(--hud-scale, 1px));
+  padding-inline: calc(10 * var(--hud-scale, 1px));
+}
+hud-lap-timer[best="session"] :is(.timer-best, .timer-delta) { background: rgb(139 60 178 / 82%); }
+hud-lap-timer .timer-delta.slower { background: rgb(189 29 12 / 84%); }
+
+hud-lap-record { width: 182em; height: calc(var(--rows, 1) * 34em - 2em); }
+hud-lap-record > div {
+  position: absolute;
+  inset: 0 0 0 44em;
+  display: grid;
+  grid-auto-rows: 32em;
+  row-gap: 2em;
+}
+hud-lap-record > [data-layer="number"] { inset: 0 auto 0 0; }
 
 hud-lap-record .record-lap {
-  inset: 0 auto 0 0;
   width: 42em;
   display: grid;
   place-items: center;
@@ -38,15 +71,23 @@ hud-lap-record .record-lap {
 }
 
 .record-lap b { font-size: 18.5em; transform: translate(.02em, .05em); }
-.record-plate { background: linear-gradient(to right, rgb(0 0 0 / 34%) 72%, transparent); }
-.record-time { width: 90em; fill: currentColor; }
+.record-plate { background: linear-gradient(to right, var(--record-bg, rgb(0 0 0 / 34%)) 70%, transparent); }
+.record-plate[data-tone="session"] { --record-bg: rgb(144 61 184 / 81%); }
+.record-plate[data-tone="personal"] { --record-bg: rgb(17 97 164 / 82%); }
+.record-plate[data-tone="invalid"] { --record-bg: rgb(195 0 27 / 88%); }
+.record-plate[data-tone="pit"] { --record-bg: rgb(196 45 21 / 79%); }
+.record-time { display: flex; align-items: center; position: relative; fill: currentColor; }
+hud-lap-record .record-dashes { width: 90em; }
 .record-time span {
-  display: grid;
-  height: 100%;
-  place-items: center;
-  font-size: 17em;
+  margin-left: .68em;
+  font-size: 18em;
+  letter-spacing: .055em;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 .11em rgb(0 0 0 / 72%);
 }
 
-hud-lap-record:is([milliseconds], [blink-off]) svg,
-.record-time span:empty { display: none; }
+.record-time i { position: absolute; right: 1.07em; font: normal 18em/1 Arial, sans-serif; }
+hud-lap-record[blink-off] .record-dashes { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  hud-lap-timer[blink-off] .timer-digits { visibility: hidden; }
+}

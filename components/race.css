@@ -161,10 +161,27 @@ hud-race-gap[kind="behind"] { bottom: -28em; }
 hud-race-gap[kind="leader"] {
   inset: 0 auto auto 100%;
   width: 80em;
+  min-width: max-content;
   height: 38em;
   padding-inline-end: 12em;
   background: rgb(174 0 5 / 80%);
 }
-hud-race-gap[kind="leader"][compact] { width: 58em; }
+hud-race-gap[kind="leader"][compact] { width: 58em; min-width: 0; }
 hud-race-gap[kind="leader"] span { font-size: 17em; }
 hud-race-gap[kind="leader"][compact][milliseconds] { justify-content: flex-start; padding-inline-start: 10em; }
+
+hud-driver-row.fastest-lap {
+  margin-top: 20em;
+  height: 72em;
+  grid-template-rows: 38em 34em;
+}
+.fastest-lap .driver-place b { font-weight: bold; }
+.fastest-lap > span:last-child {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  padding-right: .72em;
+  font-size: 18em;
+  background: linear-gradient(to left, rgb(147 59 174 / 78%) 30%, transparent);
+}

@@ -1,4 +1,7 @@
-// The visible high-rev band has no RPM numbers. Its range is 0–100% lit.
+// Percent lit, then percent of the high-RPM colour. Measured on the Monza
+// ribbon, independently of the cyan shift flashes (references/validation.md).
+const revColorStops = [[50, 0], [55, 9], [60, 30], [65, 48], [70, 71], [75, 88], [82, 93], [100, 100]];
+
 class HudRevBar extends HTMLElement {
   static observedAttributes = ["level"];
 
@@ -47,13 +50,29 @@ class HudRevBar extends HTMLElement {
     this.setAttribute("level", value);
   }
 
+  // upshiftRpm is the car's rev-bar reference. It can differ from the limiter.
+  // Pass time since crossing the flash threshold for deterministic scrubbing.
+  setRPM(rpm, upshiftRpm, flashElapsedMs = 0) {
+    const valid = Number.isFinite(rpm) && Number.isFinite(upshiftRpm) && upshiftRpm > 0;
+    const level = valid ? (100 * rpm - 85 * upshiftRpm) / (14 * upshiftRpm) * 100 : 0;
+    this.level = Math.max(0, Math.min(100, level));
+    this.toggleAttribute("shift-off", this.level === 100 && Math.floor(flashElapsedMs / 50) % 2 === 1);
+  }
+
+  static colorBlend(level) {
+    if (level <= revColorStops[0][0]) return 0;
+    const i = revColorStops.findIndex(([x]) => x >= level);
+    const [x, a] = revColorStops[i - 1];
+    const [end, b] = revColorStops[i];
+    return a + (b - a) * (level - x) / (end - x);
+  }
+
   render() {
     const level = this.level;
     this.setAttribute("aria-valuenow", level);
     this.setAttribute("aria-valuetext", level === 100 ? "100%, 변속 시점" : level + "%");
     this.style.setProperty("--rev-width", level + "%");
-    const t = Math.max(0, Math.min(1, (level - 50) / 32));
-    this.style.setProperty("--rev-blend", t * t * (3 - 2 * t) * 100 + "%");
+    this.style.setProperty("--rev-blend", HudRevBar.colorBlend(level) + "%");
     this.classList.toggle("shift", level === 100);
   }
 }

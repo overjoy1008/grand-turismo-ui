@@ -55,6 +55,10 @@ hud-pedals[hidden] {
   fill: var(--hud-panel-ink, rgb(0 0 0 / 23%));
 }
 
+/* The warning rises and flashes under the digits, independently of pedal input. */
+.hud-panel .braking-zone { fill: #ed0000; opacity: 0; }
+.hud-panel[data-warning] .braking-zone { opacity: calc(var(--warning) * .65); }
+
 hud-speedometer {
   min-width: 120em;
   grid-template-rows: 36em 18em;

@@ -37,6 +37,15 @@ class HudPedals extends HTMLElement {
     if (this.meters) this.render(name.split("-")[0]);
   }
 
+  // Use when both signals are available, in percent. An automatic blip can
+  // produce white throttle even when the driver has released the pedal.
+  setLevels(name, requested, applied = requested) {
+    const clamp = value => Math.max(0, Math.min(100, Number(value) || 0));
+    const white = clamp(Number.isFinite(applied) ? applied : requested);
+    const total = Math.max(clamp(requested), white);
+    this.setInput(name, total, total - white);
+  }
+
   // The red segment occupies the tip of the filled bar in the footage.
   setInput(name, total, red = 0) {
     if (name !== "brake" && name !== "throttle") return;
@@ -49,7 +58,8 @@ class HudPedals extends HTMLElement {
     const total = Math.max(0, Math.min(100, Number(this.getAttribute(name)) || 0));
     const red = Math.max(0, Math.min(total, Number(this.getAttribute(name + "-red")) || 0));
     meter.setAttribute("aria-valuenow", total);
-    meter.setAttribute("aria-valuetext", total + "%");
+    const text = Math.round(total) + "%" + (red ? `, 빨간 구간 ${Math.round(red)}%p 포함` : "");
+    meter.setAttribute("aria-valuetext", text);
     meter.querySelector(".pedal-value").textContent = Math.round(total) + "%";
     meter.style.setProperty("--pedal-total", total + "%");
     meter.style.setProperty("--pedal-white", (total - red) + "%");

@@ -1,6 +1,14 @@
 class HudCountryFlag extends HTMLElement {
   static observedAttributes = ["country"];
   static countries = {
+    JP: ["일본", '<path fill="white" d="M0 0H27V18H0Z"/><circle cx="13.5" cy="9" r="5.4" fill="#bc002d"/>'],
+    IT: ["이탈리아", '<path fill="#009246" d="M0 0H9V18H0Z"/><path fill="white" d="M9 0H18V18H9Z"/><path fill="#ce2b37" d="M18 0H27V18H18Z"/>'],
+    FR: ["프랑스", '<path fill="#002654" d="M0 0H9V18H0Z"/><path fill="white" d="M9 0H18V18H9Z"/><path fill="#ed2939" d="M18 0H27V18H18Z"/>'],
+    FI: ["핀란드", '<path fill="white" d="M0 0H27V18H0Z"/><path stroke="#002f6c" stroke-width="5" d="M0 9H27M10 0V18"/>'],
+    US: ["미국", `<path fill="white" d="M0 0H27V18H0Z"/>
+      <path stroke="#b22234" stroke-width="1.39" d="M0 .7H27M0 3.46H27M0 6.23H27M0 9H27M0 11.77H27M0 14.54H27M0 17.3H27"/>
+      <path fill="#3c3b6e" d="M0 0H12V9.7H0Z"/>
+      <path stroke="white" stroke-width=".65" stroke-dasharray=".7 1.25" d="M1 1H12M2 3H11M1 5H12M2 7H11M1 9H12"/>`],
     GB: ["영국", `<path fill="#18366a" d="M0 0H27V18H0Z"/>
       <path stroke="white" stroke-width="4" d="M0 0L27 18M0 18L27 0"/>
       <path stroke="#cc1928" stroke-width="1.5" d="M0 0L12 8M15 10L27 18M0 18L12 10M15 8L27 0"/>
@@ -52,7 +60,8 @@ class HudRaceGap extends HTMLElement {
     const ms = this.getAttribute("milliseconds");
     const known = ms !== null && Number.isFinite(Number(ms));
     const value = known ? (Math.abs(Number(ms)) / 1000).toFixed(3) : "";
-    const text = known ? (Number(ms) < 0 ? "- " : "+ ") + value : kind === "leader" ? "--.--" : "--:--.---";
+    const sign = Number(ms) < 0 ? "-" : "+";
+    const text = known ? sign + (Math.abs(Number(ms)) >= 10000 ? "" : " ") + value : kind === "leader" ? "--.--" : "--:--.---";
     this.innerHTML = "<span></span>";
     this.firstElementChild.textContent = text;
     this.setAttribute("aria-label", `${label}와의 차이 ${known ? value + "초" : "미집계"}`);
@@ -111,7 +120,20 @@ class HudStandings extends HTMLElement {
       this.position = position;
     }
     for (const kind of ["ahead", "leader", "behind"]) this.gaps[kind].milliseconds = state[kind];
-    this.gaps.leader.toggleAttribute("compact", state.compact);
+    this.gaps.leader.toggleAttribute("compact", Boolean(state.compact));
+    if (this.fastest !== state.fastest || (state.fastest && !this.fastestRow?.isConnected)) {
+      this.fastest = state.fastest;
+      this.fastestRow?.remove();
+      if (state.fastest) {
+        const {driver, ms} = state.fastest;
+        this.fastestRow = document.createElement("hud-driver-row");
+        this.fastestRow.className = "fastest-lap";
+        this.append(this.fastestRow);
+        this.fastestRow.setDriver("FL", driver, false);
+        this.fastestRow.setAttribute("aria-label", `최속 랩 ${driver.name} ${lapTimeText(ms)}`);
+        this.fastestRow.appendChild(document.createElement("span")).textContent = lapTimeText(ms);
+      }
+    }
   }
 }
 

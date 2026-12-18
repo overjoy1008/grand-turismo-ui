@@ -1,5 +1,5 @@
 function lapTimeParts(value) {
-  const ms = Math.max(0, Math.trunc(Number(value)) || 0);
+  const ms = Number.isFinite(Number(value)) ? Math.max(0, Math.trunc(Number(value))) : 0;
   return {
     minutes: String(Math.floor(ms / 60000)),
     seconds: String(Math.floor(ms / 1000) % 60).padStart(2, "0"),
@@ -7,8 +7,13 @@ function lapTimeParts(value) {
   };
 }
 
+function lapTimeText(ms) {
+  const {minutes, seconds, fraction} = lapTimeParts(ms);
+  return `${minutes}:${seconds}.${fraction}`;
+}
+
 class HudLapTimer extends HTMLElement {
-  static observedAttributes = ["milliseconds"];
+  static observedAttributes = ["milliseconds", "delta", "best"];
 
   connectedCallback() {
     if (!this.minutes) {
@@ -27,8 +32,12 @@ class HudLapTimer extends HTMLElement {
               <text x="137.75 165 192.25" y="27.4"></text>
             </g>
           </g>
-        </svg>`;
+        </svg>
+        <span class="timer-best" hidden>BEST</span>
+        <span class="timer-delta" hidden></span>`;
       [this.minutes, this.seconds, this.fraction] = this.querySelectorAll("text");
+      this.badge = this.querySelector(".timer-best");
+      this.delta = this.querySelector(".timer-delta");
     }
     this.render();
   }
@@ -42,7 +51,16 @@ class HudLapTimer extends HTMLElement {
     if (this.minutes.textContent !== minutes) this.minutes.textContent = minutes;
     if (this.seconds.textContent !== seconds) this.seconds.textContent = seconds;
     this.fraction.textContent = fraction;
-    this.setAttribute("aria-label", `랩 타이머 ${minutes}:${seconds}.${fraction}`);
+    const best = this.getAttribute("best");
+    const delta = this.hasAttribute("delta") ? Number(this.getAttribute("delta")) : NaN;
+    this.badge.hidden = !best;
+    this.delta.hidden = !Number.isFinite(delta);
+    this.delta.classList.toggle("slower", delta > 0);
+    const sign = delta > 0 ? "+ " : delta < 0 ? "− " : "";
+    const gap = this.delta.hidden ? "" : sign + (Math.abs(delta) / 1000).toFixed(3);
+    if (this.delta.textContent !== gap) this.delta.textContent = gap;
+    const label = best === "session" ? "전체 베스트 " : best === "personal" ? "개인 베스트 " : "";
+    this.setAttribute("aria-label", `랩 타이머 ${label}${minutes}:${seconds}.${fraction} ${gap}`.trim());
   }
 }
 
@@ -50,40 +68,68 @@ class HudLapRecord extends HTMLElement {
   static observedAttributes = ["lap", "milliseconds"];
 
   connectedCallback() {
-    if (!this.number) {
+    if (!this.columns) {
       this.setAttribute("role", "img");
       this.innerHTML = `
-        <span class="record-lap" data-layer="number"><b></b></span>
-        <span class="record-plate" data-layer="plate"></span>
-        <span class="record-time" data-layer="time">
-          <svg viewBox="0 0 90 32" aria-hidden="true">
+        <div data-layer="number"></div>
+        <div data-layer="plate"></div>
+        <div data-layer="time"></div>
+        <template>
+          <svg class="record-dashes" viewBox="0 0 90 32" aria-hidden="true">
             <path d="M13 16.5h5v2h-5z M21 16.5h5v2h-5z
               M29.4 13.2h2.2v2.5h-2.2z M29.4 19.9h2.2v2.5h-2.2z
               M35 16.5h5v2h-5z M43 16.5h5v2h-5z M51.4 19.9h2.2v2.5h-2.2z
               M57 16.5h5v2h-5z M65 16.5h5v2h-5z M73 16.5h5v2h-5z"/>
           </svg>
-          <span></span>
-        </span>`;
-      this.number = this.querySelector("b");
-      this.reading = this.querySelector(".record-time span");
+        </template>`;
+      this.columns = Array.from(this.querySelectorAll("[data-layer]"));
+      this.dashes = this.querySelector("template").content;
     }
     this.render();
   }
 
   attributeChangedCallback() {
-    if (this.number) this.render();
+    if (this.columns) this.render();
+  }
+
+  // Rows carry their own session classification. A faster invalid lap must
+  // never steal the best highlight from a slower valid one.
+  setHistory(history) {
+    if (this.history === history) return;
+    this.history = history;
+    if (this.columns) this.render();
+  }
+
+  static visibleRows(current, history = []) {
+    const previous = history.filter(row => row.lap < current.lap)
+      .sort((a, b) => b.lap - a.lap).slice(0, 9);
+    return [current, ...previous];
   }
 
   render() {
-    const lap = this.getAttribute("lap") || "1";
-    this.number.textContent = lap;
-    let time = "";
-    if (this.hasAttribute("milliseconds")) {
-      const { minutes, seconds, fraction } = lapTimeParts(this.getAttribute("milliseconds"));
-      time = `${minutes.padStart(2, "0")}:${seconds}.${fraction}`;
+    const lap = Math.max(1, Math.trunc(Number(this.getAttribute("lap"))) || 1);
+    const current = {lap, ms: this.getAttribute("milliseconds")};
+    const rows = HudLapRecord.visibleRows(current, this.history ?? []);
+    const fragments = this.columns.map(() => document.createDocumentFragment());
+    const labels = [];
+    const tones = {session: "전체 베스트", personal: "개인 베스트", invalid: "기록 제외", pit: "피트"};
+    for (const row of rows) {
+      const [number, plate, time] = fragments.map(() => document.createElement("span"));
+      number.className = "record-lap";
+      number.appendChild(document.createElement("b")).textContent = row.lap;
+      plate.className = "record-plate";
+      plate.dataset.tone = row.tone || "normal";
+      time.className = "record-time";
+      const text = row.ms == null ? "" : lapTimeText(row.ms);
+      if (text) time.appendChild(document.createElement("span")).textContent = text;
+      else time.append(this.dashes.cloneNode(true));
+      if (row.pit) time.appendChild(document.createElement("i")).textContent = "P";
+      labels.push([`${row.lap}랩`, text || "기록 대기 중", tones[row.tone], row.pit && "P"].filter(Boolean).join(" "));
+      [number, plate, time].forEach((cell, i) => fragments[i].append(cell));
     }
-    this.reading.textContent = time;
-    this.setAttribute("aria-label", `${lap}랩 ${time || "기록 대기 중"}`);
+    this.style.setProperty("--rows", rows.length);
+    this.columns.forEach((column, i) => column.replaceChildren(fragments[i]));
+    this.setAttribute("aria-label", labels.join(", "));
   }
 }
 
