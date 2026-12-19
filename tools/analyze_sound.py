@@ -1,0 +1,252 @@
+"""Compare recorded GT7 sound with the existing HUD traces, offline.
+
+Python 3, NumPy, SciPy, FFmpeg and Node. Matplotlib is optional for charts.
+Only short local blocks are decoded. No game samples are exported to docs.
+"""
+import argparse
+from functools import lru_cache
+from itertools import combinations
+import json
+from pathlib import Path
+import subprocess
+
+import numpy as np
+from scipy import ndimage, signal
+
+ROOT = Path(__file__).resolve().parents[1]
+VIDEO = ROOT / "references" / "video"
+AUDIO = VIDEO / "sound-study"
+RATE = 24_000
+# YouTube ID, first second, exclusive end. Integer seconds simplify seeking.
+AUTUMN = "sEE1g3626BQ"
+TSUKUBA = "B_9yhtTD7cY"
+KART = "dcfcAR_gOuA"
+GRID = "wIEpEaMzMKY"
+WINDOWS = {
+    "autumn": (AUTUMN, 182, 202), "lap": (AUTUMN, 240, 244),
+    "split": (AUTUMN, 289, 292), "pass": (AUTUMN, 821, 826),
+    "pedals": (TSUKUBA, 77, 86), "best": (TSUKUBA, 169, 172),
+    "slower": (TSUKUBA, 222, 225), "monza": ("mYU4vJFsyQM", 59, 73),
+    "kart": (KART, 44, 50), "final": (KART, 234, 237),
+    "grid": (GRID, 65, 73), "pit": (GRID, 518, 521),
+    "fuel": ("RzjaJLdSHUM", 82, 90), "pad": ("50KXcj9N6XU", 39, 45),
+}
+# Approximate time of the high start tone in each separate recording.
+STARTS = [("autumn", 186.3), ("kart", 48.0), ("grid", 68.96)]
+
+
+def decode(file, start, length):
+    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-ss", str(start), "-i", str(file),
+           "-t", str(length), "-vn", "-ac", "2", "-ar", str(RATE), "-f", "f32le", "-"]
+    data = np.frombuffer(subprocess.check_output(cmd), "<f4").reshape(-1, 2)
+    if len(data) != round(length * RATE):
+        raise ValueError(f"Unexpected decoded duration in {file.name}")
+    return data
+
+
+@lru_cache(maxsize=None)
+def block(key):
+    video, start, end = WINDOWS[key]
+    local = AUDIO / (key + ".wav")
+    if local.exists():
+        return decode(local, 0, end - start)
+    for extension in (".m4a", ".webm", ".mp4"):
+        source = AUDIO / (video + extension)
+        if source.exists():
+            return decode(source, start, end - start)
+    raise FileNotFoundError(f"Missing local audio for {key}: {local} or {video}.m4a")
+
+
+def excerpt(key, start, end):
+    first, last = WINDOWS[key][1:]
+    if start < first or end > last:
+        raise ValueError(f"Window outside {key}")
+    return block(key)[round((start - first) * RATE):round((end - first) * RATE)]
+
+
+def traces():
+    # Read the measured data files without executing browser UI code.
+    code = """
+    const fs = require('node:fs'), vm = require('node:vm');
+    const ctx = vm.createContext({});
+    for (const file of ['preview-traces.js', 'preview-inputs.js', 'preview-dial.js'])
+        vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
+    process.stdout.write(vm.runInContext(
+      'JSON.stringify([inputTraces, measuredInputs.tsukuba, measuredDial.rpm])', ctx));
+    """
+    return json.loads(subprocess.check_output(["node", "-e", code], cwd=ROOT))
+
+
+def side(x):
+    return (x[:, 0] - x[:, 1]) * 0.5
+
+
+def db(x):
+    return 20 * np.log10(np.maximum(np.abs(x), 1e-10))
+
+
+def band(x, low, high):
+    sos = signal.butter(5, (low, high), "bandpass", fs=RATE, output="sos")
+    return signal.sosfiltfilt(sos, x)
+
+
+def level(x):
+    return db(np.sqrt(np.mean(x ** 2)))
+
+
+def envelope(x, ms):
+    size = round(RATE * ms / 1000)
+    power = ndimage.uniform_filter1d(x.astype(float) ** 2, size)
+    return db(np.sqrt(np.maximum(0, power)))
+
+
+def peak_hz(x, times, low, high, width=.115, n=8192):
+    """Strongest spectral bin in a preselected band, without using the RPM label."""
+    radius = round(RATE * width / 2)
+    centers = np.rint(np.asarray(times) * RATE).astype(int)
+    if centers.min() < radius or centers.max() + radius > len(x):
+        raise ValueError("FFT window crosses a clip boundary")
+    hz = np.fft.rfftfreq(n, 1 / RATE)
+    keep = (hz >= low) & (hz < high)
+    taper = np.hanning(2 * radius)
+    result = []
+    for chunk in np.array_split(centers, max(1, len(centers) // 64)):
+        samples = x[chunk[:, None] + np.arange(-radius, radius)]
+        spectrum = np.abs(np.fft.rfft(samples * taper, n=n, axis=1))
+        result.extend(hz[keep][spectrum[:, keep].argmax(axis=1)])
+    return np.asarray(result)
+
+
+def engine(rpm):
+    monza = block("monza").mean(axis=1)  # source begins at 59 s
+    frames = np.arange(len(rpm))
+    times = frames * 1001 / 60000 + 1
+    dial = np.asarray(rpm, float)
+    spans = [(80, 175), (360, 538)]
+    for begin, end in spans:
+        sl = slice(begin, end)
+        f = peak_hz(monza, times[sl], 294, 385, .140, 16384)
+        smooth = ndimage.median_filter(f, 9)
+        print(f"Monza F{begin}-{end-1}  n={len(f)}  r(raw)={np.corrcoef(dial[sl], f)[0, 1]:.3f}"
+              f"  r(median)={np.corrcoef(dial[sl], smooth)[0, 1]:.3f}")
+        for y in (dial[sl], smooth):
+            print(f"  first/last 10 medians {np.median(y[:10]):.1f} -> {np.median(y[-10:]):.1f}")
+    # First frame showing each new gear, distinct from the end of cyan blinking.
+    changes = [39, 264, 608]
+    offsets = np.arange(-.2, .6, .005)
+    for frame in changes:
+        hz = peak_hz(monza, times[frame] + offsets, 283, 397)
+        pre = np.median(hz[(offsets >= -.12) & (offsets < -.01)])
+        post = np.median(hz[(offsets >= .25) & (offsets < .36)])
+        print(f"Monza F{frame}  t={59 + times[frame]:.3f}  {pre:.1f} -> {post:.1f} Hz")
+    return times + 59, monza, changes
+
+
+def driving(clip, pedals):
+    stereo = side(clip)
+    for lo, hi, y in [(1.7, 1.99, clip.mean(1)), (2.62, 2.9, clip.mean(1)),
+                      (5.11, 5.4, clip.mean(1)), (7.38, 7.62, clip.mean(1)),
+                      (7.95, 8.22, clip.mean(1)), (11.78, 12.04, stereo), (12.54, 12.84, stereo)]:
+        ridge = peak_hz(y, np.arange(lo, hi, .01), 190, 353, n=16384)
+        print(f"Autumn {lo}-{hi}  median peak {np.median(ridge):.1f} Hz")
+    friction = band(stereo, 900, 1300)
+    for a, b in [(2.7, 4.9), (5.5, 6.3), (7.25, 7.8), (8, 8.75),
+                 (8.8, 9.65), (9.7, 10.25), (10.75, 11.35)]:
+        print(f"Autumn {a}-{b}  side 900-1300 Hz  {level(friction[round(a*RATE):round(b*RATE)]):.1f} dBFS")
+    # The same band is also present in a solo, cockpit-view run. A large
+    # steering indication is insufficient to identify tire slip by itself.
+    cockpit = excerpt("pedals", 77.8, 85.8)
+    control = band(side(cockpit), 900, 1300)
+    for start, stop in [(27, 46), (102, 149), (156, 189)]:
+        samples = control[start * RATE // 30:stop * RATE // 30]
+        print(f"Tsukuba F{start}-{stop - 1}  side 900-1300 Hz  {level(samples):.1f} dBFS")
+    # Short high-frequency events in the pedal-camera video. The video may
+    # include hardware, so we do not label the bursts as pure gearbox audio.
+    high = band(cockpit.mean(1), 3200, 9000)
+    blocks = high.reshape(-1, RATE // 200)
+    levels = ndimage.uniform_filter1d(db(np.sqrt(np.mean(blocks ** 2, axis=1))), 3)
+    t = (np.arange(len(levels)) + .5) / 200
+    for frame, gear in pedals["gear"][2:]:
+        delta = t - frame / 30
+        active = (delta >= -.03) & (delta < .145)
+        base = np.median(levels[(delta >= -.18) & (delta < -.03)])
+        peak = np.flatnonzero(active)[levels[active].argmax()]
+        print(f"Tsukuba ->{gear}  t={77.8 + frame/30:.3f}  burst {t[peak]+77.8:.3f}  {levels[peak]-base:+.1f} dB")
+    return envelope(friction, 100), t + 77.8, levels
+
+
+def tones(key, go):
+    s = side(block(key))
+    f, t, spec = signal.stft(s, RATE, nperseg=1080, noverlap=960, nfft=2048)
+    t += WINDOWS[key][1]
+    def pair(lo, hi):
+        return np.sqrt(np.sum(np.abs(spec[(f >= lo) & (f < hi)]) ** 2, axis=0))
+    low = (pair(1390, 1450) + pair(1490, 1550)) / 2
+    high = (pair(2790, 2860) + pair(3020, 3100)) / 2
+    curves = [ndimage.uniform_filter1d(db(v), 5) for v in (low, high)]
+    peaks = []
+    for i in range(4):
+        center = go - 3 + i
+        value = curves[int(i == 3)]
+        zone = (t >= center-.17) & (t < center+.82)
+        top = value[(t >= center-.12) & (t < center+.5)].max()
+        visible = t[zone & (value >= top-10)]
+        peaks.append(t[zone][np.argmax(value[zone])])
+        print(f"{key} {3-i}  strongest {peaks[-1]:.3f}s"
+              f"  10 dB span {(visible[-1]-visible[0])*1000:.0f} ms")
+    return t, curves, peaks
+
+
+def consistency():
+    """Look for a common waveform, allowing timing jitter between recordings."""
+    groups = {
+        "countdown": [(name, go-i) for name, go in STARTS for i in [3, 2, 1]],
+        "start": STARTS,
+        "timing": [("lap", 241.97), ("best", 170.266), ("slower", 222.867),
+                   ("final", 235.531), ("pit", 519.119), ("split", 290.333)],
+        "position": [("autumn", 193.567), ("pass", 822.45), ("pass", 824.283),
+                     ("grid", 71.02), ("grid", 71.75)],
+        "ABS": [("autumn", 194.167), ("pedals", 79.367), ("pedals", 81.6), ("pad", 44.206)],
+        "shift light": [("autumn", 190.25), ("autumn", 200.167), ("monza", 60.2),
+                        ("monza", 63.32), ("monza", 69.04), ("pedals", 78)],
+        "fuel": [("fuel", 82.467 + i*.5005) for i in range(8)],
+    }
+    for group, events in groups.items():
+        signals = []
+        for key, at in events:
+            # Keep the fuel windows disjoint despite the short pulse period.
+            before, after = (.18, .28) if group == "fuel" else (.28, .58)
+            x = excerpt(key, at - before, at + after)
+            channels = [band(y, 1350, 6800) for y in (x.mean(axis=1), side(x))]
+            signals.append([y / max(np.linalg.norm(y), 1e-12) for y in channels])
+        scores = []
+        margin = int(RATE * (.09 if group == "fuel" else .25))
+        for a, b in combinations(signals, 2):
+            mid = len(a[0]) - 1
+            scores.append(max(np.abs(signal.correlate(u, v, method="fft")
+                                     [mid-margin:mid+margin+1]).max() for u, v in zip(a, b)))
+        print(f"{group}  {len(events)} events  median={np.median(scores):.3f}  max={max(scores):.3f}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--figures", action="store_true", help="Regenerate the report figures")
+    args = parser.parse_args()
+    inputs, pedals, rpm = traces()
+    clip = decode(VIDEO / "gt7-1.73-autumn-ring-hud.mp4", 0, 13)
+    matched = excerpt("autumn", 188.5, 201.5)
+    similarity = np.corrcoef(clip.mean(1), matched.mean(1))[0, 1]
+    print(f"Original vs 188.5-201.5 s  r={similarity:.5f}")
+    if similarity < .98:
+        raise ValueError("Check the source, language track and audio alignment")
+    mot = engine(rpm)
+    friction, times, levels = driving(clip, pedals)
+    countdowns = [tones(*start) for start in STARTS]
+    consistency()
+    if args.figures:
+        from plot_sound import figures
+        figures(clip, inputs, pedals, mot, friction, times, levels, countdowns[0])
+
+
+if __name__ == "__main__":
+    main()

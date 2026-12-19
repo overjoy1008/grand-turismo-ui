@@ -215,6 +215,8 @@ python -m http.server 4197 --bind 127.0.0.1
 
 ## 기준 자료
 
+[주행 사운드 분석](references/sound-analysis.md)에서 오텀 링의 페달·조향과 소리, 몬자와 쓰쿠바의 변속, 출발 카운트다운을 그래프로 비교할 수 있다. 미리보기는 무음으로 재생된다.
+
 [Super GT의 오텀 링 주행 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=188s)에서 읽은 값을 60fps에 맞춰 재생한다. RPM은 화면에 켜진 막대의 비율이며 조향과 페달도 영상에서 추정한 값이다. 원본 영상과 프레임은 로컬 분석용으로만 보관한다.
 
 [오텀 링 분석](references/ui-analysis.md) · [기본 영상 출처](references/source.json) · [다른 주행과 교차 검증](references/validation.md) · [추가 19구간의 출처와 프레임](references/validation.json) · [숫자 서체 생성 코드](tools/build_hud_font.py) · [Michroma 라이선스](components/fonts/OFL.txt)
