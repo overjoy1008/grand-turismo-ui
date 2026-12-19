@@ -6,12 +6,16 @@ const drivingSound = (() => {
     // Broad adjustments to the engine bands. Leave room for the other cars
     // and speech in the recordings, particularly at Autumn Ring.
     autumn: {reference: 333, ratios: [0, 7.60, 5.02], response: .074, cut: .48, voice: "road",
+      tire: {roll: .032, scrub: .055, pitch: 1},
       tone: {bass: 1.5, mid: 4.2, presence: 5, rolloff: .53, trim: .76}},
     tsukuba: {reference: 384, ratios: [0, 5.28, 3.93, 3.33, 2.83], response: .024, cut: .085, voice: "race",
+      tire: {roll: .032, scrub: .025, pitch: .95},
       tone: {bass: 6, mid: 4, presence: 0, rolloff: .54, trim: .84}},
     pad: {reference: 298, ratios: [0, 0, 0, 0, 1.34], response: .045, cut: .10, voice: "road",
+      tire: {roll: .051, scrub: .030, pitch: .93},
       tone: {bass: 2.5, mid: 0, presence: 0, rolloff: .27, trim: 1}},
     dial: {reference: 355, response: .038, cut: .20, voice: "race",
+      tire: {roll: .026, scrub: 0, pitch: 1},
       tone: {bass: 10, mid: -3, presence: 0, rolloff: .26, trim: 1}}
   };
   // First frame of the *gear number*, not the end of the cyan flash.
@@ -71,7 +75,10 @@ const drivingSound = (() => {
         if (f >= 700 && f < 757) hz = sampleAtFrame([[700, 329], [715, 340], [726, 342], [737, 309],
           [749, 244], [756, 237]], f)[0];
       }
-      frames.push({hz, gear, load});
+      const kmh = speed * (clip?.unit === "km/h" ? 1 : 1.609344);
+      const steer = read("steer") / 100;
+      const brake = clamp(read("brake") / (data ? 84 : 100), 0, 1);
+      frames.push({hz, gear, load, kmh, steer, brake});
     }
     return {frames, fps, profile};
   }
@@ -86,7 +93,9 @@ const drivingSound = (() => {
     const base = id === "dial" ? Math.min(previous?.hz ?? threshold, threshold) :
       state.gear <= 0 ? 55 : clamp(state.speed * ratio, 60, threshold);
     const hz = state.ribbon ? profile.reference * (.85 + .14 * state.ribbon / 100) : base;
-    const now = {gear: state.gear, hz, load: state.throttle / 100};
+    const kmh = id === "dial" ? undefined : state.speed * (id === "pad" ? 1 : 1.609344);
+    const now = {gear: state.gear, hz, load: state.throttle / 100, kmh,
+      steer: (state.steer ?? 0) / 100, brake: (state.brake ?? 0) / 100};
     const shifting = previous && now.gear !== previous.gear;
     const frames = Array.from({length: 72}, (_, i) => {
       if (!shifting) return now;
@@ -99,5 +108,10 @@ const drivingSound = (() => {
     });
     return {profile, frames, fps: 60};
   }
-  return {key, trace, audition};
+  function render(input) {
+    const motor = Powertrain.render(input);
+    return {...motor, tires: TireFriction.render(input, motor.rate)};
+  }
+
+  return {key, trace, audition, render};
 })();

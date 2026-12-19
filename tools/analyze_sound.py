@@ -148,7 +148,7 @@ def burst(t, levels, frame):
     return t[peak], levels[peak] - base
 
 
-def compare():
+def compare(figures=False):
     """Measure the actual mixed PCM from the browser's synth, before volume adjustment."""
     from io import BytesIO
     from scipy.io import wavfile
@@ -156,15 +156,38 @@ def compare():
     def render(key):
         data = subprocess.check_output(["node", "tools/render-sound.cjs", key], cwd=ROOT)
         rate, pcm = wavfile.read(BytesIO(data))
-        return signal.resample_poly(pcm.astype(float) / 32768, RATE, rate)
+        return signal.resample_poly(pcm.astype(float) / 32768, RATE, rate, axis=0)
 
     print("Source recording | HUD synthesis")
-    original = autumn_pitch(excerpt("autumn", 188.5, 201.5))
-    model = autumn_pitch(render("autumn"))
+    source = excerpt("autumn", 188.5, 201.5)
+    synth = render("autumn")
+    original = autumn_pitch(source)
+    model = autumn_pitch(synth.mean(1))
     for (lo, hi, a), (_, _, b) in zip(original, model):
         print(f"Autumn {lo}-{hi}s  {a:.1f} | {b:.1f} Hz  (delta {b-a:+.1f})")
 
-    source, synth = block("monza").mean(1), render("dial")
+    # Use the same stereo difference and identical time windows. This is a
+    # cornering-related band of the entire recording, not an isolated stem.
+    relative = []
+    for name, stereo in [("recording", source), ("synthesis", synth)]:
+        friction = band(side(stereo), 900, 1300)
+        start, end = CORNER_WINDOWS[0]
+        straight = level(friction[round(start * RATE):round(end * RATE)])
+        for lo, hi in CORNER_WINDOWS:
+            rms = level(friction[round(lo * RATE):round(hi * RATE)])
+            print(f"Autumn {name} {lo}-{hi}s side 900-1300 Hz  {rms:.1f} dBFS  {rms-straight:+.1f} dB")
+        env = envelope(friction, 180)
+        relative.append(env - straight)
+        active = np.flatnonzero(env > -40)
+        if len(active):
+            print(f"Autumn {name} above -40 dBFS  {active[0]/RATE:.3f} to {active[-1]/RATE:.3f}s  "
+                  f"peak at {env.argmax()/RATE:.3f}s")
+
+    if figures:
+        from plot_sound import tire_comparison
+        tire_comparison(traces()[0], relative)
+
+    source, synth = block("monza").mean(1), render("dial").mean(1)
     for frame in [39, 264, 608]:
         t = frame * 1001 / 60000
         a, b = shift_pitch(source, 1 + t)
@@ -172,7 +195,7 @@ def compare():
         print(f"Monza F{frame}  {a:.1f} -> {b:.1f} | {c:.1f} -> {d:.1f} Hz")
 
     recorded = high_band(excerpt("pedals", 77.8, 85.8).mean(1))
-    rendered = high_band(render("tsukuba"))
+    rendered = high_band(render("tsukuba").mean(1))
     for frame in [59, 68, 85]:
         a, b = burst(*recorded, frame)
         c, d = burst(*rendered, frame)
@@ -202,13 +225,16 @@ def engine(rpm):
     return times + 59, monza, changes
 
 
+CORNER_WINDOWS = [(2.7, 4.9), (5.5, 6.3), (7.25, 7.8), (8, 8.75),
+                  (8.8, 9.65), (9.7, 10.25), (10.75, 11.35)]
+
+
 def driving(clip, pedals):
     stereo = side(clip)
     for lo, hi, hz in autumn_pitch(clip):
         print(f"Autumn {lo}-{hi}  median peak {hz:.1f} Hz")
     friction = band(stereo, 900, 1300)
-    for a, b in [(2.7, 4.9), (5.5, 6.3), (7.25, 7.8), (8, 8.75),
-                 (8.8, 9.65), (9.7, 10.25), (10.75, 11.35)]:
+    for a, b in CORNER_WINDOWS:
         print(f"Autumn {a}-{b}  side 900-1300 Hz  {level(friction[round(a*RATE):round(b*RATE)]):.1f} dBFS")
     # The same band is also present in a solo, cockpit-view run. A large
     # steering indication is insufficient to identify tire slip by itself.
@@ -285,7 +311,7 @@ def main():
     parser.add_argument("--figures", action="store_true", help="Regenerate the report figures")
     args = parser.parse_args()
     if args.compare:
-        return compare()
+        return compare(args.figures)
     inputs, pedals, rpm = traces()
     clip = decode(VIDEO / "gt7-1.73-autumn-ring-hud.mp4", 0, 13)
     matched = excerpt("autumn", 188.5, 201.5)

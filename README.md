@@ -6,7 +6,7 @@
 
 [![Original 전체 화면을 어두운 배경과 흰 차체에서 차례로 재생하는 16:9 미리보기](docs/media/original-tones.gif)](docs/media/original-tones.mp4?raw=1)
 
-**[엔진음과 변속음이 있는 전체 화면 영상 · 1920×1080 · 60fps](docs/media/original-tones.mp4?raw=1)** · 같은 13초를 어두운 배경과 흰 차체에서 차례로 재생한다. GIF를 누르면 소리가 있는 MP4가 열린다.
+**[전체 화면 주행음 영상 · 1920×1080 · 60fps](docs/media/original-tones.mp4?raw=1)** · 같은 13초를 어두운 배경과 흰 차체에서 차례로 재생한다. GIF를 누르면 엔진음과 변속음, 타이어 마찰음이 담긴 MP4가 열린다.
 
 | 어두운 배경 · [13초 영상](docs/media/original-dark.mp4?raw=1) | 흰 차체 · [13초 영상](docs/media/original-light.mp4?raw=1) |
 | --- | --- |
@@ -46,12 +46,15 @@ python -m http.server 4197 --bind 127.0.0.1
 
 단독 보기의 **영상 표본**에서 코스와 상황을 선택한다. 재생을 멈추고 프레임 슬라이더에서 방향키로 한 장씩 이동할 수 있다. 같은 표본에 속하는 랩 타이머와 랩 기록을 오갈 때는 프레임이 유지된다. 전체 화면으로 돌아오면 오텀 링의 이전 시점으로 복귀한다.
 
-### 엔진음과 변속음
+### 엔진음과 변속음, 타이어 마찰음
 
-[오텀 링](http://127.0.0.1:4197/#original)에서 **변속 직전 1.75초**를 선택하고 재생하면 1단에서 2단으로 올라가는 소리를 들을 수 있다. **엔진음**과 **변속음**을 따로 켜고 끄거나, 정지 상태에서 RPM·가속·기어를 조절해 짧게 들어볼 수 있다.
+[타이어 마찰음만 듣기](http://127.0.0.1:4197/?frame=582&solo=tires#original) · [전체 주행음으로 같은 지점 열기](http://127.0.0.1:4197/?frame=582#original) · [마찰음 단독 영상 · 13초](docs/media/tire-friction.mp4?raw=1)
+
+**마찰음 9.7초**를 선택하고 **3초 비교**를 누르면 브레이크를 놓고 다시 가속하다가 반대로 조향하는 8.7~11.7초를 두 번 듣는다. 원본 녹음에 이어 선택한 구현음이 재생된다. **엔진음**, **변속음**, **타이어 마찰음**은 재생 중에도 각각 켜고 끌 수 있다. 정지 상태에서 차속·조향·제동·가속·RPM·기어를 조절하면 해당 상태의 소리를 짧게 들을 수 있다.
 
 | 들어볼 구간 | 동작 |
 | --- | --- |
+| [오텀 링 · 변속 직전](http://127.0.0.1:4197/?frame=105#original) | 1단에서 2단으로 올라가며 엔진음이 낮아진다. |
 | [쓰쿠바 · 중앙 계기판](http://127.0.0.1:4197/?view=center&clip=tsukuba#original) | **가속 반응**에서 제동 중 4→3→2→1단으로 내려가는 소리와 순간적인 가속 표시를 비교한다. |
 | [몬자 · RPM](http://127.0.0.1:4197/?view=revs&clip=dial#original) | **처음부터 재생**으로 세 번의 상향 변속을 듣는다. 기어가 바뀌고 잠시 뒤 음높이가 떨어진다. |
 | [모션 패드 · 페달](http://127.0.0.1:4197/?view=pedals&clip=pad#original) | 4단을 유지한 채 가속에서 제동으로 넘어간다. 권장 기어만 바뀔 때는 변속음이 나지 않는다. |
@@ -130,7 +133,7 @@ python -m http.server 4197 --bind 127.0.0.1
 
 [![Original 중앙 계기판과 좌우 페달을 같은 프레임에서 두 배경으로 비교](docs/media/center-tones.gif)](docs/media/center-tones.mp4?raw=1)
 
-**[중앙 계기판 영상 · 엔진음과 변속음 · 60fps](docs/media/center-tones.mp4?raw=1)**　[변속 직전 확대 사진](docs/media/center.jpg)　[제동 확대 사진](docs/media/center-braking.jpg)
+**[중앙 계기판 영상 · 전체 주행음 · 60fps](docs/media/center-tones.mp4?raw=1)**　[마찰음만 재생](docs/media/tire-friction.mp4?raw=1)　[변속 직전 확대](docs/media/center.jpg)　[제동 확대](docs/media/center-braking.jpg)
 
 [중앙 계기판 열기](http://127.0.0.1:4197/?view=center#original)에서 조향점, RPM, 속도, 기어, 권장 기어와 측면 표시를 양쪽 페달과 함께 볼 수 있다. **가속**을 누르면 오른쪽 스로틀이, **제동**을 누르면 왼쪽 브레이크가 차오른다. 전체 화면과 단독 보기 모두 속도와 기어 사이의 구분선을 화면 가로 중앙에 맞춘다.
 
@@ -227,7 +230,7 @@ python -m http.server 4197 --bind 127.0.0.1
 
 ## 기준 자료
 
-[주행 사운드 분석](references/sound-analysis.md)에서 오텀 링의 페달·조향과 소리, 몬자와 쓰쿠바의 변속, 출발 카운트다운을 그래프로 비교할 수 있다. 미리보기에서 합성하는 소리는 엔진음과 변속음이다.
+[주행 사운드 분석](references/sound-analysis.md)에서 오텀 링의 [원본과 구현음의 마찰음 변화](references/sound-analysis.md#타이어-마찰음), 몬자와 쓰쿠바의 변속, 출발 카운트다운을 그래프로 비교할 수 있다.
 
 [Super GT의 오텀 링 주행 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=188s)에서 읽은 값을 60fps에 맞춰 재생한다. RPM은 화면에 켜진 막대의 비율이며 조향과 페달도 영상에서 추정한 값이다. 원본 영상과 프레임은 로컬 분석용으로만 보관한다.
 

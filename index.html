@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./components/race.css?v=4">
   <link rel="stylesheet" href="./components/lap-timing.css?v=4">
   <link rel="stylesheet" href="./components/rival-tag.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=28">
+  <link rel="stylesheet" href="./preview.css?v=29">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js?v=2"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -36,9 +36,10 @@
   <script defer src="./preview-dial.js"></script>
   <script defer src="./preview-sessions.js?v=3"></script>
   <script defer src="./components/powertrain.js?v=3"></script>
-  <script defer src="./preview-sound.js?v=3"></script>
-  <script defer src="./preview-player.js?v=3"></script>
-  <script defer src="./preview.js?v=21"></script>
+  <script defer src="./components/tire-friction.js?v=1"></script>
+  <script defer src="./preview-sound.js?v=4"></script>
+  <script defer src="./preview-player.js?v=4"></script>
+  <script defer src="./preview.js?v=22"></script>
 </head>
 <body>
   <main>
@@ -179,6 +180,7 @@
         <button type="button" id="compare" aria-pressed="false" title="현재 위치 부근의 3초를 원본 녹음과 구현음 순서로 재생" hidden>3초 비교</button>
         <button type="button" id="engine-sound" aria-pressed="true">엔진음</button>
         <button type="button" id="shift-sound" aria-pressed="true">변속음</button>
+        <button type="button" id="tire-sound" aria-pressed="true" title="노면을 구르는 소리와 코너에서 미끄러지는 소리">타이어 마찰음</button>
         <a id="reference" href="https://www.youtube.com/watch?v=sEE1g3626BQ&amp;t=188s" target="_blank" rel="noopener noreferrer" title="현재 시점의 원본 영상 열기">원본 영상 <span aria-hidden="true">↗</span></a>
       </div>
       <p id="audio-error" role="status" hidden>이 브라우저에서 주행 사운드를 재생할 수 없습니다.</p>
@@ -187,6 +189,7 @@
         <button type="button" data-value="150" aria-pressed="false">직선 <span>2.5초</span></button>
         <button type="button" data-value="318" aria-pressed="false">가속 <span>5.3초</span></button>
         <button type="button" data-value="450" aria-pressed="false">제동 <span>7.5초</span></button>
+        <button type="button" data-value="582" aria-pressed="false">마찰음 <span>9.7초</span></button>
         <button type="button" data-value="690" aria-pressed="false">코너 <span>11.5초</span></button>
         <button type="button" data-value="238" data-race-sample aria-pressed="false" hidden>첫 격차 <span>3.97초</span></button>
         <button type="button" data-value="303" data-race-sample aria-pressed="false" hidden>4위 <span>5.05초</span></button>

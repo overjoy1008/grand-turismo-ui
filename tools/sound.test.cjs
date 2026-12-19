@@ -18,12 +18,19 @@ for (const [key, [length, changes]] of Object.entries(reference)) {
     assert.deepEqual(trace.frames.flatMap(({gear}, i, all) => i && gear !== all[i-1].gear ? [i] : []), changes);
     assert.ok(trace.frames.every(f => f.hz > 0 && f.load >= 0 && f.load <= 1));
     const data = render(key);
-    const {engine, shifts, rate} = data;
+    const {engine, shifts, tires, rate} = data;
     assert.equal(engine.length, Math.round(length * rate));
     assert.equal(shifts.length, engine.length);
     assert.ok(engine.some(v => Math.abs(v) > .1));
-    assert.ok(engine.every((v, i) => Math.abs(v + shifts[i]) < 1));
-    assert.equal(wav(data).length, engine.length * 2 + 44);
+    for (const channel of tires) {
+      assert.equal(channel.length, engine.length);
+      assert.ok(channel.some(v => Math.abs(v) > .01));
+      assert.ok(engine.every((v, i) => Math.abs(v + shifts[i] + channel[i]) < 1));
+    }
+    const bytes = wav(data);
+    assert.equal(bytes.length, engine.length * 4 + 44);
+    assert.equal(bytes.readUInt16LE(22), 2);
+    assert.equal(bytes.readUInt32LE(28), rate * 4);
     const events = changes.map(frame => Math.round(frame * rate / trace.fps));
     assert.ok(shifts.every((value, i) => value === 0 ||
       events.some(start => i >= start && i < start + rate * .75)));
@@ -53,6 +60,43 @@ test("manual preview distinguishes continuous RPM changes from gear events", () 
   assert.ok(Powertrain.render(gear).shifts.some(v => v !== 0));
 });
 
+function rms(samples) {
+  return Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length);
+}
+
+test("tire scrub swells after brake release, persists through countersteer, then recedes", () => {
+  const {tires: [left, right], rate} = render("autumn");
+  const side = left.map((v, i) => (v - right[i]) / 2);
+  const level = (a, b) => rms(side.subarray(Math.round(a * rate), Math.round(b * rate)));
+  const straight = level(2.7, 4.9);
+  const braking = level(5.5, 6.3);
+  const turning = level(7.25, 7.8);
+  const driving = level(8.8, 9.65);
+  const sliding = level(9.7, 10.25);
+  assert.ok(straight > 0 && braking < 1.5 * straight);
+  assert.ok(turning > braking && driving > turning && sliding > driving);
+  assert.ok(level(10.05, 10.15) > 2 * straight);
+  assert.ok(level(10.75, 11.35) < .5 * sliding);
+});
+
+test("audition respects speed and tire inputs without generating tire events from gear or RPM", () => {
+  const audition = edits => drivingSound.render(drivingSound.audition("autumn",
+    {speed: 38, throttle: 0, gear: 2, ribbon: 0, steer: 0, brake: 0, ...edits}));
+  const straight = audition({});
+  const stopped = audition({speed: 0, steer: 100, brake: 100, throttle: 100});
+  assert.ok(stopped.tires.every(ch => ch.every(v => v === 0)));
+  assert.deepEqual(audition({gear: 4, ribbon: 90}).tires, straight.tires);
+  const braking = audition({brake: 100});
+  const corner = audition({steer: 100, throttle: 65});
+  assert.ok(rms(braking.tires[0]) > rms(straight.tires[0]));
+  assert.ok(rms(corner.tires[0]) > 2 * rms(braking.tires[0]));
+  assert.ok(corner.shifts.every(v => v === 0));
+  const solo = wav(corner, "tires");
+  for (let ch = 0; ch < 2; ch++) {
+    assert.equal(solo.readInt16LE(44 + 4000 * 4 + 2 * ch), Math.round(32767 * corner.tires[ch][4000]));
+  }
+});
+
 function audioHarness() {
   const starts = [], stops = [];
   const param = () => ({
@@ -65,7 +109,8 @@ function audioHarness() {
     currentTime = 3;
     state = "running";
     createBuffer(n, length, rate) {
-      return {duration: length / rate, getChannelData() {return new Float32Array(length);}};
+      const channels = Array.from({length: n}, () => new Float32Array(length));
+      return {duration: length / rate, getChannelData(i) {return channels[i];}};
     }
     createBufferSource() {
       return {connect: to => to, start: (...args) => starts.push(args), stop: at => stops.push(at)};
@@ -73,7 +118,7 @@ function audioHarness() {
     createGain() {return {connect: to => to, gain: param()};}
   }
   const Player = compileFunction(readFileSync(join(__dirname, "../preview-player.js"), "utf8") +
-    "\nreturn HudSoundPlayer;", ["window", "drivingSound", "Powertrain"])({AudioContext: Context}, drivingSound, Powertrain);
+    "\nreturn HudSoundPlayer;", ["window", "drivingSound"])({AudioContext: Context}, drivingSound);
   return {starts, stops, player: new Player(() => assert.fail("audio failed"))};
 }
 
@@ -81,25 +126,30 @@ test("A/B uses one clock and equal windows, switching in place, stopping all lay
   const {player, starts, stops} = audioHarness();
   player.references.set("autumn", {duration: 20});
   const elapsed = player.start(null, .75, null, 3);
-  assert.deepEqual(starts.map(([when, at, span]) => [at, span]), [[.75, 3], [.75, 3], [7.25, 3]]);
+  assert.deepEqual(starts.map(([when, at, span]) => [at, span]), [[.75, 3], [.75, 3], [.75, 3], [7.25, 3]]);
   assert.ok(starts.every(([when]) => when === starts[0][0]));
   player.context.currentTime = starts[0][0] + 1;
   assert.ok(Math.abs(elapsed() - 1) < 1e-6);
-  player.setMix({volume: .6, engine: true, shifts: true, recording: true});
+  player.setMix({volume: .6, engine: true, shifts: true, tires: true, recording: true});
+  assert.equal(player.gains.tires.gain.value, 0);
   assert.equal(player.gains.engine.gain.value, 0);
   assert.equal(player.gains.shifts.gain.value, 0);
   assert.ok(player.gains.recording.gain.value > 0);
-  player.setMix({volume: .6, engine: true, shifts: false, recording: false});
+  player.setMix({volume: .6, engine: true, shifts: false, tires: false, recording: false});
+  assert.equal(player.gains.tires.gain.value, 0);
   assert.equal(player.gains.recording.gain.value, 0);
   assert.ok(player.gains.engine.gain.value > 0);
   assert.equal(player.gains.shifts.gain.value, 0);
-  assert.equal(starts.length, 3);
+  player.setMix({volume: .6, engine: false, shifts: false, tires: true, recording: false});
+  assert.ok(player.gains.tires.gain.value > 0);
+  for (const name of ["engine", "shifts", "recording"]) assert.equal(player.gains[name].gain.value, 0);
+  assert.equal(starts.length, 4);
   player.start(null, 7.5);
-  assert.equal(stops.length, 3);
+  assert.equal(stops.length, 4);
   assert.equal(starts.at(-1)[1], 14);
   player.stop();
   player.stop();
-  assert.equal(stops.length, 6);
+  assert.equal(stops.length, 8);
 });
 
 test("local reference offsets keep the same three seconds at the end of each sample", () => {
@@ -110,8 +160,9 @@ test("local reference offsets keep the same three seconds at the end of each sam
     const start = (trace.frames.length - Math.ceil(3 * trace.fps)) / trace.fps;
     player.references.set(id, {duration: seconds});
     player.start(clip, start, null, 3);
-    const [motor, shifts, recording] = starts.slice(-3);
+    const [motor, shifts, tires, recording] = starts.slice(-4);
     assert.deepEqual(motor, shifts);
+    assert.deepEqual(motor, tires);
     assert.deepEqual(recording, [motor[0], start + lead, 3]);
     assert.ok(recording[1] + recording[2] <= seconds);
     assert.equal(motor[2], 3);

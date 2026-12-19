@@ -132,13 +132,41 @@ def signals(countdown):
     save(fig, "start", "세로축은 좌우 차이 신호의 상대 레벨(dB)이다. 주파수 범위는 분석에 사용한 필터 대역이다.")
 
 
-def figures(clip, inputs, pedals, mot, friction, times, levels, countdown):
+def configure_font():
     installed = {font.name for font in font_manager.fontManager.ttflist}
     fonts = ["Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "NanumGothic"]
     font = next((name for name in fonts if name in installed), None)
     if font is None:
         raise RuntimeError("Install a Korean font for the labels, e.g. Noto Sans CJK KR.")
     plt.rcParams.update({"font.family": font, "axes.unicode_minus": False})
+
+
+def tire_comparison(inputs, relative):
+    configure_font()
+    fig, axes = sheet("04    /    AUTUMN RING    +    A/B", "첫 코너에서 커졌다가 잦아드는 마찰음",
+                      "오텀 링  ·  직선 구간보다 900~1,300 Hz 대역이 얼마나 강해졌는지 비교했다.",
+                      [(2.02, 1.42, "조향과 페달", "HUD 표시량  %"),
+                       (4.40, 2.03, "직선 대비 음량 변화", "좌우 차이  ·  180 ms RMS  ·  dB")], 7.64)
+    controls, sound = axes
+    for key, color, label in [("steer", BLUE, "조향"), ("brake", RED, "제동"), ("throttle", MINT, "가속")]:
+        f, a = np.asarray(inputs[key]).T
+        controls.plot(f / 60, a, color=color, label=label, lw=2)
+    controls.set(ylim=(-110, 112), yticks=[-100, 0, 100])
+    for values, name, color in zip(relative, ["원본 녹음", "구현음"], [GOLD, MINT]):
+        samples = np.arange(0, len(values), FS // 100)
+        sound.plot(samples / FS, values[samples], color=color, lw=2, label=name)
+    sound.set(ylim=(-6, 28), yticks=[0, 5, 10, 15, 20, 25])
+    for ax in axes:
+        ax.set(xlim=(5, 12), xticks=np.arange(5, 13))
+        ax.axvspan(8.7, 11.7, color=BLUE, alpha=.08)
+        ax.legend(loc="lower center", ncol=3, fontsize=10.5, frameon=False, labelcolor="linecolor",
+                  handlelength=1.15, columnspacing=1.1, bbox_to_anchor=(.435, .99))
+    sound.text(10.2, -4.4, "3초 비교 구간", color=BLUE, ha="center", size=10.5)
+    save(fig, "tires", "가로축은 클립 시각(초)이다. 각 녹음의 직선 구간(2.7~4.9초)을 0 dB로 두었다.")
+
+
+def figures(clip, inputs, pedals, mot, friction, times, levels, countdown):
+    configure_font()
     overview(clip, inputs, friction)
     powertrain(pedals, mot, times, levels)
     signals(countdown)

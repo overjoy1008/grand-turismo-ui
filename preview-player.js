@@ -1,19 +1,19 @@
-// One clock for the HUD, both audio layers and an optional local comparison.
+// One clock for the HUD, the three audio layers and an optional local comparison.
 // Render short traces once so frame drops, scrubbing and pausing cannot
 // queue extra shifts.
 class HudSoundPlayer {
   // Offset inside the private study window, then integrated loudness in
-  // LUFS (stereo recording / dual-mono render). Never fetch a remote copy.
+  // LUFS (stereo recording / stereo render). Never fetch a remote copy.
   static recordings = {
-    autumn: ["autumn", 6.5, -13.9, -13.0],
-    tsukuba: ["pedals", .8, -11.8, -13.4],
+    autumn: ["autumn", 6.5, -13.9, -12.8],
+    tsukuba: ["pedals", .8, -11.8, -13.2],
     dial: ["monza", 1, -12.6, -11.4],
-    pad: ["pad", .201, -20.9, -12.4]
+    pad: ["pad", .201, -20.9, -12.2]
   };
 
   constructor(unavailable) {
     this.unavailable = unavailable;
-    this.mix = {volume: .60, engine: true, shifts: true};
+    this.mix = {volume: .60, engine: true, shifts: true, tires: true};
     this.buffers = new Map();
     this.references = new Map();
     this.pending = new Map();
@@ -63,7 +63,7 @@ class HudSoundPlayer {
       const Audio = window.AudioContext || window.webkitAudioContext;
       const ctx = new Audio({latencyHint: "interactive"});
       this.context = ctx;
-      this.gains = {engine: ctx.createGain(), shifts: ctx.createGain(), recording: ctx.createGain()};
+      this.gains = {engine: ctx.createGain(), shifts: ctx.createGain(), tires: ctx.createGain(), recording: ctx.createGain()};
       for (const [name, node] of Object.entries(this.gains)) {
         node.gain.value = this.gainFor(name);
         node.connect(ctx.destination);
@@ -80,14 +80,15 @@ class HudSoundPlayer {
   }
 
   prepare(trace) {
-    const sound = Powertrain.render(trace);
-    const pair = {};
-    for (const name of ["engine", "shifts"]) {
-      const buffer = this.context.createBuffer(1, sound[name].length, sound.rate);
-      buffer.getChannelData(0).set(sound[name]);
-      pair[name] = buffer;
+    const sound = drivingSound.render(trace);
+    const buffers = {};
+    for (const name of ["engine", "shifts", "tires"]) {
+      const channels = name === "tires" ? sound.tires : [sound[name]];
+      const buffer = this.context.createBuffer(channels.length, channels[0].length, sound.rate);
+      channels.forEach((data, i) => buffer.getChannelData(i).set(data));
+      buffers[name] = buffer;
     }
-    return pair;
+    return buffers;
   }
 
   start(clip, offset, manual = null, duration = Infinity) {
@@ -99,14 +100,13 @@ class HudSoundPlayer {
       if (!this.unlock()) return null;
       this.setMix(this.mix);
       if (!manual && !this.buffers.has(id)) this.buffers.set(id, this.prepare(drivingSound.trace(clip)));
-      const pair = manual ? this.prepare(manual) : this.buffers.get(id);
+      const layers = {...(manual ? this.prepare(manual) : this.buffers.get(id))};
       const ctx = this.context;
       const when = ctx.currentTime + .012;
-      const span = Math.min(duration, pair.engine.duration - offset);
+      const span = Math.min(duration, layers.engine.duration - offset);
       const end = when + span;
       const voices = [];
       this.voices = voices;
-      const layers = {...pair};
       if (!manual && this.references.has(id)) layers.recording = this.references.get(id);
       this.hasReferenceVoice = Boolean(layers.recording);
       for (const [name, buffer] of Object.entries(layers)) {

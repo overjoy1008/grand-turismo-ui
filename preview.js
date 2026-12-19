@@ -63,6 +63,7 @@ const clipPicker = document.querySelector("#clip");
 const clipFrame = document.querySelector("#clip-frame");
 const panel = document.querySelector(".hud-panel");
 const originalSamples = Array.from(samples.children);
+const initialParams = new URLSearchParams(location.search);
 let clip = null;
 let fps = 60;
 let lastFrame = Number(frameSlider.max);
@@ -71,8 +72,11 @@ let animationId = null;
 const soundControls = document.querySelector("#audio-controls");
 const volume = document.querySelector("#volume");
 const mute = document.querySelector("#mute");
-const engineSound = document.querySelector("#engine-sound");
-const shiftSound = document.querySelector("#shift-sound");
+const soundLayers = {
+  engine: document.querySelector("#engine-sound"),
+  shifts: document.querySelector("#shift-sound"),
+  tires: document.querySelector("#tire-sound")
+};
 const reference = document.querySelector("#reference");
 const audioSource = document.querySelector("#audio-source");
 const compare = document.querySelector("#compare");
@@ -98,14 +102,15 @@ function updateMix() {
   volume.setAttribute("aria-valuetext", amount + "%");
   mute.setAttribute("aria-pressed", String(amount === 0));
   mute.title = amount ? "음소거" : "음소거 해제";
-  player.setMix({volume: amount / 100, engine: pressed(engineSound), shifts: pressed(shiftSound), recording});
-  compare.disabled = !comparing && (!amount || (!pressed(engineSound) && !pressed(shiftSound)));
+  const layers = Object.fromEntries(Object.entries(soundLayers).map(([id, button]) => [id, pressed(button)]));
+  player.setMix({volume: amount / 100, ...layers, recording});
+  compare.disabled = !comparing && (!amount || !Object.values(layers).some(Boolean));
 }
 
 function setSource(useRecording) {
   recording = useRecording;
   selectButton(audioSource, recording ? "recording" : "synth");
-  engineSound.disabled = shiftSound.disabled = recording;
+  for (const button of Object.values(soundLayers)) button.disabled = recording;
   updateMix();
 }
 
@@ -118,10 +123,13 @@ bindButtons("#audio-source", source => {
   }
 });
 
-for (const button of [engineSound, shiftSound]) {
+const solo = initialParams.get("solo");
+for (const [id, button] of Object.entries(soundLayers)) {
+  if (Object.hasOwn(soundLayers, solo)) button.setAttribute("aria-pressed", String(solo === id));
   button.addEventListener("click", () => {
     button.setAttribute("aria-pressed", String(!pressed(button)));
     updateMix();
+    updateLocation();
   });
 }
 volume.addEventListener("input", updateMix);
@@ -160,11 +168,12 @@ function audition(before) {
   const state = {
     gear: clip?.dial ? before.gear : gear.value === "R" ? -1 : Number(gear.value) || 0,
     speed: speedometer.kmh / (clip?.unit === "km/h" ? 1 : 1.609344),
+    steer: steering.position, brake: document.querySelector("#brake").valueAsNumber,
     ribbon: revBar.level, throttle: clip?.dial ? before.load * 100 : document.querySelector("#throttle").valueAsNumber
   };
   const sample = drivingSound.audition(id, state, before);
   manualFrame = sample.frames.at(-1);
-  if (player.mix.volume && (player.mix.engine || player.mix.shifts)) player.start(clip, 0, sample);
+  if (player.mix.volume && Object.values(soundLayers).some(pressed)) player.start(clip, 0, sample);
 }
 
 const controls = Array.from(document.querySelectorAll(".inputs input"), input => ({
@@ -525,7 +534,7 @@ play.addEventListener("click", () => {
 document.querySelector("#restart").addEventListener("click", () => startPlayback(0));
 compare.addEventListener("click", () => {
   if (comparing) return pause();
-  // Include the lead-in to the selected shift, even at the ends of a clip.
+  // Include the lead-in to the selected event, even at the ends of a clip.
   compareAnchor = frameSlider.valueAsNumber;
   const start = Math.min(compareAnchor - Math.round(fps), lastFrame + 1 - Math.ceil(3 * fps));
   startPlayback(Math.max(0, start), "recording");
@@ -549,6 +558,10 @@ function updateLocation() {
   if (location.protocol === "file:") return;
   const url = new URL(location.href);
   const view = instruments.dataset.view;
+  if ((url.searchParams.get("clip") ?? "") !== clipPicker.value) url.searchParams.delete("frame");
+  const enabled = Object.keys(soundLayers).filter(id => pressed(soundLayers[id]));
+  if (enabled.length === 1) url.searchParams.set("solo", enabled[0]);
+  else url.searchParams.delete("solo");
   if (view === "both") url.searchParams.delete("view");
   else url.searchParams.set("view", view);
   if (clip) url.searchParams.set("clip", clipPicker.value);
@@ -766,10 +779,10 @@ bindButtons("#view", view => {
   updateLocation();
 });
 
-const initialView = new URLSearchParams(location.search).get("view");
+const initialView = initialParams.get("view");
 if (Array.from(document.querySelectorAll("#view button")).some(button => button.dataset.value === initialView)) {
   selectButton(document.querySelector("#view"), initialView);
-  showView(initialView, new URLSearchParams(location.search).get("clip"));
+  showView(initialView, initialParams.get("clip"));
 }
 
 function applyLayout() {
@@ -806,7 +819,8 @@ function editReadout() {
 
 for (const control of controls) {
   control.input.addEventListener("input", () => {
-    const listen = ["revs", "throttle"].includes(control.input.id);
+    const listen = ["revs", "throttle"].includes(control.input.id) ||
+      (pressed(soundLayers.tires) && ["steer", "brake"].includes(control.input.id));
     const before = listen ? manualReading() : null;
     editReadout();
     if (control.input.id === "revs") revBar.removeAttribute("shift-off");
@@ -817,9 +831,12 @@ for (const control of controls) {
 }
 
 speed.addEventListener("input", () => {
+  const listen = pressed(soundLayers.tires);
+  const before = listen ? manualReading() : null;
   editReadout();
   if (speed.value === "") return;
   speedometer.displaySpeed = Math.max(0, Math.min(Number(speed.max), speed.valueAsNumber));
+  if (listen) audition(before);
 });
 speed.addEventListener("change", () => {
   speed.value = speedometer.displaySpeed;
@@ -878,4 +895,7 @@ distance.addEventListener("change", () => {
   distance.value = odometer.value.toFixed(1);
 });
 
-if (!clip) showFrame(Number(frameSlider.value));
+const initialFrame = Number(initialParams.get("frame"));
+if (initialParams.has("frame") && Number.isInteger(initialFrame) && initialFrame >= 0 && initialFrame <= lastFrame) {
+  showFrame(initialFrame);
+} else if (!clip) showFrame(frameSlider.valueAsNumber);
