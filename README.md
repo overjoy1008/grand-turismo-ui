@@ -2,7 +2,7 @@
 
 오텀 링 주행 영상에서 읽은 13초 분량의 표시값으로 **Original** 계기판을 재생한다. 어두운 배경과 흰 차체에서 같은 시점의 HUD를 비교할 수 있다. 랩 타이머와 랩 기록, 순위표, 중앙 계기판, 두 트랙 맵과 풍향·풍속은 각각 확대할 수 있다.
 
-[RPM과 페달의 색 변화](#rpm과-페달의-색-변화) · [베스트와 느린 랩 비교](#베스트와-느린-랩-비교) · [영상 9개와 공개 코드로 대조한 결과](references/validation.md)
+[마지막 랩과 추월](#마지막-랩과-추월) · [타이어 손상과 연료 경고](#좌측-계기) · [주행 보조등](#상태등) · [RPM과 페달](#rpm과-페달의-색-변화) · [검증 결과와 출처](references/validation.md)
 
 [![Original 전체 화면을 어두운 배경과 흰 차체에서 차례로 재생하는 16:9 미리보기](docs/media/original-tones.gif)](docs/media/original-tones.mp4?raw=1)
 
@@ -73,6 +73,14 @@ python -m http.server 4197 --bind 127.0.0.1
 
 [오텀 링 구간 베스트](http://127.0.0.1:4197/?view=timer&clip=split#original)에서는 녹색 BEST와 파란 시간차를, [몬자 기록](http://127.0.0.1:4197/?view=records&clip=monza#original)에서는 빨간 기록보다 느린 유효 랩이 보라색으로 강조되는 장면을 볼 수 있다.
 
+### 마지막 랩에 들어설 때
+
+[![카트 레이스에서 시간차가 사라진 뒤에도 중앙의 FINAL LAP 안내가 잠시 더 남는 장면](docs/media/final-notice.gif)](docs/media/final-notice.mp4?raw=1)
+
+[마지막 랩 진입 영상](docs/media/final-notice.mp4?raw=1) · [타이머](http://127.0.0.1:4197/?view=timer&clip=kart#original) · [랩 기록](http://127.0.0.1:4197/?view=records&clip=kart#original) · [순위·랩](http://127.0.0.1:4197/?view=laps&clip=kart#original)
+
+**기록 유지**에서 9랩 기록 0:20.899와 빨간 +1.571초가 함께 보인다. **계측 재개**에서는 10랩 시간이 0:03.047로 바뀌고 중앙의 FINAL LAP은 남아 있다. **안내 종료** 뒤에도 왼쪽 위는 계속 FINAL LAP 10/10이다.
+
 ## 왼쪽 위 순위표와 랩 정보
 
 [![왼쪽은 어두운 배경, 오른쪽은 흰 차체에서 4위가 3위로 바뀌는 순위표와 랩 정보](docs/media/standings.gif)](docs/media/standings.mp4?raw=1)
@@ -86,8 +94,8 @@ python -m http.server 4197 --bind 127.0.0.1
 | 컴포넌트 | 동작 |
 | --- | --- |
 | [`hud-race-position` · `hud-lap-counter`](components/race-summary.js) | 왼쪽 칸에 현재 순위, 그 옆에 전체 참가 대수와 랩 진행 상황을 표시한다. |
-| [`hud-standings` · `hud-driver-row`](components/standings.js) | 12대 중 화면에 보이는 8대를 순서대로 배치하고 내 행을 밝게 표시한다. |
-| [`hud-country-flag`](components/standings.js) | 이름 오른쪽에 영국, 폴란드, 스위스 국기를 표시한다. |
+| [`hud-standings` · `hud-driver-row`](components/standings.js) | 상위 3명과 내 주변 5명을 실제 순번으로 표시한다. 8대 이하에서는 전원을 보여 준다. |
+| [`hud-country-flag`](components/standings.js) | 주행에서 확인한 11개국 국기를 이름 오른쪽에 붙인다. |
 | [`hud-race-gap`](components/standings.js) | 앞차와 뒤차의 시간차는 내 행 위아래에, 선두와의 시간차는 빨간 칸에 표시한다. |
 
 [순위와 시간차 기록](preview-race.js)은 각 표시가 처음 바뀐 프레임을 기준으로 한다. 아직 시간차가 나오지 않은 칸은 원본처럼 대시로 남긴다.
@@ -95,6 +103,16 @@ python -m http.server 4197 --bind 127.0.0.1
 [![노던 아일 29/100랩. 왼쪽은 2위와 최속 랩 행, 오른쪽은 피트 전후 기록과 P 표시](docs/media/standings-pit.jpg)](docs/media/standings-pit.jpg)
 
 [노던 아일 100랩 순위표](http://127.0.0.1:4197/?view=standings&clip=pit#original)와 [같은 시점의 랩 기록](http://127.0.0.1:4197/?view=records&clip=pit#original)을 각각 확대했다. 29랩에 들어서면 20~29랩이 보인다. 피트 전후 두 행은 주홍색이고 P는 27랩에만 표시된다. [오텀 링 첫 랩](http://127.0.0.1:4197/?view=standings&clip=race#original)에서는 FL 행이 처음 나타나는 시점을 확인할 수 있다.
+
+### 마지막 랩과 추월
+
+[![5/5랩에서 6위에서 5위로 올라간 뒤 다시 6위가 되는 순위표를 두 배경에서 재생](docs/media/last-lap-pass.gif)](docs/media/last-lap-pass.mp4?raw=1)
+
+**[추월과 재역전 영상](docs/media/last-lap-pass.mp4?raw=1)** · [20대 출발 GIF](docs/media/starting-grid.gif) · [20대 출발 영상](docs/media/starting-grid.mp4?raw=1) · [선두의 순위표](docs/media/leader.jpg)
+
+[오텀 링 마지막 랩](http://127.0.0.1:4197/?view=standings&clip=final#original)에서 **추월 → 뒤차 집계 → 0.007초 차 → 재역전**을 눌러 본다. 추월 직후 뒤차 간격은 잠시 비고 17프레임 뒤에 −0.036초로 바뀐다. 순위가 오를 때만 왼쪽 숫자 주위로 테두리가 퍼진다. 오른쪽 랩 기록은 추월의 영향을 받지 않는다.
+
+[20대 출발](http://127.0.0.1:4197/?view=standings&clip=grid#original)에서는 1~3위와 16~20위가 보인다. 20위로 내려가면 뒤차 간격 줄이 사라진다. [선두 주행](http://127.0.0.1:4197/?view=standings&clip=contact#original)에서는 앞차 간격을 생략하고 빨간 칸에는 대시를 남긴다.
 
 ## 중앙 계기판
 
@@ -122,6 +140,8 @@ python -m http.server 4197 --bind 127.0.0.1
 
 페달 수치와 슬라이더에 마우스를 올리면 전체 높이 중 흰색과 빨간색이 각각 몇 %p인지 볼 수 있다.
 
+[권장 기어](http://127.0.0.1:4197/?view=gear&clip=pad#original)가 깜빡이는 동안에도 선택란에는 권장 단수가 남는다. 81프레임에서 상자가 잠시 어두워져도 권장값은 3단이고, 96프레임에서 2단으로 바뀐다.
+
 ## 오른쪽 위 전체 트랙 맵과 바람
 
 [![고정된 전체 코스 위를 따라 움직이는 내 차와 주변 차량, 지도 아래 풍향과 풍속](docs/media/course-map.gif)](docs/media/course-map.mp4?raw=1)
@@ -140,12 +160,20 @@ python -m http.server 4197 --bind 127.0.0.1
 
 ## 좌측 계기
 
-[좌측 계기](http://127.0.0.1:4197/?view=left)에서 타이어, 연료, 주행거리와 제동 관련 상태등을 함께 볼 수 있다. [타이어](http://127.0.0.1:4197/?view=tires)에서 네 바퀴 잔량과 앞뒤 코드를, [연료](http://127.0.0.1:4197/?view=fuel)에서 연료량과 주행거리를 변경할 수 있다. **전체 화면**으로 돌아가면 입력값이 유지된다. 표본 선택, 프레임 이동, 재생 시에는 영상 기준값으로 돌아간다.
+[![노던 아일에서 마모된 네 바퀴, 앞쪽 손상 표시와 왼쪽 뒤 타이어 열 표시를 두 배경에서 비교](docs/media/tire-damage.gif)](docs/media/tire-damage.mp4?raw=1)
+
+[접촉 장면 영상](docs/media/tire-damage.mp4?raw=1) · [좌측 계기에서 재생](http://127.0.0.1:4197/?view=left&clip=contact#original) · [타이어만 확대](http://127.0.0.1:4197/?view=tires&clip=contact#original)
+
+타이어 **안쪽의 빨간 부분은 마모**, **붉은 테두리는 온도 상승**, **차량 도식의 빨간 표시는 손상**이다. 노던 아일에서는 왼쪽 뒤 타이어 테두리가 붉어졌다가 식는 동안 앞쪽 손상 표시가 남는다. 주행거리 끝자리는 95프레임에서 84.9에서 85.0으로 바뀐다.
+
+[![연료 게이지에 남은 빨간 호와 주유기 경고의 밝기 변화, ABS의 독립적인 작동](docs/media/low-fuel.gif)](docs/media/low-fuel.mp4?raw=1)
+
+[연료 경고 영상](docs/media/low-fuel.mp4?raw=1) · [사르데냐 연료 5%](http://127.0.0.1:4197/?view=left&clip=fuel#original)에서 붉은 잔량은 그대로 있고 주유기 표시만 약 0.5초마다 흐려진다. 경고 개시 잔량은 확인되지 않아 **연료 경고**를 따로 선택할 수 있다. 0%에서는 경고가 유지된다.
 
 | 요소 | 독립적으로 지정할 수 있는 속성 |
 | --- | --- |
-| [`hud-tires`](components/tires.js) | `front-left`, `front-right`, `rear-left`, `rear-right`는 0~100이다. `front-compound`, `rear-compound`는 기본값이 CM이다. |
-| [`hud-fuel`](components/fuel.js) | `level`은 E부터 F까지 0~100이다. |
+| [`hud-tires`](components/tires.js) | 네 바퀴의 잔량은 0~100이다. `setHeat("rear-left", 1)`은 열 표시를 최대로, `setDamage(["engine"])`은 엔진 손상을 켠다. |
+| [`hud-fuel`](components/fuel.js) | `level`은 E부터 F까지 0~100이다. `setTank(2.5, 50, true, 250)`은 잔량 2.5L, 용량 50L, 경고 켜짐, 주기 내 250ms를 뜻한다. |
 | [`hud-odometer`](components/odometer.js) | `value`는 0~999999.9다. 정수 여섯 자리와 소수 한 자리를 표시한다. |
 
 ## 상태등
@@ -156,11 +184,15 @@ python -m http.server 4197 --bind 127.0.0.1
 
 | 구역 | 컴포넌트 | 표시 |
 | --- | --- | --- |
-| 연료 게이지 오른쪽 | [`hud-status-light`](components/status-light.js) | ABS · 브레이크 경고 · 브레이크 보조 · 스티어링 휠 |
+| 연료 게이지 오른쪽 | [`hud-status-light`](components/status-light.js) | ABS · 사이드 브레이크 · 오토 드라이브 제동 및 조향 |
 | 중앙 패널 양옆 | [`hud-side-signal`](components/side-signal.js) | 좌우 화살표와 각 측면의 반원 |
-| 가속 페달 오른쪽 | [`hud-status-light`](components/status-light.js) | 전조등 · 조향 보조 · 미끄럼 표시 · 삼각 경고 |
+| 가속 페달 오른쪽 | [`hud-status-light`](components/status-light.js) | 전조등 · 카운터 스티어 어시스트 · 트랙션 컨트롤(TCS) · 스태빌리티 매니지먼트(ASM) |
 
-이 구간에서 확인된 ABS 작동과 좌우 측면 표시만 재생 중에 색이 바뀐다. 나머지 상태등은 영상에서 보인 기본 상태를 유지한다.
+[![주행 보조 기능별로 흰 대기와 빨간 개입 상태가 달라지는 과정](docs/media/driving-assists.gif)](docs/media/driving-assists.mp4?raw=1)
+
+[보조등 영상](docs/media/driving-assists.mp4?raw=1) · [사르데냐에서 동시에 작동한 보조등](http://127.0.0.1:4197/?view=lights&clip=fuel#original) · [쓰쿠바 ABS](http://127.0.0.1:4197/?view=lights&clip=tsukuba#original)
+
+주행 보조등은 꺼져 있으면 회색, 켜져 있으면 흰색, 주행에 개입하면 빨간색이다. 사르데냐에서 **동시 개입**을 선택한 뒤 한 프레임 전진하면 TCS만 흰색으로 돌아간다. 쓰쿠바에서는 페달과 상태등을 오가며 같은 시점을 확인할 수 있다.
 
 ## 오른쪽 아래 트랙 맵
 
@@ -177,7 +209,7 @@ python -m http.server 4197 --bind 127.0.0.1
 | [`hud-track-map`](components/track-map.js) | 십자선을 기준으로 코스와 차량을 겹쳐 표시한다. |
 | `hud-track-route` | 본선과 분기선을 시점에 맞춰 회전하고 거리에 따라 선 폭을 바꾼다. |
 | `hud-track-marker` | 내 차와 주변 차량의 위치, 방향, 크기를 표시한다. |
-| `hud-map-footer` | Track Map 제목과 양쪽 화살표, 다섯 개의 페이지 점을 표시한다. |
+| `hud-map-footer` | Track Map 제목과 양쪽 화살표를 표시한다. **MFD 페이지 수**에서 해당 주행에 보인 점 5개, 6개, 7개를 비교할 수 있다. |
 
 [코스와 차량의 움직임](preview-map.js)은 영상에서 읽은 위치와 방향을 바탕으로 추정했다. 원본 구간에서는 첫 번째 페이지가 계속 열려 있어 화살표와 점은 현재 상태만 표시한다.
 
@@ -185,4 +217,4 @@ python -m http.server 4197 --bind 127.0.0.1
 
 [Super GT의 오텀 링 주행 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=188s)에서 읽은 값을 60fps에 맞춰 재생한다. RPM은 화면에 켜진 막대의 비율이며 조향과 페달도 영상에서 추정한 값이다. 원본 영상과 프레임은 로컬 분석용으로만 보관한다.
 
-[오텀 링 분석](references/ui-analysis.md) · [기본 영상 출처](references/source.json) · [다른 주행과 교차 검증](references/validation.md) · [추가 13구간의 출처와 프레임](references/validation.json) · [숫자 서체 생성 코드](tools/build_hud_font.py) · [Michroma 라이선스](components/fonts/OFL.txt)
+[오텀 링 분석](references/ui-analysis.md) · [기본 영상 출처](references/source.json) · [다른 주행과 교차 검증](references/validation.md) · [추가 19구간의 출처와 프레임](references/validation.json) · [숫자 서체 생성 코드](tools/build_hud_font.py) · [Michroma 라이선스](components/fonts/OFL.txt)

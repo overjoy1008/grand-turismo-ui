@@ -139,7 +139,7 @@ hud-map-footer {
 }
 
 .map-arrows i:first-child { transform: scaleX(-1); }
-.map-dots { inset: 43em 87em auto; }
+.map-dots { inset: 43em 0 auto; justify-content: center; gap: 24em; }
 .map-dots i {
   display: grid;
   width: 10em;

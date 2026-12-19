@@ -21,12 +21,6 @@ const speedChanges = [
 const gearChanges = [[0, 1], [114, 2], [455, 1], [723, 2]];
 // The last odometer digit changes once, on zero-based frame 304.
 const distanceChanges = [[0, 0.7], [304, 0.8]];
-const suggestionIntervals = [
-  [51, 311], [313, 320], [322, 329], [331, 338], [340, 347], [349, 356],
-  [358, 365], [367, 374], [376, 383], [385, 392], [394, 401], [403, 410],
-  [412, 419], [421, 427], [430, 436], [439, 445], [448, 454], [457, 463],
-  [466, 472], [475, 481], [484, 490], [493, 499], [503, 507], [773, 780, 2]
-];
 
 const speedometer = document.querySelector("hud-speedometer");
 const indicator = document.querySelector("hud-gear");
@@ -35,18 +29,25 @@ const steering = document.querySelector("hud-steering");
 const pedals = document.querySelector("hud-pedals");
 const tires = document.querySelector("hud-tires");
 const fuel = document.querySelector("hud-fuel");
+const fuelWarning = document.querySelector("#fuel-warning");
+const damageSetting = document.querySelector("#damage");
+const heatSetting = document.querySelector("#heat");
 const odometer = document.querySelector("hud-odometer");
 const distance = document.querySelector("#distance");
 const compounds = document.querySelectorAll('#vehicle-settings input[type="text"]');
 const lights = document.querySelectorAll("hud-status-light, hud-side-signal");
-const absLamp = document.querySelector('hud-status-light[kind="abs"]');
+const lamps = Object.fromEntries(Array.from(document.querySelectorAll("hud-status-light"),
+  lamp => [lamp.getAttribute("kind"), lamp]));
 const signals = document.querySelectorAll("hud-side-signal");
 const lightSelect = document.querySelector("#light");
-const absState = document.querySelector("#abs-state");
+const lampState = document.querySelector("#abs-state");
+const lightCaption = document.querySelector("#light-caption");
 const sideState = document.querySelector("#side-state");
 const trackMap = document.querySelector("hud-track-map");
 const courseMap = document.querySelector("hud-course-map");
 const mapSettings = document.querySelector("#map-settings");
+const mapPages = document.querySelector("#map-pages");
+const mapFooter = trackMap.querySelector("hud-map-footer");
 const overviewSettings = document.querySelector("#overview-settings");
 const windSettings = document.querySelector("#wind-settings");
 const windAngle = document.querySelector("#wind-angle");
@@ -172,13 +173,24 @@ function bindButtons(selector, onSelect) {
   }
 }
 
-function setLights(abs, side) {
-  if (absLamp.getAttribute("state") !== abs) absLamp.setAttribute("state", abs);
+function selectedLamp() {
+  return lamps[lightSelect.value === "all" ? "abs" : lightSelect.value];
+}
+
+function setSide(side) {
   for (const signal of signals) {
-    signal.toggleAttribute("active", signal.getAttribute("side") === side);
+    signal.toggleAttribute("active", side === "both" || signal.getAttribute("side") === side);
   }
-  if (absState.value !== abs) absState.value = abs;
   if (sideState.value !== side) sideState.value = side;
+}
+
+function setLights(abs, side, assists = {}) {
+  for (const [kind, lamp] of Object.entries(lamps)) {
+    const state = kind === "abs" ? abs : assists[kind] ?? "off";
+    if (lamp.getAttribute("state") !== state) lamp.setAttribute("state", state);
+  }
+  lampState.value = selectedLamp()?.getAttribute("state") ?? "off";
+  setSide(side);
 }
 
 function refreshMap(frame) {
@@ -222,7 +234,7 @@ function updateLaps() {
 }
 
 function resetLaps() {
-  const timing = clip?.hold ? reviewTiming(clip, frameSlider.valueAsNumber) : null;
+  const timing = clip?.lap ? reviewTiming(clip, frameSlider.valueAsNumber) : null;
   setLapSample(timing);
 }
 
@@ -278,23 +290,27 @@ function focusRival() {
 }
 
 function showRace(frame) {
-  const state = clip?.race ? reviewRace(clip, frame) : raceSample(frame);
+  const state = clip?.race ? reviewRace(clip, frame) : clip?.summary ?? raceSample(frame);
   const total = String(state.total ?? 12);
   if (racePosition.getAttribute("total") !== total) racePosition.setAttribute("total", total);
   if (racePosition.getAttribute("position") !== String(state.position)) {
     racePosition.setAttribute("position", state.position);
   }
   racePosition.highlight(state.changeAge);
-  standings.setRace(state);
+  if (state.entries) standings.setRace(state);
   if (!rivalTags.hidden) showRivals(frame, state.entries);
-  const timing = clip?.hold ? reviewTiming(clip, frame) : timingSample(frame);
+  const timing = clip?.lap ? reviewTiming(clip, frame) : timingSample(frame);
   setLapSample(timing);
+  if (timing.milliseconds == null) return;
   for (const name of ["best", "delta"]) {
     if (timing[name] == null) lapTimer.removeAttribute(name);
     else if (lapTimer.getAttribute(name) !== String(timing[name])) lapTimer.setAttribute(name, timing[name]);
   }
   lapTimer.setAttribute("milliseconds", timing.milliseconds);
+  lapTimer.toggleAttribute("final-notice", timing.notice > 0);
+  if (timing.notice > 0) lapTimer.style.setProperty("--notice-strength", timing.notice);
   lapTimer.toggleAttribute("blink-off", Boolean(timing.blank));
+  lapRecord.toggleAttribute("entering", Boolean(timing.entering));
   lapRecord.toggleAttribute("blink-off", !timing.visible);
 }
 
@@ -306,8 +322,10 @@ function showFrame(frame) {
     setInput(control, level[frame]);
     if (rpm[frame] != null) control.output.value = `원형계 약 ${rpm[frame]} rpm · ${level[frame]}%`;
   } else if (clip?.inputs) showMeasuredInputs(frame);
-  else if (clip) showRace(frame);
-  else showOriginal(frame);
+  else if (clip) {
+    if (clip.vehicle) showVehicle(vehicleSample(clip, frame));
+    if (clip.lap) showRace(frame);
+  } else showOriginal(frame);
   frameSlider.value = frame;
   frameSlider.style.setProperty("--progress", (frame / lastFrame * 100) + "%");
   time.value = (frame / fps).toFixed(2).padStart(5, "0");
@@ -328,18 +346,41 @@ function showMeasuredInputs(frame) {
     if (name === "revs" || name === "steer") setInput(control, at(name));
     if (name === "brake" || name === "throttle") setInput(control, percent(name), percent(name + "Red"));
   }
-  setLights("ready", "none");
-  showReadouts(at("speed") * (clip.unit === "mph" ? 1.609344 : 1), at("gear"), at("suggested") || null);
+  setLights(isFrameIn(trace.abs, frame) ? "active" : "ready", "none");
+  showReadouts(at("speed") * (clip.unit === "mph" ? 1.609344 : 1), at("gear"), trace, frame);
 }
 
-function showReadouts(kmh, current, advised) {
+function showReadouts(kmh, current, trace, frame) {
   if (speedometer.kmh !== kmh) speedometer.kmh = kmh;
   if (indicator.gear !== String(current)) indicator.gear = current;
-  if (indicator.suggested !== advised) indicator.suggested = advised;
+  indicator.setRecommendation(heldReading(trace.suggested, frame) || null, isFrameIn(trace.blinkOff, frame));
   speed.value = speedometer.displaySpeed;
   gear.value = indicator.gear;
   suggested.value = indicator.suggested ?? "";
   suggested.disabled = false;
+}
+
+function showVehicle(state) {
+  const reading = state.distance;
+  if (odometer.value !== reading) odometer.value = reading;
+  if (distance.valueAsNumber !== reading) distance.value = reading.toFixed(1);
+  for (const input of compounds) {
+    if (input.value !== state.compound) input.value = state.compound;
+    if (tires.getAttribute(input.id) !== input.value) tires.setAttribute(input.id, input.value);
+  }
+  const wheels = Object.keys(HudTires.wheels);
+  for (const wheel of wheels) tires.setHeat(wheel, state.heat[wheel] ?? 0);
+  heatSetting.value = wheels.find(wheel => state.heat[wheel]) ?? "none";
+  for (const control of controls) {
+    const index = wheels.indexOf(control.input.id);
+    if (index >= 0) setInput(control, state.tires[index]);
+    if (control.input.id === "fuel") setInput(control, state.fuel);
+  }
+  fuel.setWarning(state.warning, state.phaseMs);
+  fuelWarning.value = state.warning ? "low" : "normal";
+  tires.setDamage(state.damage, state.strength);
+  damageSetting.value = state.damage.length ? "front" : "none";
+  setLights(state.abs ? "active" : "ready", "none", state.assists);
 }
 
 function showOriginal(frame) {
@@ -349,12 +390,18 @@ function showOriginal(frame) {
   const mph = speedChanges.findLast(([start]) => start <= frame)[1];
   const current = gearChanges.findLast(([start]) => start <= frame)[1];
   const reading = distanceChanges.findLast(([start]) => start <= frame)[1];
-  const suggestion = suggestionIntervals.find(([start, end]) => frame >= start && frame < end);
-  const advised = suggestion ? suggestion[2] ?? 1 : null;
   const abs = absIntervals.some(([start, end]) => frame >= start && frame < end);
   const side = sideIntervals.find(([start, end]) => frame >= start && frame < end);
   setLights(abs ? "active" : "ready", side?.[2] ?? "none");
-  showReadouts(mph * 1.609344, current, advised);
+  showReadouts(mph * 1.609344, current, autumnAdvice, frame);
+  if (fuel.hasAttribute("low")) fuel.setWarning(false);
+  if (tires.hasAttribute("damage")) tires.setDamage([]);
+  if (heatSetting.value !== "none") {
+    for (const wheel of Object.keys(HudTires.wheels)) tires.setHeat(wheel, 0);
+    heatSetting.value = "none";
+  }
+  fuelWarning.value = "normal";
+  damageSetting.value = "none";
   if (odometer.value !== reading) odometer.value = reading;
   if (distance.valueAsNumber !== reading) distance.value = reading.toFixed(1);
   for (const input of compounds) {
@@ -423,7 +470,10 @@ function updateLocation() {
 }
 
 function changeClip(next) {
-  if (clip === next) return;
+  if (clip === next) {
+    if (clip) updateSampleButtons();
+    return;
+  }
   pause();
   if (!clip) originalFrame = frameSlider.valueAsNumber;
   clip = next;
@@ -440,8 +490,17 @@ function changeClip(next) {
   indicator.mode = mode.value = "MT";
   currentLap.readOnly = totalLaps.readOnly = !!clip;
   totalLaps.parentElement.hidden = !!clip && !clip.total;
+  updateSampleButtons();
+  showFrame(clip?.start ?? originalFrame);
+  centerInstruments();
+}
+
+function updateSampleButtons() {
   if (clip) {
-    samples.replaceChildren(...clip.samples.map(([frame, label]) => {
+    const view = instruments.dataset.view;
+    const special = view === "lights" ? clip.lightSamples :
+      ["standings", "laps"].includes(view) ? clip.raceSamples : null;
+    samples.replaceChildren(...(special ?? clip.samples).map(([frame, label]) => {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.value = frame;
@@ -450,8 +509,7 @@ function changeClip(next) {
       return button;
     }));
   } else samples.replaceChildren(...originalSamples);
-  showFrame(clip?.start ?? originalFrame);
-  centerInstruments();
+  selectButton(samples, frameSlider.value);
 }
 
 function updateClipPicker(view, key = clipPicker.value) {
@@ -484,7 +542,10 @@ function filterLights() {
     const name = light.getAttribute("kind") || light.getAttribute("side");
     light.hidden = selected !== "all" && name !== selected;
   }
-  absState.parentElement.hidden = !["all", "abs"].includes(selected);
+  const lamp = selectedLamp();
+  lampState.parentElement.hidden = !lamp || selected === "headlamp" || selected === "brake";
+  lampState.value = lamp?.getAttribute("state") ?? "off";
+  lightCaption.textContent = selected === "all" ? "ABS" : "표시 상태";
   sideState.parentElement.hidden = !["all", "left", "right"].includes(selected);
   centerInstruments();
 }
@@ -502,6 +563,9 @@ function showView(view, clipKey) {
   document.querySelector("#vehicle-settings").hidden = !parts.includes("tires") && !parts.includes("fuel");
   document.querySelector("#light-settings").hidden = view !== "lights";
   mapSettings.hidden = view !== "map";
+  mapPages.parentElement.hidden = mapSettings.hidden;
+  if (mapSettings.hidden) mapFooter.setAttribute("pages", "5");
+  else mapFooter.setAttribute("pages", mapPages.value);
   overviewSettings.hidden = view !== "overview";
   windSettings.hidden = view !== "wind";
   raceSettings.hidden = view !== "standings";
@@ -551,6 +615,7 @@ function bindLayers(settings, root, onChange) {
 }
 
 const syncMapLayers = () => refreshMap(frameSlider.valueAsNumber);
+mapPages.addEventListener("change", () => mapFooter.setAttribute("pages", mapPages.value));
 bindLayers(mapSettings, trackMap, syncMapLayers);
 bindLayers(overviewSettings, document.querySelector(".course-group"), syncMapLayers);
 bindLayers(timerSettings, lapTimer);
@@ -574,9 +639,7 @@ document.querySelector("#reset-rivals").addEventListener("click", () => {
 
 function setRacePart(button, visible) {
   button.setAttribute("aria-pressed", String(visible));
-  for (const part of document.querySelectorAll(`[data-race-part="${button.dataset.section}"]`)) {
-    part.classList.toggle("race-part-muted", !visible);
-  }
+  instruments.classList.toggle("hide-" + button.dataset.section, !visible);
 }
 
 const raceButtons = raceSettings.querySelectorAll("[data-section]");
@@ -602,12 +665,14 @@ windSettings.addEventListener("input", () => {
 document.querySelector("#reset-wind").addEventListener("click", resetWind);
 
 lightSelect.addEventListener("change", filterLights);
-for (const select of [absState, sideState]) {
-  select.addEventListener("change", () => {
-    editReadout();
-    setLights(absState.value, sideState.value);
-  });
-}
+lampState.addEventListener("change", () => {
+  editReadout();
+  selectedLamp()?.setAttribute("state", lampState.value);
+});
+sideState.addEventListener("change", () => {
+  editReadout();
+  setSide(sideState.value);
+});
 
 bindButtons("#view", view => {
   showView(view);
@@ -657,6 +722,7 @@ for (const control of controls) {
     editReadout();
     if (control.input.id === "revs") revBar.removeAttribute("shift-off");
     setInput(control, control.input.valueAsNumber);
+    if (control.input.id === "fuel") fuel.setWarning(fuelWarning.value === "low");
   });
 }
 
@@ -675,17 +741,33 @@ unit.addEventListener("change", () => {
 });
 gear.addEventListener("change", () => {
   editReadout();
+  indicator.removeAttribute("blink-off");
   indicator.gear = gear.value;
   suggested.disabled = gear.value === "R" || gear.value === "N";
 });
 suggested.addEventListener("change", () => {
   editReadout();
-  indicator.suggested = suggested.value || null;
+  indicator.setRecommendation(Number(suggested.value) || null);
 });
 mode.addEventListener("change", () => {
   indicator.mode = mode.value;
 });
 
+fuelWarning.addEventListener("change", () => {
+  editReadout();
+  fuel.setWarning(fuelWarning.value === "low");
+});
+damageSetting.addEventListener("change", () => {
+  editReadout();
+  const part = damageSetting.value;
+  tires.setDamage(part === "front" ? reviewClips.contact.vehicle.damage : part === "none" ? [] : [part]);
+});
+heatSetting.addEventListener("change", () => {
+  editReadout();
+  for (const wheel of Object.keys(HudTires.wheels)) {
+    tires.setHeat(wheel, heatSetting.value === "all" || heatSetting.value === wheel ? 1 : 0);
+  }
+});
 for (const input of compounds) {
   input.addEventListener("input", () => {
     editReadout();

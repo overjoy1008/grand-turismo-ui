@@ -13,7 +13,7 @@ function lapTimeText(ms) {
 }
 
 class HudLapTimer extends HTMLElement {
-  static observedAttributes = ["milliseconds", "delta", "best"];
+  static observedAttributes = ["milliseconds", "delta", "best", "final-notice"];
 
   connectedCallback() {
     if (!this.minutes) {
@@ -33,6 +33,7 @@ class HudLapTimer extends HTMLElement {
             </g>
           </g>
         </svg>
+        <span class="timer-final" aria-hidden="true">FINAL LAP</span>
         <span class="timer-best" hidden>BEST</span>
         <span class="timer-delta" hidden></span>`;
       [this.minutes, this.seconds, this.fraction] = this.querySelectorAll("text");
@@ -60,7 +61,8 @@ class HudLapTimer extends HTMLElement {
     const gap = this.delta.hidden ? "" : sign + (Math.abs(delta) / 1000).toFixed(3);
     if (this.delta.textContent !== gap) this.delta.textContent = gap;
     const label = best === "session" ? "전체 베스트 " : best === "personal" ? "개인 베스트 " : "";
-    this.setAttribute("aria-label", `랩 타이머 ${label}${minutes}:${seconds}.${fraction} ${gap}`.trim());
+    const finalLap = this.hasAttribute("final-notice") ? "마지막 랩 " : "";
+    this.setAttribute("aria-label", `랩 타이머 ${finalLap}${label}${minutes}:${seconds}.${fraction} ${gap}`.trim());
   }
 }
 

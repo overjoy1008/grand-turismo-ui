@@ -1,12 +1,16 @@
 // Local frame numbers and source links are in references/validation.json.
 // The lap list changes before the timer holds the result. Never derive one
 // colour from another, or infer a penalty from a positive split.
-const centerViews = ["center", "speed", "gear", "revs", "steer", "pedals"];
+const centerViews = ["center", "speed", "gear", "revs", "steer", "pedals", "lights"];
 const timingViews = ["timer", "records"];
 const raceViews = [...timingViews, "standings", "laps"];
 const row = (lap, ms, tone, pit = false) => ({lap, ms, tone, pit});
 const tsukubaFirst = [row(1, 54010), row(2, 52194, "session")];
 const tsukubaBest = [row(1, 54010), row(2, 52194), row(3, 51644, "session")];
+const kartLaps = [
+  row(1, 22234), row(2, 19377), row(3, 19436), row(4, 19328, "session"),
+  row(5, 19917), row(6, 20475), row(7, 21026), row(8, 21094)
+];
 const northernHistory = [
   row(19, 14740), row(20, 14462), row(21, 14739), row(22, 13434), row(23, 13576),
   row(24, 12853, "personal"), row(25, 18908), row(26, 34034, "pit"), row(27, 15376, "pit", true)
@@ -20,6 +24,33 @@ const northernGrid = [
   ["SF23 Super Fo...", "US"], ["F3500-A", "GB"], ["F1500T-A", "IT"], ["SF19 Super Fo...", "FI"],
   ["SF23 Super Fo...", "JP"], ["SF23 Super Fo...", "US"], ["SF23 Super Fo...", "FR"], ["SF19 Super Fo...", "FR"]
 ].map(([name, country]) => ({name, country}));
+
+// These are the only ranks visible in the 20-car start. Missing positions
+// must not be filled with drivers from an unrelated section of the race.
+const startField = [
+  {name: "SF19 Super Fo...", country: "FR"}, {name: "RA272 ’65", country: "DK"}, northernGrid[0],
+  ...Array(12).fill(null),
+  {name: "SF19 Super Fo...", country: "IT"}, {name: "F1500T-A", country: "FR"}, northernGrid[1],
+  {name: "RA272 ’65", country: "JP"}, {name: "RA272 ’65", country: "IT"}
+];
+function exchange(field, rank) {
+  const result = field.slice();
+  [result[rank - 1], result[rank]] = [field[rank], field[rank - 1]];
+  return result;
+}
+const start19 = exchange(startField, 18);
+const start19Swap = exchange(start19, 2);
+const finalGrid = [
+  {name: "Shinji_Hachiroku", country: "NL"}, {name: "YoYopago_", country: "FR"},
+  {name: "OWLs_Kyptso", country: "BE"}, autumnGrid[7], raceDrivers.D, raceDrivers.F,
+  {name: "Colonel_Burger33", country: "GB"}, {name: "GroveStreetRacer", country: "GB"}
+];
+const leadingGrid = [
+  northernGrid[1], northernGrid[0], northernGrid[7], northernGrid[3],
+  {name: "F1500T-A", country: "JP"}, northernGrid[4], northernGrid[2], northernGrid[5]
+];
+const northernFastest = {frame: 0, driver: {name: "J. Tsunoda", country: "JP"}, ms: 11438};
+const vehicleViews = ["left", "tires", "fuel", "lights"];
 
 const reviewClips = {
   dial: {
@@ -88,7 +119,7 @@ const reviewClips = {
     label: "노던 아일 · 100랩 경기와 피트", views: raceViews, fps: 60000 / 1001, count: 300, start: 75,
     samples: [[0, "28랩"], [66, "통과 전"], [67, "29랩 진입"], [75, "+2.577초"], [249, "계측 재개"]],
     lap: 28, total: 100, crossing: 67, before: northernHistory, after: [...northernHistory, row(28, 15430)],
-    clock: 14324, hold: [68, 249, 15430], resume: 3044, delta: 2577,
+    clock: 14324, hold: [68, 249, 15430], resume: 3044, delta: 2577, deltaEnd: 248,
     blank: [[68,74], [97,104], [127,134], [157,164], [248,249]],
     dashes: [[0,11], [41,97], [127,157], [187,217], [247,277]],
     race: {
@@ -96,7 +127,85 @@ const reviewClips = {
       leader: [[0,11743], [27,11691], [67,11565], [107,11436], [160,11495], [220,11564], [278,11586]],
       ahead: [[0,11743], [28,11691], [68,11565], [108,11436], [161,11495], [221,11564], [279,11586]],
       behind: [[0,8779], [6,8621], [47,8505], [89,8388], [121,8239], [156,7855], [192,7524], [232,7282], [273,7099]],
-      fastest: {frame: 0, driver: {name: "J. Tsunoda", country: "JP"}, ms: 11438}
+      fastest: northernFastest
+    }
+  },
+  kart: {
+    label: "노던 아일 · 마지막 랩 진입", views: [...timingViews, "laps"], fps: 60000 / 1001, count: 360, start: 90,
+    samples: [[30, "통과 전"], [31, "10랩 진입"], [90, "기록 유지"], [213, "계측 재개"], [335, "안내 종료"]],
+    lap: 9, total: 10, crossing: 31, summary: {position: 1, total: 20, changeAge: -1},
+    before: kartLaps, entering: [...kartLaps, row(9, null)], after: [...kartLaps, row(9, 20899)],
+    clock: 20396 + 1/3, hold: [32, 213, 20899], resume: 3047 + 1/3, delta: 1571, deltaEnd: 212,
+    blank: [[32, 38], [61, 68], [91, 98], [121, 128], [212, 213]],
+    dashes: [[0, 6], [32, 61], [91, 121], [151, 181], [211, 241], [271, 301], [331, 360]],
+    // The top-center notification outlasts the held lap result. The upper
+    // left label stays in its final-lap state even after this fade completes.
+    notice: [[0, 0], [34, 0], [38, .32], [44, .62], [51, .82], [63, 1],
+      [296, 1], [305, .65], [309, .43], [317, .09], [322, 0]]
+  },
+  final: {
+    label: "오텀 링 · 마지막 랩 추월과 재역전", views: raceViews, fps: 60, count: 180, start: 44,
+    samples: [[26, "6위"], [33, "추월"], [44, "뒤차 집계"], [129, "0.007초 차"], [137, "재역전"]],
+    lap: 5, total: 5, clock: 97008 + 2/3,
+    before: [row(1, 130662), row(2, 120324), row(3, 119945, "personal"), row(4, 122777)],
+    dashes: [[0, 30], [60, 90], [120, 150]],
+    race: {
+      total: 10, position: [[0, 6], [27, 5], [137, 6]],
+      grid: [[0, finalGrid], [27, exchange(finalGrid, 5)], [137, finalGrid]],
+      leader: [[0, 13702], [40, 13637], [127, 13616]],
+      ahead: [[0, 119], [27, 3434], [41, 3445], [128, 3307], [137, null]],
+      behind: [[0, -3979], [1, -4090], [27, null], [44, -36], [129, -7], [137, -3832]],
+      fastest: {frame: 0, driver: finalGrid[0], ms: 117990}
+    }
+  },
+  grid: {
+    label: "노던 아일 · 20대 출발", views: ["standings", "laps"], fps: 60000 / 1001, count: 120, start: 31,
+    samples: [[0, "18위"], [31, "19위"], [59, "상위권 교대"], [74, "추월 직전"], [75, "20위"]],
+    lap: 1, total: 100,
+    race: {
+      total: 20, position: [[0, 18], [31, 19], [75, 20]], compact: true,
+      grid: [[0, startField], [31, start19], [59, start19Swap], [75, exchange(start19Swap, 19)]]
+    }
+  },
+  contact: {
+    label: "노던 아일 · 선두 주행과 앞쪽 손상", views: [...vehicleViews, "standings", "laps"],
+    fps: 60000 / 1001, count: 180, start: 18,
+    samples: [[9, "접촉 직전"], [18, "손상 표시"], [30, "약해짐"], [56, "왼쪽 뒤 열"], [95, "85.0"]],
+    raceSamples: [[0, "선두"], [15, "14.344초"], [60, "14.359초"], [103, "14.369초"], [158, "14.627초"]],
+    lightSamples: [[0, "조향 보조"], [1, "ASM"], [9, "조향 보조"], [30, "ASM"], [110, "대기"]],
+    lap: 25, total: 100,
+    vehicle: {
+      compound: "RM", tires: [89, 81, 92, 81], fuel: 70, distance: [[0, 84.9], [95, 85]],
+      damage: ["front", "front-left", "front-right"],
+      heat: {"rear-left": [[0, 0], [18, 0], [24, .21], [27, .57], [36, .65], [42, .93],
+        [56, 1], [66, .91], [75, .73], [81, .51], [87, .24], [94, .09], [105, 0]]},
+      assists: {
+        slip: [],
+        warning: [[1, 3], [24, 39], [62, 70], [73, 87], [105, 106], [144, 175]],
+        "steer-assist": [[0, 1], [3, 28], [56, 69], [70, 71], [72, 75], [84, 86], [89, 100], [102, 108], [151, 154]]
+      },
+      // Red channel excess on the front arc and two pointers, relative to
+      // the first peak. Keep an attenuated indication between pulses.
+      strength: [[0, 0], [9, 0], [10, .31], [12, .43], [16, 1], [22, 1], [26, .35], [30, .12],
+        [36, .12], [40, .44], [44, 1], [47, 1], [52, .78], [56, .25], [64, .47], [72, .67],
+        [83, .58], [97, .47], [108, .56], [118, .44], [126, .21], [132, .56], [139, .74],
+        [149, .35], [155, .25], [163, .74], [170, .72], [179, .35]]
+    },
+    race: {
+      total: 20, position: 1, grid: [[0, leadingGrid]], fastest: northernFastest,
+      behind: [[0, 14354], [15, 14344], [60, 14359], [103, 14369], [158, 14627]]
+    }
+  },
+  fuel: {
+    label: "사르데냐 · 연료 5% 경고", views: vehicleViews, fps: 30, count: 90, start: 12,
+    samples: [[0, "잔량 5%"], [6, "경고 약해짐"], [12, "ABS 작동"], [21, "점멸"], [26, "ABS 해제"]],
+    lightSamples: [[3, "동시 개입"], [4, "TCS 해제"], [9, "ABS"], [30, "TCS·ASM"], [71, "ASM"]],
+    vehicle: {
+      compound: "CM", tires: [100, 100, 100, 100], fuel: 5, distance: [[0, .5]],
+      abs: [[9, 26]], trough: 6,
+      assists: {
+        slip: [[0, 4], [5, 11], [30, 71]], warning: [[0, 9], [26, 90]], "steer-assist": [[3, 8]]
+      }
     }
   }
 };
@@ -105,28 +214,54 @@ function heldReading(series, frame) {
   return series.findLast(([start]) => start <= frame)[1];
 }
 
+function isFrameIn(intervals, frame) {
+  return intervals?.some(([start, end]) => start <= frame && frame < end) ?? false;
+}
+
+function vehicleSample(clip, frame) {
+  const v = clip.vehicle;
+  const strength = v.strength ? sampleAtFrame(v.strength, frame)[0] : 0;
+  const heat = Object.fromEntries(Object.entries(v.heat ?? {}).map(([wheel, curve]) => [wheel, sampleAtFrame(curve, frame)[0]]));
+  const assists = Object.fromEntries(Object.entries(v.assists ?? {}).map(([lamp, active]) =>
+    [lamp, isFrameIn(active, frame) ? "active" : "ready"]));
+  return {
+    heat, assists,
+    compound: v.compound, tires: v.tires, fuel: v.fuel, distance: heldReading(v.distance, frame),
+    abs: isFrameIn(v.abs, frame), damage: strength ? v.damage : [], strength,
+    warning: v.trough != null, phaseMs: v.trough == null ? 0 : 250 + (frame - v.trough) * 1000 / clip.fps
+  };
+}
+
 function reviewTiming(clip, frame) {
-  const [start, end, result] = clip.hold;
+  if (!clip.before) return {lap: clip.lap};
+  const [start, end, result] = clip.hold ?? [Infinity, Infinity];
   const holding = frame >= start && frame < end;
   const crossed = clip.crossing != null && frame >= clip.crossing;
-  const contains = ([from, to]) => frame >= from && frame < to;
+  const entering = Boolean(clip.entering && frame === clip.crossing);
   // The recording can be 59.94 fps while the game clock still ticks at 60 Hz.
   const tick = clip.fps === 30 ? 1000 / 30 : 1000 / 60;
   const clock = holding ? result : frame < start ? clip.clock + tick * frame : clip.resume + tick * (frame - end);
   return {
     lap: clip.lap + Number(crossed),
-    history: crossed ? clip.after : clip.before,
+    entering, history: entering ? clip.entering : crossed ? clip.after : clip.before,
+    notice: clip.notice ? sampleAtFrame(clip.notice, frame)[0] : 0,
     milliseconds: Math.floor(clock + 1e-6),
-    blank: clip.blank.some(contains), visible: clip.dashes.some(contains),
-    delta: holding ? clip.delta : undefined, best: holding ? clip.best : undefined
+    blank: isFrameIn(clip.blank, frame), visible: isFrameIn(clip.dashes, frame),
+    delta: holding && frame < (clip.deltaEnd ?? end) ? clip.delta : undefined,
+    best: holding ? clip.best : undefined
   };
 }
 
 function reviewRace({race}, frame) {
+  const at = name => race[name] ? heldReading(race[name], frame) : null;
+  const positions = Array.isArray(race.position) ? race.position : null;
+  const index = positions?.findLastIndex(([start]) => start <= frame);
+  const position = positions ? positions[index][1] : race.position;
+  const gain = index > 0 && position < positions[index - 1][1];
   return {
-    position: race.position, total: race.total, entries: heldReading(race.grid, frame),
-    leader: heldReading(race.leader, frame), ahead: heldReading(race.ahead, frame),
-    behind: heldReading(race.behind, frame), changeAge: -1,
-    fastest: frame >= race.fastest.frame ? race.fastest : null
+    position, total: race.total, entries: at("grid"), compact: race.compact,
+    leader: at("leader"), ahead: at("ahead"), behind: at("behind"),
+    changeAge: gain ? frame - positions[index][0] : -1,
+    fastest: race.fastest && frame >= race.fastest.frame ? race.fastest : null
   };
 }

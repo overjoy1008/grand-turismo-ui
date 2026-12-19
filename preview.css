@@ -217,7 +217,13 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
   padding: 24em;
 }
 
-#instruments[data-view="standings"] .race-part-muted { visibility: hidden; }
+#instruments[data-view="standings"].hide-position [data-race-part="position"],
+#instruments[data-view="standings"].hide-lap [data-race-part="lap"],
+#instruments[data-view="standings"].hide-number [data-race-part="number"],
+#instruments[data-view="standings"].hide-name [data-race-part="name"],
+#instruments[data-view="standings"].hide-flag [data-race-part="flag"],
+#instruments[data-view="standings"].hide-leader [data-race-part="leader"],
+#instruments[data-view="standings"].hide-intervals [data-race-part="intervals"] { visibility: hidden; }
 
 #instruments[data-view="laps"] {
   --hud-scale: min(4px, (100vw - 20px) / 432, max(1px, (100svh - 380px) / 124));
@@ -281,6 +287,7 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 #instruments[data-view="timer"][data-comparison] {
   --hud-scale: min(4px, (100vw - 24px) / 450, max(1px, (100svh - 456px) / 74));
   padding-inline: 108em;
+  padding-block: 32em;
 }
 
 #instruments[data-view="records"][data-comparison] {
@@ -632,6 +639,9 @@ label input[type="number"], label input[type="text"], label select {
 select:disabled { opacity: 0.45; cursor: default; }
 
 #vehicle-settings input[type="text"] { text-transform: uppercase; }
+#vehicle-settings .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; }
+#vehicle-settings .fields:has([data-part="tires"][hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#map-pages-setting:not([hidden]) { display: block; margin-bottom: 14px; }
 
 @media (max-width: 2090px) {
   .switch button { padding-inline: 9px; }
@@ -687,7 +697,7 @@ select:disabled { opacity: 0.45; cursor: default; }
   .fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .fields label[data-part="speed"] { grid-column: span 3; }
   .fields label[data-part="gear"] { grid-column: span 2; }
-  #vehicle-settings .fields { grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); }
+  #vehicle-settings .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #light-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #light-settings label:first-child, #light-settings:has(label[hidden]) label { grid-column: 1 / -1; }
   .inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }

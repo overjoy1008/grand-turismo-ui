@@ -6,6 +6,9 @@
     "full": "references/frames/validation/{id}/frame-%04d.jpg"
   },
   "cropXYWH": {
+    "vehicle": [[328, 938, 384, 132]],
+    "field": [[32, 24, 392, 628]],
+    "finalTiming": [[500, 134, 272, 64], [1144, 220, 136, 250]],
     "center": [
       [660, 926, 600, 140]
     ],
@@ -188,6 +191,83 @@
       "area": "overview",
       "fullFrames": [0, 61, 101, 131, 172, 234, 292, 342, 410],
       "notes": "장시간 타임 트라이얼의 행 개수와 색상 교차 확인"
+    },
+    {
+      "id": "sardegna-fuel",
+      "source": "FuzionByte · Running On Empty",
+      "url": "https://www.youtube.com/watch?v=d4xk9Td9Jg0&t=41s",
+      "approxStartSeconds": 41,
+      "resolution": "1920x1080",
+      "fps": "30/1",
+      "frameCount": 90,
+      "area": "vehicle",
+      "fullFrames": [0, 6, 8, 9, 21, 25, 26, 36, 81],
+      "preview": "fuel",
+      "notes": "MFD 연료 5%, 15프레임마다 주유기 아이콘의 붉은 원이 약해짐. ABS 9~25프레임"
+    },
+    {
+      "id": "fuelless",
+      "source": "Tiny 6 feet Gaming · What happens when you run out of fuel mid race",
+      "url": "https://www.youtube.com/watch?v=RzjaJLdSHUM&t=82s",
+      "approxStartSeconds": 82,
+      "resolution": "1920x1080",
+      "fps": "60000/1001",
+      "frameCount": 240,
+      "area": "vehicle",
+      "fullFrames": [0, 12, 28, 58, 88, 118, 148, 178, 238],
+      "notes": "같은 주유기 경고의 약 30프레임 주기 대조. 녹화 전체의 색 차이가 커서 색상 표본에서는 제외"
+    },
+    {
+      "id": "northern-contact",
+      "source": "Fonzy_Boy-1 fb1 · Northern Isle 100랩 커스텀 레이스",
+      "url": "https://www.youtube.com/watch?v=wIEpEaMzMKY&t=441s",
+      "approxStartSeconds": 441.033,
+      "resolution": "1920x1080",
+      "fps": "60000/1001",
+      "frameCount": 180,
+      "area": "vehicle",
+      "fullFrames": [0, 9, 10, 18, 30, 44, 94, 95, 172],
+      "preview": "contact",
+      "notes": "RM 타이어별 마모, 앞쪽 손상 표시 변화, 선두일 때의 시간차와 FL 위치"
+    },
+    {
+      "id": "northern-grid",
+      "source": "Fonzy_Boy-1 fb1 · Northern Isle 100랩 커스텀 레이스",
+      "url": "https://www.youtube.com/watch?v=wIEpEaMzMKY&t=70s",
+      "approxStartSeconds": 70.503,
+      "resolution": "1920x1080",
+      "fps": "60000/1001",
+      "frameCount": 120,
+      "area": "field",
+      "fullFrames": [0, 30, 31, 42, 58, 59, 74, 75, 119],
+      "preview": "grid",
+      "notes": "18→19→20위, 상위 3명과 16~20위, 마지막 행의 뒤차 간격 생략"
+    },
+    {
+      "id": "autumn-final",
+      "source": "Super GT · Autumn Ring Returns.... But WHAT HAVE THEY DONE?",
+      "url": "https://www.youtube.com/watch?v=sEE1g3626BQ&t=822s",
+      "approxStartSeconds": 822,
+      "resolution": "1920x1080",
+      "fps": "60/1",
+      "frameCount": 180,
+      "area": "field",
+      "fullFrames": [0, 26, 27, 33, 44, 127, 129, 137, 179],
+      "preview": "final",
+      "notes": "5/5 마지막 랩 6→5→6위, 순위 강조와 재집계, 타이머 및 5개 랩 행"
+    },
+    {
+      "id": "northern-final",
+      "source": "b2swt Gaming · Northern Isle 카트 10랩",
+      "url": "https://www.youtube.com/watch?v=dcfcAR_gOuA&t=235s",
+      "approxStartSeconds": 235.014,
+      "resolution": "1280x720",
+      "fps": "60000/1001",
+      "frameCount": 360,
+      "area": "finalTiming",
+      "fullFrames": [0, 30, 31, 32, 38, 90, 213, 275, 335],
+      "preview": "kart",
+      "notes": "9→10랩. 왼쪽 마지막 랩, 중앙 안내의 등장과 퇴장, 시간차 +1.571 및 오른쪽 10행"
     }
   ]
 }

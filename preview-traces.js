@@ -8,6 +8,17 @@ function sampleAtFrame(samples, frame) {
   return from.slice(1).map((value, i) => value + (to[i + 1] - value) * t);
 }
 
+// A flashing box retains the recommendation even on its dark frames.
+const autumnAdvice = {
+  suggested: [[0, 0], [51, 1], [507, 0], [773, 2]],
+  blinkOff: [
+    [311, 313], [320, 322], [329, 331], [338, 340], [347, 349], [356, 358],
+    [365, 367], [374, 376], [383, 385], [392, 394], [401, 403], [410, 412],
+    [419, 421], [427, 430], [436, 439], [445, 448], [454, 457], [463, 466],
+    [472, 475], [481, 484], [490, 493], [499, 503]
+  ]
+};
+
 // Normalized readings from references/video/gt7-1.73-autumn-ring-hud.mp4.
 // Pairs are [frame at 60 fps, percent]. Interpolate between measured points.
 // Revs measure the lit part of the high-rev strip, not absolute engine RPM.

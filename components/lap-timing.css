@@ -24,6 +24,26 @@ hud-lap-timer svg, hud-lap-record svg { display: block; width: 100%; height: 100
   filter: drop-shadow(0 0 1px rgb(0 0 0 / 51%));
 }
 
+.timer-final { display: none; }
+hud-lap-timer[final-notice] .timer-final {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  bottom: calc(100% + 4 * var(--hud-scale, 1px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(105 * var(--hud-scale, 1px));
+  height: calc(21 * var(--hud-scale, 1px));
+  font-size: 15em;
+  letter-spacing: .04em;
+  background: rgb(164 0 15 / 80%);
+  border-radius: .25em;
+  text-shadow: 0 0 .13em rgb(0 0 0 / 62%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .timer-final { opacity: var(--notice-strength, 1); }
+}
+
 .timer-best, .timer-delta {
   position: absolute;
   display: grid;
@@ -88,6 +108,7 @@ hud-lap-record .record-dashes { width: 90em; }
 
 .record-time i { position: absolute; right: 1.07em; font: normal 18em/1 Arial, sans-serif; }
 hud-lap-record[blink-off] .record-dashes { visibility: hidden; }
+hud-lap-record[entering] [data-layer] > :first-child { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   hud-lap-timer[blink-off] .timer-digits { visibility: hidden; }
 }

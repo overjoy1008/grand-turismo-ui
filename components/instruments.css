@@ -134,6 +134,13 @@ hud-gear .gear-target:empty {
   background: var(--hud-suggestion-idle, rgb(0 0 0 / 19%));
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  hud-gear[blink-off] .gear-target {
+    color: transparent;
+    background: var(--hud-suggestion-idle, rgb(0 0 0 / 19%));
+  }
+}
+
 hud-steering {
   position: relative;
   width: 392em;
@@ -218,12 +225,25 @@ hud-tires .tire-slot.front { top: 5em; }
 hud-tires .tire-slot.rear { bottom: 5em; }
 hud-tires .tire-slot.left { left: 1em; }
 hud-tires .tire-slot.right { right: 1em; }
+hud-tires .tire-slot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2.5em rgb(235 38 33 / 27%);
+  opacity: var(--tire-heat, 0);
+}
 hud-tires .tire-slot::before {
   content: "";
   position: absolute;
   inset: 5em;
-  background: linear-gradient(to top, currentColor var(--tire-level), transparent 0);
+  background: linear-gradient(to top, currentColor var(--tire-level), var(--hud-wear, rgb(186 47 42 / 89%)) 0);
 }
+
+hud-tires .tire-car .damaged {
+  color: color-mix(in srgb, #e34237 var(--damage-strength, 100%), var(--hud-car-ink, rgb(154 154 154 / 76%)));
+}
+hud-tires .tire-car [data-zone="front"].damaged { stroke: currentColor; }
 
 hud-fuel {
   position: relative;
@@ -246,7 +266,20 @@ hud-fuel svg {
   position: relative;
   width: 100%;
   height: 100%;
+  overflow: visible;
   filter: drop-shadow(0 0 0.6em rgb(0 0 0 / 22%));
+}
+
+hud-fuel .fuel-alert { fill: var(--hud-low-fuel, #cf0a16); opacity: 0; }
+hud-fuel[warning] .fuel-arc { stroke: var(--hud-low-fuel, #cf0a16); }
+hud-fuel[warning] .fuel-alert { opacity: calc(.19 + .68 * var(--pump-strength, 1)); }
+hud-fuel[warning] .fuel-pump {
+  color: color-mix(in srgb, #220204 calc(100% * var(--pump-strength, 1)), currentColor);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  hud-fuel[warning] .fuel-alert, hud-fuel[warning] .fuel-pump { --pump-strength: 1; }
+  hud-tires .tire-car .damaged { --damage-strength: 100%; }
 }
 
 hud-odometer {

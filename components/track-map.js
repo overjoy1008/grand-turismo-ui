@@ -118,14 +118,14 @@ class HudTrackMarker extends HTMLElement {
 }
 
 class HudMapFooter extends HTMLElement {
-  static observedAttributes = ["page"];
+  static observedAttributes = ["page", "pages"];
 
   connectedCallback() {
     if (!this.firstElementChild) {
       this.innerHTML = `
         <span class="map-title" data-layer="title">Track Map</span>
         <span class="map-arrows" data-layer="arrows" aria-hidden="true"><i></i><i></i></span>
-        <span class="map-dots" data-layer="pages" role="img"><i></i><i></i><i></i><i></i><i></i></span>`;
+        <span class="map-dots" data-layer="pages" role="img"></span>`;
     }
     this.render();
   }
@@ -136,6 +136,9 @@ class HudMapFooter extends HTMLElement {
 
   render() {
     const dots = this.querySelector(".map-dots");
+    const count = Math.max(1, Math.min(9, Math.trunc(Number(this.getAttribute("pages"))) || 5));
+    while (dots.children.length > count) dots.lastElementChild.remove();
+    while (dots.children.length < count) dots.append(document.createElement("i"));
     const page = Math.max(1, Math.min(dots.children.length, Math.round(Number(this.getAttribute("page"))) || 1));
     Array.from(dots.children).forEach((dot, i) => dot.classList.toggle("current", i === page - 1));
     dots.setAttribute("aria-label", dots.children.length + "페이지 중 " + page + "페이지");

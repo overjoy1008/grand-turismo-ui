@@ -4,38 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>주행 HUD · 계기판 미리보기</title>
-  <link rel="stylesheet" href="./components/instruments.css?v=9">
-  <link rel="stylesheet" href="./components/track-map.css?v=3">
+  <link rel="stylesheet" href="./components/instruments.css?v=10">
+  <link rel="stylesheet" href="./components/track-map.css?v=4">
   <link rel="stylesheet" href="./components/course-map.css?v=2">
-  <link rel="stylesheet" href="./components/race.css?v=3">
-  <link rel="stylesheet" href="./components/lap-timing.css?v=3">
+  <link rel="stylesheet" href="./components/race.css?v=4">
+  <link rel="stylesheet" href="./components/lap-timing.css?v=4">
   <link rel="stylesheet" href="./components/rival-tag.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=25">
+  <link rel="stylesheet" href="./preview.css?v=26">
   <script defer src="./components/speedometer.js"></script>
-  <script defer src="./components/gear-indicator.js"></script>
+  <script defer src="./components/gear-indicator.js?v=2"></script>
   <script defer src="./components/steering.js?v=4"></script>
   <script defer src="./components/rev-bar.js?v=2"></script>
   <script defer src="./components/pedals.js?v=4"></script>
-  <script defer src="./components/tires.js"></script>
-  <script defer src="./components/fuel.js"></script>
+  <script defer src="./components/tires.js?v=2"></script>
+  <script defer src="./components/fuel.js?v=2"></script>
   <script defer src="./components/odometer.js"></script>
-  <script defer src="./components/status-light.js"></script>
+  <script defer src="./components/status-light.js?v=2"></script>
   <script defer src="./components/side-signal.js"></script>
-  <script defer src="./components/track-map.js?v=4"></script>
+  <script defer src="./components/track-map.js?v=5"></script>
   <script defer src="./components/course-map.js"></script>
   <script defer src="./components/wind.js"></script>
-  <script defer src="./components/race-summary.js"></script>
-  <script defer src="./components/standings.js?v=2"></script>
-  <script defer src="./components/lap-timing.js?v=4"></script>
+  <script defer src="./components/race-summary.js?v=2"></script>
+  <script defer src="./components/standings.js?v=3"></script>
+  <script defer src="./components/lap-timing.js?v=5"></script>
   <script defer src="./components/rival-tag.js"></script>
-  <script defer src="./preview-traces.js?v=5"></script>
+  <script defer src="./preview-traces.js?v=6"></script>
   <script defer src="./preview-map.js?v=4"></script>
   <script defer src="./preview-race.js?v=2"></script>
   <script defer src="./preview-rivals.js?v=2"></script>
-  <script defer src="./preview-inputs.js"></script>
+  <script defer src="./preview-inputs.js?v=2"></script>
   <script defer src="./preview-dial.js"></script>
-  <script defer src="./preview-sessions.js?v=2"></script>
-  <script defer src="./preview.js?v=17"></script>
+  <script defer src="./preview-sessions.js?v=3"></script>
+  <script defer src="./preview.js?v=18"></script>
 </head>
 <body>
   <main>
@@ -213,6 +213,23 @@
           <label data-part="fuel">주행거리
             <input id="distance" type="number" min="0" max="999999.9" step="0.1" value="0.8">
           </label>
+          <label data-part="tires">차량 손상
+            <select id="damage">
+              <option value="none">없음</option><option value="front">전면 충돌</option><option value="engine">엔진</option>
+              <option value="front-left">왼쪽 앞 서스펜션</option><option value="front-right">오른쪽 앞 서스펜션</option>
+              <option value="rear-left">왼쪽 뒤 서스펜션</option><option value="rear-right">오른쪽 뒤 서스펜션</option>
+            </select>
+          </label>
+          <label data-part="tires">타이어 열 표시
+            <select id="heat">
+              <option value="none">없음</option><option value="front-left">왼쪽 앞</option>
+              <option value="front-right">오른쪽 앞</option><option value="rear-left">왼쪽 뒤</option>
+              <option value="rear-right">오른쪽 뒤</option><option value="all">네 바퀴</option>
+            </select>
+          </label>
+          <label data-part="fuel">연료 경고
+            <select id="fuel-warning"><option value="normal">기본</option><option value="low">부족</option></select>
+          </label>
         </div>
         <div class="inputs">
           <label data-part="tires">왼쪽 앞<output for="front-left"></output>
@@ -272,6 +289,11 @@
         <label hidden>랩 기록 (초)<input id="record-time" type="number" min="0" max="5999.999" step=".001" placeholder="--:--.---"></label>
         <button type="button" id="reset-laps">영상 기준값</button>
       </div>
+      <label id="map-pages-setting" hidden>MFD 페이지 수
+        <select id="map-pages">
+          <option value="5">5개 · 오텀 링 표본</option><option value="6">6개 · 쓰쿠바 표본</option><option value="7">7개 · 노던 아일 표본</option>
+        </select>
+      </label>
       <div id="map-settings" role="group" aria-label="트랙 맵 요소" hidden>
         <button type="button" data-layer="road" aria-pressed="true">코스</button>
         <button type="button" data-layer="reticle" aria-pressed="true">십자선</button>
@@ -307,9 +329,9 @@
             <option value="all">상태등 전체</option>
             <optgroup label="왼쪽">
               <option value="abs">ABS</option>
-              <option value="brake">브레이크 경고</option>
-              <option value="brake-assist">브레이크 보조</option>
-              <option value="wheel">스티어링 휠</option>
+              <option value="brake">사이드 브레이크</option>
+              <option value="brake-assist">오토 드라이브 제동</option>
+              <option value="wheel">오토 드라이브 조향</option>
             </optgroup>
             <optgroup label="측면 표시">
               <option value="left">왼쪽 측면</option>
@@ -317,17 +339,17 @@
             </optgroup>
             <optgroup label="오른쪽">
               <option value="headlamp">전조등</option>
-              <option value="steer-assist">조향 보조</option>
-              <option value="slip">미끄럼 표시</option>
-              <option value="warning">삼각 경고</option>
+              <option value="steer-assist">카운터 스티어 어시스트</option>
+              <option value="slip">트랙션 컨트롤 (TCS)</option>
+              <option value="warning">스태빌리티 매니지먼트 (ASM)</option>
             </optgroup>
           </select>
         </label>
-        <label>ABS
-          <select id="abs-state"><option value="ready">대기</option><option value="active">작동</option></select>
+        <label><span id="light-caption">ABS</span>
+          <select id="abs-state"><option value="off">꺼짐</option><option value="ready">대기</option><option value="active">작동</option></select>
         </label>
         <label>측면 표시
-          <select id="side-state"><option value="none">꺼짐</option><option value="left">왼쪽</option><option value="right">오른쪽</option></select>
+          <select id="side-state"><option value="none">꺼짐</option><option value="left">왼쪽</option><option value="right">오른쪽</option><option value="both">양쪽</option></select>
         </label>
       </div>
     </section>

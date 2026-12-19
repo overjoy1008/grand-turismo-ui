@@ -6,12 +6,20 @@ const vm = require("node:vm");
 
 const read = file => readFileSync(join(__dirname, "..", file), "utf8");
 class Attributes extends Map {
+  style = new Map();
+  constructor() {
+    super();
+    this.style.setProperty = this.style.set.bind(this.style);
+  }
+  hasAttribute(name) { return this.has(name); }
+  removeAttribute(name) { this.delete(name); }
   getAttribute(name) { return this.get(name) ?? null; }
   setAttribute(name, value) { this.set(name, String(value)); }
   toggleAttribute(name, enabled) { if (enabled) this.set(name, ""); else this.delete(name); }
 }
 const context = vm.createContext({HTMLElement: Attributes, customElements: {define() {}}});
 for (const file of ["components/rev-bar.js", "components/pedals.js", "components/lap-timing.js",
+                    "components/gear-indicator.js", "components/fuel.js", "components/standings.js", "components/race-summary.js",
                     "preview-traces.js", "preview-race.js", "preview-inputs.js", "preview-dial.js", "preview-sessions.js"]) {
   vm.runInContext(read(file), context, {filename: file});
 }
@@ -19,6 +27,8 @@ const {HudRevBar, HudPedals, HudLapRecord, reviewClips: clips, reviewRace, revie
   heldReading, lapTimeText, absIntervals, inputTraces, sampleAtFrame} = vm.runInContext(
   "({HudRevBar, HudPedals, HudLapRecord, reviewClips, reviewRace, reviewTiming, timingSample, " +
   "heldReading, lapTimeText, absIntervals, inputTraces, sampleAtFrame})", context);
+const {HudFuel, HudStandings, HudGearIndicator, HudLapCounter, vehicleSample, isFrameIn, autumnAdvice} = vm.runInContext(
+  "({HudFuel, HudStandings, HudGearIndicator, HudLapCounter, vehicleSample, isFrameIn, autumnAdvice})", context);
 
 test("the rev strip has a car-specific range, a colour ramp and a separate flash phase", () => {
   const bar = new HudRevBar();
@@ -65,8 +75,22 @@ test("source index and replay ranges agree for every frame", () => {
     const [n, d] = src.fps.split("/").map(Number);
     assert.equal(clip.fps, n / d);
     assert.equal(clip.count, src.frameCount);
-    for (const [f] of clip.samples) assert.ok(f >= 0 && f < clip.count);
+    for (const [f] of [...clip.samples, ...clip.lightSamples ?? [], ...clip.raceSamples ?? []]) {
+      assert.ok(f >= 0 && f < clip.count);
+    }
     for (let f = 0; f < clip.count; f++) {
+      if (clip.vehicle) {
+        const v = vehicleSample(clip, f);
+        assert.ok(v.tires.length === 4 && v.tires.every(x => 0 <= x && x <= 100));
+        assert.ok(0 <= v.fuel && v.fuel <= 100 && 0 <= v.strength && v.strength <= 1);
+        assert.ok(Object.values(v.heat).every(x => 0 <= x && x <= 1));
+      }
+      if (clip.race) {
+        const {entries, position, total} = reviewRace(clip, f);
+        const rows = HudStandings.visibleRows(entries, position, total);
+        assert.equal(rows.length, Math.min(total, 8));
+        assert.ok(rows.some(row => row.rank === position));
+      }
       if (clip.dial) {
         const {level, rpm, off} = clip.dial;
         assert.ok(level[f] >= 0 && level[f] <= 100);
@@ -80,7 +104,7 @@ test("source index and replay ranges agree for every frame", () => {
           const tip = at(name + "Red");
           assert.ok(0 <= tip && tip <= at(name) && at(name) <= 84, [key, name, f].join(" "));
         }
-      } else {
+      } else if (clip.before) {
         const result = reviewTiming(clip, f);
         assert.ok(Number.isInteger(result.milliseconds));
         assert.ok(result.history.every(row => row.lap < result.lap));
@@ -90,6 +114,134 @@ test("source index and replay ranges agree for every frame", () => {
       }
     }
   }
+});
+
+test("the final notice outlives the result and fades independently of the lap label", () => {
+  const at = f => reviewTiming(clips.kart, f);
+  assert.equal(at(30).lap, 9);
+  assert.equal(at(31).lap, 10);
+  assert.ok(at(31).entering && !at(32).entering);
+  assert.equal(at(31).history.at(-1).ms, null);
+  assert.equal(at(32).history.at(-1).ms, 20899);
+  assert.equal(at(32).delta, 1571);
+  assert.ok(at(32).blank && !at(38).blank);
+  assert.equal(at(90).notice, 1);
+  assert.equal(at(211).delta, 1571);
+  assert.equal(at(212).delta, undefined);
+  assert.ok(at(212).blank);
+  assert.equal(reviewTiming(clips.pit, 247).delta, 2577);
+  assert.equal(reviewTiming(clips.pit, 248).delta, undefined);
+  assert.equal(at(213).milliseconds, 3047);
+  assert.equal(at(213).delta, undefined);
+  assert.equal(at(213).notice, 1);
+  assert.ok(at(309).notice < 1 && at(309).notice > 0);
+  assert.equal(at(335).notice, 0);
+  assert.equal(at(335).lap, 10);
+  assert.equal(at(0).history.length, 8);
+});
+
+test("gear byte, dark flash phase, manual neutral and no advice are distinct", () => {
+  const gear = new HudGearIndicator();
+  gear.setGearByte(0x24, true);
+  assert.deepEqual([gear.gear, gear.suggested, gear.has("blink-off")], ["4", 2, true]);
+  gear.setGearByte(0xf0);
+  assert.deepEqual([gear.gear, gear.suggested, gear.has("blink-off")], ["R", null, false]);
+  gear.gear = "N";
+  assert.equal(gear.gear, "N");
+  assert.throws(() => gear.setGearByte(256), /gear byte/);
+  const advice = (trace, frame) => [heldReading(trace.suggested, frame), isFrameIn(trace.blinkOff, frame)];
+  assert.deepEqual(advice(autumnAdvice, 311), [1, true]);
+  assert.deepEqual(advice(autumnAdvice, 313), [1, false]);
+  assert.deepEqual(advice(autumnAdvice, 507), [0, false]);
+  assert.deepEqual(advice(clips.pad.inputs, 81), [3, true]);
+  assert.deepEqual(advice(clips.pad.inputs, 96), [2, false]);
+});
+
+test("fuel capacity, remaining arc and independent 500 ms warning pulse", () => {
+  const fuel = new HudFuel();
+  fuel.arc = new Attributes();
+  assert.equal(fuel.setTank(2.5, 50, true, 250), true);
+  assert.equal(fuel.level, 5);
+  assert.equal(fuel.style.get("--pump-strength"), 0);
+  fuel.render();
+  assert.equal(fuel.arc.get("stroke-dasharray"), "5 100");
+  assert.equal(fuel.has("warning"), true);
+  assert.equal(fuel.setTank(0, 0), false);
+  assert.equal(fuel.level, 5);
+  fuel.setTank(0, 50);
+  fuel.render();
+  assert.ok(fuel.has("warning"));
+  fuel.setTank(50, 50);
+  fuel.render();
+  assert.ok(!fuel.has("warning"));
+  for (const frame of [6, 21, 36, 51, 66, 81]) {
+    assert.equal(HudFuel.pulse(vehicleSample(clips.fuel, frame).phaseMs), 0);
+    assert.equal(HudFuel.pulse(vehicleSample(clips.fuel, frame + 6).phaseMs), 1);
+  }
+});
+
+test("wheel wear, temperature, damage and odometer use independent channels", () => {
+  const sample = f => vehicleSample(clips.contact, f);
+  assert.equal(sample(9).damage.length, 0);
+  assert.equal(sample(10).damage.length, 3);
+  assert.ok(sample(18).strength > sample(30).strength);
+  assert.equal(sample(56).heat["rear-left"], 1);
+  assert.equal(sample(112).heat["rear-left"], 0);
+  assert.equal(sample(112).damage.length, 3);
+  assert.deepEqual(Array.from(sample(112).tires), [89, 81, 92, 81]);
+  assert.deepEqual([94, 95, 9].map(f => sample(f).distance), [84.9, 85, 84.9]);
+});
+
+test("driver aids can intervene together and return to standby separately", () => {
+  const at = f => vehicleSample(clips.fuel, f);
+  assert.ok(Object.values(at(3).assists).every(state => state === "active"));
+  assert.equal(at(4).assists.slip, "ready");
+  assert.equal(at(4).assists.warning, "active");
+  assert.equal(at(8).abs, false);
+  assert.equal(at(9).abs, true);
+  assert.equal(at(26).abs, false);
+  assert.equal(isFrameIn(clips.tsukuba.inputs.abs, 52), true);
+  assert.equal(isFrameIn(clips.tsukuba.inputs.abs, 53), false);
+  assert.equal(isFrameIn(clips.pad.inputs.abs, 155), true);
+  assert.equal(isFrameIn(clips.pad.inputs.abs, 156), false);
+});
+
+test("the podium stays pinned while the surrounding five rows follow the player", () => {
+  const grid = Array.from({length: 20}, (_, i) => ({name: String(i + 1)}));
+  const ranks = (position, size = 20) => Array.from(HudStandings.visibleRows(grid, position, size), r => r.rank);
+  assert.deepEqual(ranks(1, 2), [1, 2]);
+  assert.deepEqual(ranks(6), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(ranks(7), [1, 2, 3, 5, 6, 7, 8, 9]);
+  assert.deepEqual(ranks(10, 12), [1, 2, 3, 8, 9, 10, 11, 12]);
+  assert.deepEqual(ranks(20), [1, 2, 3, 16, 17, 18, 19, 20]);
+  const at = f => reviewRace(clips.grid, f);
+  assert.deepEqual([30, 31, 74, 75, 0].map(f => at(f).position), [18, 19, 19, 20, 18]);
+  assert.deepEqual([58, 59].map(f => at(f).entries[1].country), ["DK", "US"]);
+  assert.equal(at(76).changeAge, -1);
+  assert.equal(at(76).fastest, null);
+});
+
+test("final-lap badge and independent gaps survive a pass, repass and reverse seek", () => {
+  const at = f => reviewRace(clips.final, f);
+  const lap = new HudLapCounter();
+  lap.caption = {}; lap.current = {}; lap.total = {};
+  lap.setAttribute("total", 5);
+  for (const number of [4, 5, 4]) {
+    lap.setAttribute("lap", number);
+    lap.render();
+    assert.equal(lap.caption.textContent, number === 5 ? "FINAL LAP" : "LAP");
+  }
+  assert.equal(lapTimeText(reviewTiming(clips.final, 0).milliseconds), "1:37.008");
+  assert.equal(at(26).position, 6);
+  assert.equal(at(33).changeAge, 6);
+  assert.equal(at(43).behind, null);
+  assert.equal(at(44).behind, -36);
+  assert.equal(at(129).behind, -7);
+  assert.equal(at(137).ahead, null);
+  assert.equal(at(137).changeAge, -1);
+  assert.equal(at(137).position, 6);
+  assert.equal(at(27).position, 5);
+  assert.equal(at(27).leader, 13702);
 });
 
 test("upshift cut, overlapping pedals and braking warning are independent", () => {

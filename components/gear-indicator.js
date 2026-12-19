@@ -1,5 +1,19 @@
 class HudGearIndicator extends HTMLElement {
-  static observedAttributes = ["gear", "suggested", "mode"];
+  static observedAttributes = ["gear", "suggested", "mode", "blink-off"];
+
+  // GT7's 0x90 byte uses 0 for reverse and F for no suggestion. The manual
+  // component API also accepts "N", which is not inferred from that byte.
+  setGearByte(byte, blinkOff = false) {
+    if (!Number.isInteger(byte) || byte < 0 || byte > 255) throw new RangeError("gear byte");
+    this.gear = (byte & 15) || "R";
+    const target = byte >> 4;
+    this.setRecommendation(target === 15 ? null : target, blinkOff);
+  }
+
+  setRecommendation(value, blinkOff = false) {
+    if (this.suggested !== value) this.suggested = value;
+    this.toggleAttribute("blink-off", Boolean(this.suggested && blinkOff));
+  }
 
   connectedCallback() {
     if (!this.current) {

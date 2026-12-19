@@ -78,6 +78,18 @@ hud-race-position { --race-inset: calc(93 * var(--hud-scale, 1px)); }
 .race-count i { font-size: 28em; font-style: normal; font-weight: 600; transform: skewX(-5deg); }
 hud-race-position .race-count { gap: 11em; }
 hud-lap-counter .race-count i { transform: skewX(-22deg); }
+hud-lap-counter[final] .race-caption {
+  top: 0;
+  left: calc(-13 * var(--hud-scale, 1px));
+  display: grid;
+  place-items: center;
+  width: calc(113 * var(--hud-scale, 1px));
+  height: calc(34 * var(--hud-scale, 1px));
+  border-radius: .22em;
+  background: rgb(166 0 5 / 58%);
+  text-shadow: 0 0 .12em rgb(0 0 0 / 50%);
+  -webkit-text-stroke: 0;
+}
 
 hud-standings {
   width: 322em;
@@ -123,6 +135,11 @@ hud-driver-row[selected] {
   margin-block: 28em;
   color: #141413;
 }
+
+hud-standings[leading] hud-driver-row[selected] { margin-top: 0; }
+hud-standings[last] hud-driver-row[selected] { margin-bottom: 0; }
+/* FL remains at the same height with either interval missing. */
+hud-standings:is([leading], [last]) .fastest-lap { margin-top: 48em; }
 
 hud-driver-row[selected] :is(.driver-place, .driver-info) {
   background: rgb(255 255 255 / 65%);

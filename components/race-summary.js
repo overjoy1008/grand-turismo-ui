@@ -47,8 +47,9 @@ class HudLapCounter extends HTMLElement {
     if (!this.current) {
       this.setAttribute("role", "img");
       this.innerHTML = `
-        <span class="race-caption">LAP</span>
+        <span class="race-caption"></span>
         <span class="race-count"><b></b><i>/</i><b></b></span>`;
+      this.caption = this.querySelector(".race-caption");
       [this.current, this.total] = this.querySelectorAll("b");
     }
     this.render();
@@ -61,7 +62,10 @@ class HudLapCounter extends HTMLElement {
   render() {
     this.current.textContent = this.getAttribute("lap");
     this.total.textContent = this.getAttribute("total");
-    this.setAttribute("aria-label", `총 ${this.total.textContent}랩 중 ${this.current.textContent}랩`);
+    const last = Number(this.current.textContent) > 0 && Number(this.current.textContent) === Number(this.total.textContent);
+    this.toggleAttribute("final", last);
+    this.caption.textContent = last ? "FINAL LAP" : "LAP";
+    this.setAttribute("aria-label", `총 ${this.total.textContent}랩 중 ${this.current.textContent}랩${last ? ", 마지막 랩" : ""}`);
   }
 }
 

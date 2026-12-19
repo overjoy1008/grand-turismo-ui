@@ -1,6 +1,9 @@
 class HudCountryFlag extends HTMLElement {
   static observedAttributes = ["country"];
   static countries = {
+    DK: ["덴마크", '<path fill="#c8102e" d="M0 0H27V18H0Z"/><path stroke="white" stroke-width="2.5" d="M0 9H27M9 0V18"/>'],
+    BE: ["벨기에", '<path d="M0 0H9V18H0Z"/><path fill="#fdda24" d="M9 0H18V18H9Z"/><path fill="#ef3340" d="M18 0H27V18H18Z"/>'],
+    NL: ["네덜란드", '<path fill="#ae1c28" d="M0 0H27V6H0Z"/><path fill="white" d="M0 6H27V12H0Z"/><path fill="#21468b" d="M0 12H27V18H0Z"/>'],
     JP: ["일본", '<path fill="white" d="M0 0H27V18H0Z"/><circle cx="13.5" cy="9" r="5.4" fill="#bc002d"/>'],
     IT: ["이탈리아", '<path fill="#009246" d="M0 0H9V18H0Z"/><path fill="white" d="M9 0H18V18H9Z"/><path fill="#ce2b37" d="M18 0H27V18H18Z"/>'],
     FR: ["프랑스", '<path fill="#002654" d="M0 0H9V18H0Z"/><path fill="white" d="M9 0H18V18H9Z"/><path fill="#ed2939" d="M18 0H27V18H18Z"/>'],
@@ -94,6 +97,16 @@ class HudDriverRow extends HTMLElement {
 }
 
 class HudStandings extends HTMLElement {
+  // Source entries are indexed by absolute rank. Leave unseen cars empty
+  // rather than inventing drivers between the podium and the player.
+  static visibleRows(entries, position, total = entries.length) {
+    const first = Math.max(4, Math.min(position - 2, total - 4));
+    const rows = [];
+    for (let rank = 1; rank <= Math.min(3, total); rank++) rows.push(rank);
+    for (let rank = first; rank <= Math.min(first + 4, total); rank++) rows.push(rank);
+    return rows.map(rank => ({rank, driver: entries[rank - 1]})).filter(row => row.driver);
+  }
+
   connectedCallback() {
     if (this.gaps) return;
     this.setAttribute("role", "list");
@@ -108,22 +121,38 @@ class HudStandings extends HTMLElement {
   }
 
   setRace(state) {
-    const {entries, position} = state;
-    if (this.entries !== entries || this.position !== position) {
-      while (this.childElementCount > entries.length) this.lastElementChild.remove();
-      entries.forEach((entry, index) => {
+    const {entries, position, total = entries.length} = state;
+    if (this.entries !== entries || this.position !== position || this.total !== total) {
+      const rows = HudStandings.visibleRows(entries, position, total);
+      const gaps = Object.values(this.gaps);
+      for (const gap of gaps) gap.remove();
+      this.fastestRow?.remove();
+      while (this.childElementCount > rows.length) this.lastElementChild.remove();
+      rows.forEach(({rank, driver}, index) => {
         if (!this.children[index]) this.append(document.createElement("hud-driver-row"));
-        this.children[index].setDriver(index + 1, entry, index + 1 === position);
+        const row = this.children[index];
+        row.setDriver(rank, driver, rank === position);
+        row.setAttribute("aria-posinset", rank);
+        row.setAttribute("aria-setsize", total);
+        if (rank === position) row.append(...gaps);
       });
-      if (this.position !== position) this.children[position - 1].append(...Object.values(this.gaps));
+      this.gaps.ahead.hidden = position === 1;
+      this.gaps.behind.hidden = position === total;
+      this.toggleAttribute("leading", position === 1);
+      this.toggleAttribute("last", position === total);
+      if (this.fastestRow && state.fastest) this.append(this.fastestRow);
       this.entries = entries;
       this.position = position;
+      this.total = total;
     }
-    for (const kind of ["ahead", "leader", "behind"]) this.gaps[kind].milliseconds = state[kind];
-    this.gaps.leader.toggleAttribute("compact", Boolean(state.compact));
+    for (const kind of ["ahead", "leader", "behind"]) {
+      this.gaps[kind].milliseconds = kind === "leader" && position === 1 ? null : state[kind];
+    }
+    this.gaps.leader.toggleAttribute("compact", position === 1 || Boolean(state.compact));
     if (this.fastest !== state.fastest || (state.fastest && !this.fastestRow?.isConnected)) {
       this.fastest = state.fastest;
       this.fastestRow?.remove();
+      this.fastestRow = null;
       if (state.fastest) {
         const {driver, ms} = state.fastest;
         this.fastestRow = document.createElement("hud-driver-row");
