@@ -1,27 +1,3 @@
-// Readouts sampled from the 60 fps clip in references/source.json.
-// Each pair records the first frame that shows the new speed in mph.
-const speedChanges = [
-  [0, 24], [2, 25], [7, 26], [12, 27], [17, 28], [22, 29], [27, 30],
-  [33, 31], [38, 32], [43, 33], [48, 34], [54, 35], [59, 36], [65, 37],
-  [71, 38], [77, 39], [83, 40], [90, 41], [98, 42], [106, 43], [145, 44],
-  [153, 45], [161, 46], [170, 47], [178, 48], [187, 49], [196, 50],
-  [205, 51], [214, 52], [223, 53], [232, 54], [242, 55], [251, 56],
-  [261, 57], [271, 58], [281, 59], [291, 60], [302, 61], [312, 62],
-  [324, 63], [331, 62], [343, 61], [351, 60], [359, 59], [366, 58],
-  [372, 57], [379, 56], [385, 55], [391, 54], [396, 53], [401, 52],
-  [406, 51], [411, 50], [416, 49], [421, 48], [426, 47], [431, 46],
-  [436, 45], [440, 44], [446, 43], [451, 42], [457, 41], [463, 40],
-  [469, 39], [474, 38], [480, 37], [485, 36], [492, 35], [499, 34],
-  [507, 33], [515, 32], [527, 31], [555, 32], [558, 33], [560, 34],
-  [561, 35], [563, 36], [565, 37], [567, 36], [580, 35], [598, 34],
-  [614, 33], [637, 34], [650, 35], [658, 36], [664, 37], [671, 38],
-  [684, 40], [691, 41], [697, 42], [704, 43], [711, 44], [718, 45],
-  [749, 46], [756, 47], [763, 48], [769, 49], [776, 50]
-];
-const gearChanges = [[0, 1], [114, 2], [455, 1], [723, 2]];
-// The last odometer digit changes once, on zero-based frame 304.
-const distanceChanges = [[0, 0.7], [304, 0.8]];
-
 const speedometer = document.querySelector("hud-speedometer");
 const indicator = document.querySelector("hud-gear");
 const revBar = document.querySelector("hud-rev-bar");
@@ -92,25 +68,105 @@ let fps = 60;
 let lastFrame = Number(frameSlider.max);
 let originalFrame = frameSlider.valueAsNumber;
 let animationId = null;
+const soundControls = document.querySelector("#audio-controls");
+const volume = document.querySelector("#volume");
+const mute = document.querySelector("#mute");
+const engineSound = document.querySelector("#engine-sound");
+const shiftSound = document.querySelector("#shift-sound");
+const reference = document.querySelector("#reference");
+const audioSource = document.querySelector("#audio-source");
+const compare = document.querySelector("#compare");
+const player = new HudSoundPlayer(() => {
+  soundControls.hidden = true;
+  document.querySelector("#audio-error").hidden = false;
+});
+const sources = {
+  autumn: ["sEE1g3626BQ", 188.5], tsukuba: ["B_9yhtTD7cY", 77.8],
+  dial: ["mYU4vJFsyQM", 60], pad: ["50KXcj9N6XU", 39.201]
+};
+const pressed = button => button.getAttribute("aria-pressed") === "true";
+let lastVolume = volume.valueAsNumber;
+let sourceKey = null;
+let recording = false;
+let comparing = false;
+let compareAnchor = 0;
 
-// Expand the short traces once so that scrubbing backwards and playing
-// forwards both land on the same reading for every video frame.
-function expandTrace(points, precision = 1) {
-  const values = new Float64Array(lastFrame + 1);
-  for (let i = 1; i < points.length; i++) {
-    const [start, from] = points[i - 1];
-    const [end, to] = points[i];
-    for (let frame = start; frame <= end; frame++) {
-      const value = from + (to - from) * (frame - start) / (end - start);
-      values[frame] = Math.round(value * precision) / precision;
-    }
-  }
-  return values;
+function updateMix() {
+  const amount = volume.valueAsNumber;
+  if (amount) lastVolume = amount;
+  volume.style.setProperty("--progress", amount + "%");
+  volume.setAttribute("aria-valuetext", amount + "%");
+  mute.setAttribute("aria-pressed", String(amount === 0));
+  mute.title = amount ? "음소거" : "음소거 해제";
+  player.setMix({volume: amount / 100, engine: pressed(engineSound), shifts: pressed(shiftSound), recording});
+  compare.disabled = !comparing && (!amount || (!pressed(engineSound) && !pressed(shiftSound)));
 }
 
-const traces = Object.fromEntries(
-  Object.entries(inputTraces).map(([name, points]) => [name, expandTrace(points, name === "steer" ? 10 : 1)])
-);
+function setSource(useRecording) {
+  recording = useRecording;
+  selectButton(audioSource, recording ? "recording" : "synth");
+  engineSound.disabled = shiftSound.disabled = recording;
+  updateMix();
+}
+
+bindButtons("#audio-source", source => {
+  const wasComparing = comparing;
+  setSource(source === "recording");
+  if (animationId === null) player.stop();
+  else if (wasComparing || (recording && !player.hasReferenceVoice)) {
+    startPlayback(frameSlider.valueAsNumber);
+  }
+});
+
+for (const button of [engineSound, shiftSound]) {
+  button.addEventListener("click", () => {
+    button.setAttribute("aria-pressed", String(!pressed(button)));
+    updateMix();
+  });
+}
+volume.addEventListener("input", updateMix);
+mute.addEventListener("click", () => {
+  volume.value = pressed(mute) ? lastVolume : 0;
+  updateMix();
+});
+updateMix();
+
+function updateSoundControls(frame) {
+  const key = drivingSound.key(clip);
+  soundControls.hidden = !key || player.disabled;
+  if (sourceKey !== key) {
+    sourceKey = key;
+    setSource(false);
+    audioSource.hidden = compare.hidden = true;
+    if (key) player.loadReference(key).then(available => {
+      if (sourceKey === key) audioSource.hidden = compare.hidden = !available;
+    });
+  }
+  if (soundControls.hidden) return;
+  const [video, start] = sources[key];
+  const url = "https://www.youtube.com/watch?v=" + video + "&t=" + Math.floor(start + frame / fps) + "s";
+  if (reference.href !== url) reference.href = url;
+}
+
+let manualFrame = null;
+function manualReading() {
+  return manualFrame ?? drivingSound.trace(clip)?.frames[frameSlider.valueAsNumber];
+}
+
+function audition(before) {
+  const id = drivingSound.key(clip);
+  if (!id) return;
+  if (recording) setSource(false);
+  const state = {
+    gear: clip?.dial ? before.gear : gear.value === "R" ? -1 : Number(gear.value) || 0,
+    speed: speedometer.kmh / (clip?.unit === "km/h" ? 1 : 1.609344),
+    ribbon: revBar.level, throttle: clip?.dial ? before.load * 100 : document.querySelector("#throttle").valueAsNumber
+  };
+  const sample = drivingSound.audition(id, state, before);
+  manualFrame = sample.frames.at(-1);
+  if (player.mix.volume && (player.mix.engine || player.mix.shifts)) player.start(clip, 0, sample);
+}
+
 const controls = Array.from(document.querySelectorAll(".inputs input"), input => ({
   input,
   output: input.parentElement.querySelector("output")
@@ -315,6 +371,7 @@ function showRace(frame) {
 }
 
 function showFrame(frame) {
+  manualFrame = null;
   if (clip?.dial) {
     const {level, off, rpm} = clip.dial;
     const control = controls.find(({input}) => input.id === "revs");
@@ -330,6 +387,7 @@ function showFrame(frame) {
   frameSlider.style.setProperty("--progress", (frame / lastFrame * 100) + "%");
   time.value = (frame / fps).toFixed(2).padStart(5, "0");
   clipFrame.value = `F${frame} · ${Number(fps.toFixed(2))} fps`;
+  updateSoundControls(frame);
   selectButton(samples, String(frame));
 }
 
@@ -418,34 +476,63 @@ function showOriginal(frame) {
 }
 
 function pause() {
+  player.stop();
   cancelAnimationFrame(animationId);
   animationId = null;
+  if (comparing) {
+    comparing = false;
+    compare.setAttribute("aria-pressed", "false");
+    updateMix();
+  }
   play.classList.remove("playing");
   play.title = "재생";
   play.setAttribute("aria-label", play.title);
 }
 
-play.addEventListener("click", () => {
-  if (animationId !== null) {
-    pause();
-    return;
+function startPlayback(firstFrame, pass = null) {
+  pause();
+  showFrame(firstFrame);
+  if (pass) {
+    comparing = true;
+    compare.setAttribute("aria-pressed", "true");
+    setSource(pass === "recording");
   }
-
-  const frame = Number(frameSlider.value);
-  const firstFrame = frame === lastFrame ? 0 : frame;
+  const elapsedAudio = player.start(clip, firstFrame / fps, null, pass ? 3 : Infinity);
   const startTime = performance.now();
   play.classList.add("playing");
   play.title = "일시 정지";
   play.setAttribute("aria-label", play.title);
   function step(now) {
-    const elapsed = Math.max(0, now - startTime);
-    const nextFrame = firstFrame + Math.floor(elapsed * fps / 1000);
-    showFrame(Math.min(nextFrame, lastFrame));
-    if (nextFrame >= lastFrame) pause();
+    const elapsed = elapsedAudio ? elapsedAudio() : Math.max(0, now - startTime) / 1000;
+    if (pass && elapsed >= 3) {
+      if (pass === "recording") startPlayback(firstFrame, "synth");
+      else seek(compareAnchor);
+      return;
+    }
+    const nextFrame = firstFrame + Math.floor(elapsed * fps);
+    if (nextFrame !== frameSlider.valueAsNumber) showFrame(Math.min(nextFrame, lastFrame));
+    if (nextFrame > lastFrame) pause();
     else animationId = requestAnimationFrame(step);
   }
   animationId = requestAnimationFrame(step);
+}
+
+play.addEventListener("click", () => {
+  if (animationId !== null) return pause();
+  const frame = frameSlider.valueAsNumber;
+  startPlayback(frame === lastFrame ? 0 : frame);
 });
+document.querySelector("#restart").addEventListener("click", () => startPlayback(0));
+compare.addEventListener("click", () => {
+  if (comparing) return pause();
+  // Include the lead-in to the selected shift, even at the ends of a clip.
+  compareAnchor = frameSlider.valueAsNumber;
+  const start = Math.min(compareAnchor - Math.round(fps), lastFrame + 1 - Math.ceil(3 * fps));
+  startPlayback(Math.max(0, start), "recording");
+});
+reference.addEventListener("click", pause);
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+window.addEventListener("pagehide", pause);
 
 function seek(value) {
   pause();
@@ -719,9 +806,12 @@ function editReadout() {
 
 for (const control of controls) {
   control.input.addEventListener("input", () => {
+    const listen = ["revs", "throttle"].includes(control.input.id);
+    const before = listen ? manualReading() : null;
     editReadout();
     if (control.input.id === "revs") revBar.removeAttribute("shift-off");
     setInput(control, control.input.valueAsNumber);
+    if (listen) audition(before);
     if (control.input.id === "fuel") fuel.setWarning(fuelWarning.value === "low");
   });
 }
@@ -740,10 +830,12 @@ unit.addEventListener("change", () => {
   speed.value = speedometer.displaySpeed;
 });
 gear.addEventListener("change", () => {
+  const before = manualReading();
   editReadout();
   indicator.removeAttribute("blink-off");
   indicator.gear = gear.value;
   suggested.disabled = gear.value === "R" || gear.value === "N";
+  audition(before);
 });
 suggested.addEventListener("change", () => {
   editReadout();

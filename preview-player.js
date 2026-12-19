@@ -1,0 +1,161 @@
+// One clock for the HUD, both audio layers and an optional local comparison.
+// Render short traces once so frame drops, scrubbing and pausing cannot
+// queue extra shifts.
+class HudSoundPlayer {
+  // Offset inside the private study window, then integrated loudness in
+  // LUFS (stereo recording / dual-mono render). Never fetch a remote copy.
+  static recordings = {
+    autumn: ["autumn", 6.5, -13.9, -13.0],
+    tsukuba: ["pedals", .8, -11.8, -13.4],
+    dial: ["monza", 1, -12.6, -11.4],
+    pad: ["pad", .201, -20.9, -12.4]
+  };
+
+  constructor(unavailable) {
+    this.unavailable = unavailable;
+    this.mix = {volume: .60, engine: true, shifts: true};
+    this.buffers = new Map();
+    this.references = new Map();
+    this.pending = new Map();
+  }
+
+  async loadReference(id) {
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) return false;
+    if (this.pending.has(id)) return this.pending.get(id);
+    const [file] = HudSoundPlayer.recordings[id];
+    const load = async () => {
+      try {
+        const reply = await fetch("./references/video/sound-study/" + file + ".wav", {mode: "same-origin"});
+        if (!reply.ok) return false;
+        const decoder = new OfflineAudioContext(2, 1, 24000);
+        const buffer = await decoder.decodeAudioData(await reply.arrayBuffer());
+        this.references.set(id, buffer);
+        return true;
+      } catch {
+        // A public checkout has no local study recordings. The synth still works.
+        return false;
+      }
+    };
+    this.pending.set(id, load());
+    return this.pending.get(id);
+  }
+
+  gainFor(name) {
+    const recording = name === "recording";
+    const active = recording ? this.mix.recording : !this.mix.recording && this.mix[name];
+    if (!active) return 0;
+    const lufs = HudSoundPlayer.recordings[this.id][recording ? 2 : 3];
+    return this.mix.volume * 10 ** ((-16 - lufs) / 20);
+  }
+
+  setMix(mix) {
+    this.mix = mix;
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    for (const [name, node] of Object.entries(this.gains)) {
+      node.gain.setTargetAtTime(this.gainFor(name), now, .008);
+    }
+  }
+
+  unlock() {
+    if (this.disabled) return false;
+    if (!this.context) {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Audio({latencyHint: "interactive"});
+      this.context = ctx;
+      this.gains = {engine: ctx.createGain(), shifts: ctx.createGain(), recording: ctx.createGain()};
+      for (const [name, node] of Object.entries(this.gains)) {
+        node.gain.value = this.gainFor(name);
+        node.connect(ctx.destination);
+      }
+    }
+    if (this.context.state !== "running") this.context.resume().catch(() => this.fail());
+    return true;
+  }
+
+  fail() {
+    this.stop();
+    this.disabled = true;
+    this.unavailable();
+  }
+
+  prepare(trace) {
+    const sound = Powertrain.render(trace);
+    const pair = {};
+    for (const name of ["engine", "shifts"]) {
+      const buffer = this.context.createBuffer(1, sound[name].length, sound.rate);
+      buffer.getChannelData(0).set(sound[name]);
+      pair[name] = buffer;
+    }
+    return pair;
+  }
+
+  start(clip, offset, manual = null, duration = Infinity) {
+    this.stop();
+    const id = drivingSound.key(clip);
+    if (!id) return null;
+    try {
+      this.id = id;
+      if (!this.unlock()) return null;
+      this.setMix(this.mix);
+      if (!manual && !this.buffers.has(id)) this.buffers.set(id, this.prepare(drivingSound.trace(clip)));
+      const pair = manual ? this.prepare(manual) : this.buffers.get(id);
+      const ctx = this.context;
+      const when = ctx.currentTime + .012;
+      const span = Math.min(duration, pair.engine.duration - offset);
+      const end = when + span;
+      const voices = [];
+      this.voices = voices;
+      const layers = {...pair};
+      if (!manual && this.references.has(id)) layers.recording = this.references.get(id);
+      this.hasReferenceVoice = Boolean(layers.recording);
+      for (const [name, buffer] of Object.entries(layers)) {
+        const source = ctx.createBufferSource();
+        const fade = ctx.createGain();
+        source.buffer = buffer;
+        const up = Math.min(.01, (end - when) * .25);
+        fade.gain.setValueAtTime(0, when);
+        fade.gain.linearRampToValueAtTime(1, when + up);
+        fade.gain.setValueAtTime(1, Math.max(when + up, end - (manual ? .18 : .018)));
+        fade.gain.linearRampToValueAtTime(0, end);
+        source.connect(fade).connect(this.gains[name]);
+        const voice = {source, fade, done: false};
+        source.onended = () => {
+          source.disconnect();
+          fade.disconnect();
+          voice.done = true;
+          if (this.voices === voices && voices.every(v => v.done)) this.voices = null;
+        };
+        voices.push(voice);
+        const lead = name === "recording" ? HudSoundPlayer.recordings[id][1] : 0;
+        source.start(when, lead + offset, span);
+      }
+      // The first tap may need to unlock the device. Don't advance the HUD
+      // until the sound starts, or leave it stuck if the device refuses.
+      const initial = performance.now();
+      const latency = Math.min(.15, (ctx.outputLatency || 0) + (ctx.baseLatency || 0));
+      return () => {
+        if (ctx.state !== "running" && !this.disabled && performance.now() - initial > 800) this.fail();
+        return this.disabled ? (performance.now() - initial) / 1000 : Math.max(0, ctx.currentTime - when - latency);
+      };
+    } catch (error) {
+      console.warn("Audio playback unavailable", error);
+      this.fail();
+      return null;
+    }
+  }
+
+  stop() {
+    if (!this.voices) return;
+    const now = this.context.currentTime;
+    for (const {source, fade, done} of this.voices) {
+      if (done) continue;
+      const value = fade.gain.value;
+      fade.gain.cancelScheduledValues(now);
+      fade.gain.setValueAtTime(value, now);
+      fade.gain.linearRampToValueAtTime(0, now + .012);
+      source.stop(now + .013);
+    }
+    this.voices = null;
+  }
+}

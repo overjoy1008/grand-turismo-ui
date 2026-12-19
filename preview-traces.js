@@ -1,3 +1,27 @@
+// Readouts sampled from the 60 fps clip in references/source.json.
+// Each pair records the first frame that shows the new speed in mph.
+const speedChanges = [
+  [0, 24], [2, 25], [7, 26], [12, 27], [17, 28], [22, 29], [27, 30],
+  [33, 31], [38, 32], [43, 33], [48, 34], [54, 35], [59, 36], [65, 37],
+  [71, 38], [77, 39], [83, 40], [90, 41], [98, 42], [106, 43], [145, 44],
+  [153, 45], [161, 46], [170, 47], [178, 48], [187, 49], [196, 50],
+  [205, 51], [214, 52], [223, 53], [232, 54], [242, 55], [251, 56],
+  [261, 57], [271, 58], [281, 59], [291, 60], [302, 61], [312, 62],
+  [324, 63], [331, 62], [343, 61], [351, 60], [359, 59], [366, 58],
+  [372, 57], [379, 56], [385, 55], [391, 54], [396, 53], [401, 52],
+  [406, 51], [411, 50], [416, 49], [421, 48], [426, 47], [431, 46],
+  [436, 45], [440, 44], [446, 43], [451, 42], [457, 41], [463, 40],
+  [469, 39], [474, 38], [480, 37], [485, 36], [492, 35], [499, 34],
+  [507, 33], [515, 32], [527, 31], [555, 32], [558, 33], [560, 34],
+  [561, 35], [563, 36], [565, 37], [567, 36], [580, 35], [598, 34],
+  [614, 33], [637, 34], [650, 35], [658, 36], [664, 37], [671, 38],
+  [684, 40], [691, 41], [697, 42], [704, 43], [711, 44], [718, 45],
+  [749, 46], [756, 47], [763, 48], [769, 49], [776, 50]
+];
+const gearChanges = [[0, 1], [114, 2], [455, 1], [723, 2]];
+// The last odometer digit changes once, on zero-based frame 304.
+const distanceChanges = [[0, 0.7], [304, 0.8]];
+
 // Interpolate one map or nameplate track within a continuous camera shot.
 function sampleAtFrame(samples, frame) {
   const index = samples.findLastIndex(point => point[0] <= frame);
@@ -101,3 +125,22 @@ const inputTraces = {
     [747, 76], [750, 74], [751, 0], [779, 0]
   ],
 };
+
+// Expand the short traces once so that scrubbing backwards and playing
+// forwards both land on the same reading for every video frame.
+function expandTrace(points, precision = 1) {
+  const values = new Float64Array(points.at(-1)[0] + 1);
+  for (let i = 1; i < points.length; i++) {
+    const [start, from] = points[i - 1];
+    const [end, to] = points[i];
+    for (let frame = start; frame <= end; frame++) {
+      const value = from + (to - from) * (frame - start) / (end - start);
+      values[frame] = Math.round(value * precision) / precision;
+    }
+  }
+  return values;
+}
+
+const traces = Object.fromEntries(
+  Object.entries(inputTraces).map(([name, points]) => [name, expandTrace(points, name === "steer" ? 10 : 1)])
+);

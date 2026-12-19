@@ -117,6 +117,69 @@ def peak_hz(x, times, low, high, width=.115, n=8192):
     return np.asarray(result)
 
 
+def shift_pitch(x, time):
+    offsets = np.arange(-.2, .6, .005)
+    hz = peak_hz(x, time + offsets, 283, 397)
+    return (np.median(hz[(offsets >= -.12) & (offsets < -.01)]),
+            np.median(hz[(offsets >= .25) & (offsets < .36)]))
+
+
+def autumn_pitch(x):
+    # The recording's side channel reduces commentary in the final two windows.
+    mid, stereo = (x.mean(1), side(x)) if x.ndim == 2 else (x, x)
+    for lo, hi, y in [(1.7, 1.99, mid), (2.62, 2.9, mid), (5.11, 5.4, mid),
+                      (7.38, 7.62, mid), (7.95, 8.22, mid),
+                      (11.78, 12.04, stereo), (12.54, 12.84, stereo)]:
+        ridge = peak_hz(y, np.arange(lo, hi, .01), 190, 353, n=16384)
+        yield lo, hi, np.median(ridge)
+
+
+def high_band(x):
+    blocks = band(x, 3200, 9000).reshape(-1, RATE // 200)
+    levels = ndimage.uniform_filter1d(db(np.sqrt(np.mean(blocks ** 2, axis=1))), 3)
+    return (np.arange(len(levels)) + .5) / 200, levels
+
+
+def burst(t, levels, frame):
+    delta = t - frame / 30
+    active = (delta >= -.03) & (delta < .145)
+    base = np.median(levels[(delta >= -.18) & (delta < -.03)])
+    peak = np.flatnonzero(active)[levels[active].argmax()]
+    return t[peak], levels[peak] - base
+
+
+def compare():
+    """Measure the actual mixed PCM from the browser's synth, before volume adjustment."""
+    from io import BytesIO
+    from scipy.io import wavfile
+
+    def render(key):
+        data = subprocess.check_output(["node", "tools/render-sound.cjs", key], cwd=ROOT)
+        rate, pcm = wavfile.read(BytesIO(data))
+        return signal.resample_poly(pcm.astype(float) / 32768, RATE, rate)
+
+    print("Source recording | HUD synthesis")
+    original = autumn_pitch(excerpt("autumn", 188.5, 201.5))
+    model = autumn_pitch(render("autumn"))
+    for (lo, hi, a), (_, _, b) in zip(original, model):
+        print(f"Autumn {lo}-{hi}s  {a:.1f} | {b:.1f} Hz  (delta {b-a:+.1f})")
+
+    source, synth = block("monza").mean(1), render("dial")
+    for frame in [39, 264, 608]:
+        t = frame * 1001 / 60000
+        a, b = shift_pitch(source, 1 + t)
+        c, d = shift_pitch(synth, t)
+        print(f"Monza F{frame}  {a:.1f} -> {b:.1f} | {c:.1f} -> {d:.1f} Hz")
+
+    recorded = high_band(excerpt("pedals", 77.8, 85.8).mean(1))
+    rendered = high_band(render("tsukuba"))
+    for frame in [59, 68, 85]:
+        a, b = burst(*recorded, frame)
+        c, d = burst(*rendered, frame)
+        print(f"Tsukuba F{frame}  {(a-frame/30)*1000:.1f} ms {b:+.1f} dB | "
+              f"{(c-frame/30)*1000:.1f} ms {d:+.1f} dB")
+
+
 def engine(rpm):
     monza = block("monza").mean(axis=1)  # source begins at 59 s
     frames = np.arange(len(rpm))
@@ -133,22 +196,16 @@ def engine(rpm):
             print(f"  first/last 10 medians {np.median(y[:10]):.1f} -> {np.median(y[-10:]):.1f}")
     # First frame showing each new gear, distinct from the end of cyan blinking.
     changes = [39, 264, 608]
-    offsets = np.arange(-.2, .6, .005)
     for frame in changes:
-        hz = peak_hz(monza, times[frame] + offsets, 283, 397)
-        pre = np.median(hz[(offsets >= -.12) & (offsets < -.01)])
-        post = np.median(hz[(offsets >= .25) & (offsets < .36)])
+        pre, post = shift_pitch(monza, times[frame])
         print(f"Monza F{frame}  t={59 + times[frame]:.3f}  {pre:.1f} -> {post:.1f} Hz")
     return times + 59, monza, changes
 
 
 def driving(clip, pedals):
     stereo = side(clip)
-    for lo, hi, y in [(1.7, 1.99, clip.mean(1)), (2.62, 2.9, clip.mean(1)),
-                      (5.11, 5.4, clip.mean(1)), (7.38, 7.62, clip.mean(1)),
-                      (7.95, 8.22, clip.mean(1)), (11.78, 12.04, stereo), (12.54, 12.84, stereo)]:
-        ridge = peak_hz(y, np.arange(lo, hi, .01), 190, 353, n=16384)
-        print(f"Autumn {lo}-{hi}  median peak {np.median(ridge):.1f} Hz")
+    for lo, hi, hz in autumn_pitch(clip):
+        print(f"Autumn {lo}-{hi}  median peak {hz:.1f} Hz")
     friction = band(stereo, 900, 1300)
     for a, b in [(2.7, 4.9), (5.5, 6.3), (7.25, 7.8), (8, 8.75),
                  (8.8, 9.65), (9.7, 10.25), (10.75, 11.35)]:
@@ -162,16 +219,10 @@ def driving(clip, pedals):
         print(f"Tsukuba F{start}-{stop - 1}  side 900-1300 Hz  {level(samples):.1f} dBFS")
     # Short high-frequency events in the pedal-camera video. The video may
     # include hardware, so we do not label the bursts as pure gearbox audio.
-    high = band(cockpit.mean(1), 3200, 9000)
-    blocks = high.reshape(-1, RATE // 200)
-    levels = ndimage.uniform_filter1d(db(np.sqrt(np.mean(blocks ** 2, axis=1))), 3)
-    t = (np.arange(len(levels)) + .5) / 200
+    t, levels = high_band(cockpit.mean(1))
     for frame, gear in pedals["gear"][2:]:
-        delta = t - frame / 30
-        active = (delta >= -.03) & (delta < .145)
-        base = np.median(levels[(delta >= -.18) & (delta < -.03)])
-        peak = np.flatnonzero(active)[levels[active].argmax()]
-        print(f"Tsukuba ->{gear}  t={77.8 + frame/30:.3f}  burst {t[peak]+77.8:.3f}  {levels[peak]-base:+.1f} dB")
+        peak, rise = burst(t, levels, frame)
+        print(f"Tsukuba ->{gear}  t={77.8 + frame/30:.3f}  burst {peak+77.8:.3f}  {rise:+.1f} dB")
     return envelope(friction, 100), t + 77.8, levels
 
 
@@ -230,8 +281,11 @@ def consistency():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compare", action="store_true", help="Compare the local recordings with synthesized audio")
     parser.add_argument("--figures", action="store_true", help="Regenerate the report figures")
     args = parser.parse_args()
+    if args.compare:
+        return compare()
     inputs, pedals, rpm = traces()
     clip = decode(VIDEO / "gt7-1.73-autumn-ring-hud.mp4", 0, 13)
     matched = excerpt("autumn", 188.5, 201.5)

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./components/race.css?v=4">
   <link rel="stylesheet" href="./components/lap-timing.css?v=4">
   <link rel="stylesheet" href="./components/rival-tag.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=26">
+  <link rel="stylesheet" href="./preview.css?v=28">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js?v=2"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -28,14 +28,17 @@
   <script defer src="./components/standings.js?v=3"></script>
   <script defer src="./components/lap-timing.js?v=5"></script>
   <script defer src="./components/rival-tag.js"></script>
-  <script defer src="./preview-traces.js?v=6"></script>
+  <script defer src="./preview-traces.js?v=7"></script>
   <script defer src="./preview-map.js?v=4"></script>
   <script defer src="./preview-race.js?v=2"></script>
   <script defer src="./preview-rivals.js?v=2"></script>
   <script defer src="./preview-inputs.js?v=2"></script>
   <script defer src="./preview-dial.js"></script>
   <script defer src="./preview-sessions.js?v=3"></script>
-  <script defer src="./preview.js?v=18"></script>
+  <script defer src="./components/powertrain.js?v=3"></script>
+  <script defer src="./preview-sound.js?v=3"></script>
+  <script defer src="./preview-player.js?v=3"></script>
+  <script defer src="./preview.js?v=21"></script>
 </head>
 <body>
   <main>
@@ -152,13 +155,37 @@
       </div>
       <div class="timeline">
         <button type="button" id="play" aria-label="재생" title="재생"></button>
-        <input id="frame" type="range" aria-label="주행 프레임" min="0" max="779" value="318">
-        <div class="time"><output id="time" for="frame">05.30</output> / <span id="duration">13.00</span> s</div>
+        <input id="frame" type="range" aria-label="주행 프레임" min="0" max="779" value="0">
+        <div class="time"><output id="time" for="frame">00.00</output> / <span id="duration">13.00</span> s</div>
+        <button type="button" id="restart" aria-label="처음부터 재생" title="처음부터 재생">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/>
+          </svg>
+        </button>
       </div>
+      <div id="audio-controls" role="group" aria-label="주행 사운드">
+        <button type="button" id="mute" aria-label="음소거" aria-pressed="false" title="음소거">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+            <path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+            <path class="cross" d="m16 9 6 6m-6 0 6-6"/>
+          </svg>
+        </button>
+        <input id="volume" type="range" min="0" max="100" value="60" aria-label="음량">
+        <div id="audio-source" class="switch" role="group" aria-label="소리 비교" hidden>
+          <button type="button" data-value="recording" aria-pressed="false" title="해설과 주변 차량음이 섞인 원본 녹음">원본 녹음</button>
+          <button type="button" data-value="synth" aria-pressed="true" title="HUD 표시값으로 합성한 주행음">구현음</button>
+        </div>
+        <button type="button" id="compare" aria-pressed="false" title="현재 위치 부근의 3초를 원본 녹음과 구현음 순서로 재생" hidden>3초 비교</button>
+        <button type="button" id="engine-sound" aria-pressed="true">엔진음</button>
+        <button type="button" id="shift-sound" aria-pressed="true">변속음</button>
+        <a id="reference" href="https://www.youtube.com/watch?v=sEE1g3626BQ&amp;t=188s" target="_blank" rel="noopener noreferrer" title="현재 시점의 원본 영상 열기">원본 영상 <span aria-hidden="true">↗</span></a>
+      </div>
+      <p id="audio-error" role="status" hidden>이 브라우저에서 주행 사운드를 재생할 수 없습니다.</p>
       <div class="samples" role="group" id="samples" aria-label="영상 표본">
         <button type="button" data-value="105" aria-pressed="false">변속 직전 <span>1.75초</span></button>
         <button type="button" data-value="150" aria-pressed="false">직선 <span>2.5초</span></button>
-        <button type="button" data-value="318" aria-pressed="true">가속 <span>5.3초</span></button>
+        <button type="button" data-value="318" aria-pressed="false">가속 <span>5.3초</span></button>
         <button type="button" data-value="450" aria-pressed="false">제동 <span>7.5초</span></button>
         <button type="button" data-value="690" aria-pressed="false">코너 <span>11.5초</span></button>
         <button type="button" data-value="238" data-race-sample aria-pressed="false" hidden>첫 격차 <span>3.97초</span></button>
