@@ -8,3 +8,11 @@
 /.qa-*.b64
 __pycache__/
 *.pyc
+
+# Unreal Engine build products
+/Unreal/MapleDrive/Binaries/
+/Unreal/MapleDrive/DerivedDataCache/
+/Unreal/MapleDrive/Intermediate/
+/Unreal/MapleDrive/Saved/
+/Unreal/MapleDrive/.vs/
+/Unreal/MapleDrive/*.sln*

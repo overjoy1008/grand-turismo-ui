@@ -1,0 +1,37 @@
+Maple course 1180.36 m, verify 0
+Maple PASS W acceleration
+Maple PASS E upshift MT
+Maple PASS Q downshift blip
+Maple PASS M auto
+Maple PASS pedal overlap within 2 of 84
+Maple F432 S103.15 y-0.71 kph103.5 g3 pedal0.833 cut0.000 brake0.167 wheel0.00
+Maple PASS brake after 6 frames at 30 Hz
+Maple F444 S108.77 y-0.77 kph97.5 g3 pedal0.000 cut0.000 brake1.000 wheel0.00
+Maple PASS S ABS
+Maple PASS D right
+Maple PASS A left
+Maple PASS Space handbrake
+Maple PASS P pause
+Maple PASS P resume H hide
+Maple PASS T recover
+Maple PASS R reverse
+Maple PASS Enter reset
+Maple PASS analog triggers and stick
+Maple PASS pad axes neutral
+Maple PASS pad bottom shift up
+Maple PASS pad left shift down
+Maple PASS pad D-pad up mode
+Maple PASS pad right handbrake
+Maple PASS pad top reverse
+Maple PASS pad D-pad down recover
+Maple PASS pad view help
+Maple PASS pad menu pause
+Maple PASS pad menu resume
+Maple PASS overrev and reverse interlock
+Maple shift 3-4 56 / 84
+Maple shift 3-4 84 / 84
+Maple shift 3-4 0 / 84
+Maple PASS 3-4 cut at 30 Hz
+Maple lap 99.492 s max offset 0.27 m
+Maple PASS full circuit and lap clock
+Maple finished failures=0
