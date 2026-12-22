@@ -29,6 +29,23 @@ const DrivePath = (() => {
     return at(n) + (s - n) * (at(n + 1) - at(n));
   }
 
+  // Side-of-road cues from the bonnet view. Blend back into the inferred
+  // line between sightings. The second lap takes a different line.
+  const edges = [
+    [165,0],[210,-3.7],[266,0],[340,-2.6],[400,0],
+    [445,0],[494,-4.7],[537,3.6],[590,-5.25],[633,-4.8],
+    [688,-2.7],[718,2.8],[780,0],
+    [1390,0],[1450,-3.5],[1515,0],[1580,-2.4],[1660,0],
+    [1740,-2.6],[1786,3.3],[1838,-5.1],[1899,-4.2],[1950,0]
+  ];
+  function line(s, base) {
+    const i = edges.findIndex(([at]) => at > s);
+    if (i<=0) return base;
+    const [a, left] = edges[i-1], [b, right] = edges[i];
+    const w = .5-.5*Math.cos(Math.PI*(s-a)/(b-a));
+    return (left || base)*(1-w) + (right || base)*w;
+  }
+
   function timeline(frames, firstFinish, secondFinish) {
     const distances = new Float64Array(frames.length);
     for (let i = 1; i < frames.length; i++) {
@@ -42,9 +59,11 @@ const DrivePath = (() => {
           (distances[secondFinish] - distances[firstFinish]);
       const turn = heading(s + 12) - heading(s - 12);
       const motion = Math.min(1, kmh / 60);
-      const yaw = heading(s) + .055 * steer * motion;
-      const offset = 2.45 * Math.exp(-Math.max(0, s + 32) / 76) +
+      const base = 2.45 * Math.exp(-Math.max(0, s + 32) / 76) +
         2.4 * Math.sin(turn) - 1.5 * (heading(s + 48) - heading(s + 28));
+      const offset = line(s,base);
+      const slope = (line(s+6,base)-line(s-6,base))/12;
+      const yaw = heading(s) + (.055 * steer + Math.atan(slope)) * motion;
       const bump = motion * (Math.sin(s * 2) + Math.sin(s * 3.4) * .4);
       return {s, yaw, frame, offset, turn, bump, pitch: motion * (brake * 12 - load * 4)};
     });
@@ -62,9 +81,10 @@ const DrivePath = (() => {
       from = d;
       const h = heading(d) - yaw;
       if (Math.abs(h) > Math.PI * .53) break;
-      result.push({x, z, sin: Math.sin(h), cos: Math.cos(h), d: wrap(d)});
+      result.push({x, z, sin: Math.sin(h), cos: Math.cos(h), d: wrap(d), station:d});
     }
     return result;
   }
-  return {timeline, sections, heading};
+  const isPit = d => d >= 1152 || d < 104;
+  return {timeline, sections, heading, isPit};
 })();

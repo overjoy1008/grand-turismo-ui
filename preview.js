@@ -103,7 +103,18 @@ const sceneOptions = document.querySelector("#scene");
 const scenery = document.querySelector("#track");
 const bodywork = document.querySelector("#bonnet");
 const sceneButtons = [...sceneOptions.querySelectorAll("button")];
-let driveFrames, drawTrack, drawBonnet;
+const bodyControls = document.querySelector("#body-controls");
+const bodyOptions = {};
+for (const button of bodyControls.querySelectorAll("button")) {
+  const name = button.dataset.body;
+  bodyOptions[name] = pressed(button);
+  button.addEventListener("click", () => {
+    bodyOptions[name] = !bodyOptions[name];
+    button.setAttribute("aria-pressed", String(bodyOptions[name]));
+    updateScene();
+  });
+}
+let driveFrames, shadeZones, drawTrack, drawBonnet;
 for (const button of sceneButtons) {
   const layers = initialParams.get("scene")?.split(",");
   button.setAttribute("aria-pressed", String(layers?.includes(button.dataset.scene) ?? false));
@@ -118,6 +129,8 @@ function updateScene() {
   sceneOptions.hidden = instruments.dataset.view !== "both" || !!(clip && !clip.cornerAt);
   scenery.hidden = sceneOptions.hidden || !pressed(sceneButtons[0]);
   bodywork.hidden = sceneOptions.hidden || !pressed(sceneButtons[1]);
+  bodyControls.hidden = bodywork.hidden;
+  instruments.classList.toggle("inspect-body", !bodywork.hidden && !bodyOptions.hud);
   surface.hidden = !scenery.hidden;
   drawScene(autumnFrame(clip, frameSlider.valueAsNumber) + autumnLead);
 }
@@ -125,8 +138,9 @@ function updateScene() {
 function drawScene(frame) {
   if (scenery.hidden && bodywork.hidden) return;
   driveFrames ??= DrivePath.timeline(drivingSound.trace(reviewClips.lap2).frames, 3598, 6590);
-  if (!scenery.hidden) (drawTrack ??= createTrack(scenery, reviewClips.lap2.cues))(driveFrames[frame]);
-  if (!bodywork.hidden) (drawBonnet ??= createBonnet(bodywork))(driveFrames[frame]);
+  shadeZones ??= BodyLight.build(driveFrames);
+  if (!scenery.hidden) (drawTrack ??= createTrack(scenery, reviewClips.lap2.cues, shadeZones))(driveFrames[frame]);
+  if (!bodywork.hidden) (drawBonnet ??= createBonnet(bodywork, shadeZones))(driveFrames[frame], bodyOptions);
 }
 let lastVolume = volume.valueAsNumber;
 let sourceKey = null;

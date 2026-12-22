@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./components/race.css?v=4">
   <link rel="stylesheet" href="./components/lap-timing.css?v=5">
   <link rel="stylesheet" href="./components/rival-tag.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=34">
+  <link rel="stylesheet" href="./preview.css?v=35">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js?v=2"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -44,11 +44,13 @@
   <script defer src="./components/tire-friction.js?v=2"></script>
   <script defer src="./preview-sound.js?v=11"></script>
   <script defer src="./preview-player.js?v=13"></script>
-  <script defer src="./components/drive-path.js"></script>
+  <script defer src="./components/drive-path.js?v=2"></script>
+  <script defer src="./components/body-light.js"></script>
+  <script defer src="./components/fender-mirrors.js"></script>
   <script defer src="./components/track-scenery.js"></script>
-  <script defer src="./components/track.js"></script>
-  <script defer src="./components/bonnet.js"></script>
-  <script defer src="./preview.js?v=31"></script>
+  <script defer src="./components/track.js?v=2"></script>
+  <script defer src="./components/bonnet.js?v=2"></script>
+  <script defer src="./preview.js?v=32"></script>
 </head>
 <body>
   <main>
@@ -180,6 +182,12 @@
             <path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/>
           </svg>
         </button>
+      </div>
+      <div id="body-controls" class="switch" role="group" aria-label="차체 비교" hidden>
+        <button type="button" data-body="paint" aria-pressed="true">도장 반사</button>
+        <button type="button" data-body="mirrors" aria-pressed="true">미러</button>
+        <button type="button" data-body="motion" aria-pressed="true">차체 진동</button>
+        <button type="button" data-body="hud" aria-pressed="true">HUD 표시</button>
       </div>
       <div id="audio-controls" role="group" aria-label="주행 사운드">
         <button type="button" id="mute" aria-label="음소거" aria-pressed="false" title="음소거">

@@ -1,11 +1,11 @@
-function createTrack(canvas, cues) {
+function createTrack(canvas, cues, zones) {
   const c = canvas.getContext("2d", {alpha:false});
   const red = cues[0][0], green = cues.at(-1)[0];
   const {trees,hills,grain,stand} = createScenery();
   const grit = c.createPattern(grain,"repeat");
   const focus = 1240;
   let horizon;
-  const straight = d => d >= 1152 || d < 104;
+  const straight = DrivePath.isPit;
   function point(p,x,y=0) {
     const k = focus / Math.max(.65, p.z - x * p.sin);
     return [960 + (p.x + x * p.cos) * k, horizon + (1.52 - y) * k];
@@ -70,10 +70,24 @@ function createTrack(canvas, cues) {
     }
     if(p.d===0) {
       band(p,{...p,z:p.z+.42},-6,6,"#fffcf0");
-      band(p,{...p,z:p.z+2.6},-10,10,"#10142375");
     }
-    if(!pit && p.d%36===0) {
-      polygon("#14233738",point(p,-10),point(q,-10),point(q,-1.3),point(p,-3));
+    for (const zone of zones) {
+      if (zone.from >= q.station) break;
+      if (zone.to <= p.station) continue;
+      const slice = distance => {
+        const t = (distance-p.station)/4;
+        return {x:p.x+(q.x-p.x)*t, z:p.z+(q.z-p.z)*t,
+          sin:p.sin+(q.sin-p.sin)*t, cos:p.cos+(q.cos-p.cos)*t};
+      };
+      const a = zone.from <= p.station ? near : slice(zone.from);
+      const b = zone.to >= q.station ? q : slice(zone.to);
+      band(a,b,-9.6,9.6,zone.type===1 ? "#0a152997" : "#061127ba");
+      if(zone.type===1) {
+        for(let x=-8;x<9;x+=2) {
+          const w = .7 + .5*Math.sin(x*19+p.d);
+          band(a,b,x,x+w,"#f6e0be32");
+        }
+      }
     }
   }
   function grandstand(p,q) {

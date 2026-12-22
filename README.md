@@ -8,7 +8,15 @@
 | --- | --- |
 | ![출발등과 흰 보닛](docs/media/drive-grid.jpg) | ![단풍과 연석이 보이는 좌회전](docs/media/drive-bend.jpg) |
 
-전체 화면에서 **트랙**과 **보닛**을 따로 켜고 끌 수 있다. 노면과 주변 풍경은 두 바퀴의 속도와 진행 방향에 따라 움직인다. 보닛과 원형 미러는 같은 시점에 고정했다. 출발 전 외부 카메라 전환과 상대 차량은 생략했다. 도로와 건물, 반사광은 영상 구도를 참고해 그린 근사치다.
+전체 화면에서 **트랙**과 **보닛**을 따로 켜고 끌 수 있다. 보닛을 켜면 재생 막대 아래에서 **도장 반사 · 미러 · 차체 진동 · HUD 표시**를 각각 전환할 수 있다. HUD 표시를 끄면 계기판에 가렸던 보닛 중앙과 이음선이 드러난다.
+
+| [왼쪽 미러와 연석 · F1850](http://127.0.0.1:4197/?clip=lap2&scene=track,bonnet&frame=1850#original) | [그늘을 벗어나는 보닛 · F2120](http://127.0.0.1:4197/?clip=lap2&scene=track,bonnet&frame=2120#original) |
+| --- | --- |
+| ![왼쪽 미러에 비친 흰색 경계선과 연석](docs/media/drive-mirror.jpg) | ![흰 도장 위를 지나가는 그림자](docs/media/drive-shade.jpg) |
+
+[그늘 진입부터 재생](http://127.0.0.1:4197/?clip=lap2&scene=track,bonnet&frame=2070#original) · [원본 비교와 측정값](references/validation.md#보닛과-펜더-미러)
+
+도로와 건물, 도장 반사는 영상 구도를 참고해 그렸다. 미러에는 지나온 노면과 그늘이 비친다. 외부 카메라 전환과 상대 차량은 생략했다.
 
 [원본의 흰색 240ZG 경기](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s)는 총 6랩이다. [4랩에서 6랩으로 넘어가는 편집](https://www.youtube.com/watch?v=sEE1g3626BQ&t=338s) 뒤 [오른쪽 기록표](https://www.youtube.com/watch?v=sEE1g3626BQ&t=343s)에 5랩 기록 0:47.213이 나온다. [경기 결과](https://www.youtube.com/watch?v=sEE1g3626BQ&t=369s)에서 4위를 확인할 수 있다.
 
