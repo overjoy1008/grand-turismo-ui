@@ -6,6 +6,24 @@
 
 [몬자 RPM](https://overjoy1008.github.io/grand-turismo-ui/?view=revs&clip=dial#original) · [쓰쿠바 페달](https://overjoy1008.github.io/grand-turismo-ui/?view=center&clip=tsukuba#original) · [모션 패드](https://overjoy1008.github.io/grand-turismo-ui/?view=center&clip=pad#original) · [실측 표본 목록](validation.json)
 
+## 노면과 속도감
+
+[원본 그리드와 가속](https://www.youtube.com/watch?v=sEE1g3626BQ&t=185s)과 [구현 화면](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=230#original)을 1920×1080, 60Hz 주행 프레임 기준으로 비교했다. 브라우저의 실제 표시 프레임률은 기기 성능에 따라 달라진다.
+
+| 측정 항목 | 원본 | 구현 |
+| --- | ---: | ---: |
+| 정차 F230의 아스팔트 미세 명암 변화 | 8.0 | 8.0 |
+| 가속 F450의 같은 영역 | 1.0 | 0.9 |
+| F450 출발선 두 줄의 중심 높이 | 약 738px | 약 739px |
+| F1850 → F1851, y=720~743의 아래쪽 이동량 | 7.3px | 7.7px |
+| F1850 → F1851, y=820~843의 아래쪽 이동량 | 18.5px | 18.2px |
+
+**아스팔트**  x=740~939, y=845~884를 흑백으로 읽고 5×5 가우시안 블러(σ=1)를 뺀 잔차의 표준편차를 측정했다. [노면 질감](../components/asphalt.js)은 크기가 다른 골재와 얼룩을 고정된 좌표에 생성한다. 가까운 부분은 입자가 크게 보이고, 속도가 오르면 진행 방향의 앞뒤 표본을 섞어 잔입자 대비를 낮춘다. 좁은 화면에서는 질감 계산 해상도를 낮춘다.
+
+**속도감**  F410~470에서 4프레임마다 출발선의 두 흰 줄을 읽어 출발 거리와 직선 구간의 소실점 높이를 맞췄다. [연석 구간 원본](https://www.youtube.com/watch?v=sEE1g3626BQ&t=212s)과 [구현 화면](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=1850#original)의 x=510~1479에서 두 높이별로 최대 60개 특징점을 추적해 다음 프레임까지의 세로 이동량 중앙값을 비교했다. 표는 해당 구간의 표본이며 전체 코스의 속도 오차를 나타내지 않는다.
+
+**연석과 타이어 자국**  F1824~1885의 왼쪽 연석에서 파란색이 약 4프레임 주기로 반복된다. 이 구간의 속도에서 역산한 한 색당 약 0.83m를 [연석과 미러](../components/road-surface.js)에 함께 적용했다. [타이어 자국](../components/tire-marks.js)은 코너별로 주행 경로와 제동 위치를 추정해 폭과 농도가 다른 흔적을 겹쳤다. 연석의 실측 길이와 실제 차량별 경로는 확보하지 못했다.
+
 ## 보닛과 펜더 미러
 
 [출발 직전](https://www.youtube.com/watch?v=sEE1g3626BQ&t=185s)부터 흰 차의 보닛이 보이는 구간을 1920×1080, 60fps로 비교했다. 미리보기 F0은 원본 3분 2초다. 아래 색상은 보닛 좌우의 두 영역에서 읽은 평균 RGB다. 각 영역은 x=810과 1110을 중심으로 가로 30px, 세로는 y=943~953이며 가로 2px 간격으로 표본을 뽑았다. 영상 압축과 조명에 따라 달라지는 화면 색상이다.

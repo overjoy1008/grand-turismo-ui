@@ -214,7 +214,7 @@ function createBonnet(canvas, zones) {
     ctx.translate(960+x,60+y);
     ctx.rotate(angle);
     ctx.translate(-960,-900);
-    if (options.mirrors) FenderMirrors.draw(ctx,state,zones,light);
+    if (options.mirrors) FenderMirrors.draw(ctx,state,zones,light,options);
     finish(light,false,options.paint);
     for (const zone of light.nearby) {
       const leaves = zone.type===1;

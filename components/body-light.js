@@ -15,16 +15,22 @@ const BodyLight = (() => {
   const clamp = x => Math.min(1, Math.max(0,x));
 
   function build(frames) {
-    return spans.map(([start,end,type=0]) => ({
-      from: frames[start].s + 1.38, to: frames[end].s + 1.38, type
-    }));
+    return spans.map(([start,end,type=0]) => {
+      const from = frames[start].s + 1.38, to = frames[end].s + 1.38;
+      // Unlike the elevated bonnet, the pavement receives the gantry
+      // shadow just beyond the double line, in the same place every lap.
+      const crossing = Math.round(from/1240)*1240;
+      const gantry = Math.abs(from-crossing)<1;
+      return {from,to,type,roadFrom:gantry ? crossing+.82 : from,
+        roadTo:gantry ? crossing+1.95 : to};
+    });
   }
 
   function pose(state) {
     const {s, pitch, turn, bump} = state;
     // Rigid bonnet camera. Most of the suspension travel is in the road
     // projection. Leave only subpixel mount movement relative to the HUD.
-    const running = clamp((s+32)/20);
+    const running = clamp((s-DrivePath.grid)/20);
     const roll = Math.sin(turn) * running;
     return {
       x: -.42 * roll,

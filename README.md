@@ -12,7 +12,15 @@
 | --- | --- |
 | ![출발등과 흰 보닛](docs/media/drive-grid.jpg) | ![단풍과 연석이 보이는 좌회전](docs/media/drive-bend.jpg) |
 
-전체 화면에서 **트랙**과 **보닛**을 따로 켜고 끌 수 있다. 보닛을 켜면 재생 막대 아래에서 **도장 반사 · 미러 · 차체 진동 · HUD 표시**를 각각 전환할 수 있다. HUD 표시를 끄면 계기판에 가렸던 보닛 중앙과 이음선이 드러난다.
+트랙을 켜면 재생 막대 아래에서 **아스팔트 질감 · 타이어 자국 · 연석**을 각각 전환할 수 있다. [정차부터 가속까지](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=230#original) 노면 입자가 어떻게 달라지는지 보고, [왼쪽 연석 진입](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=1800#original)에서 파란색과 흰색이 지나가는 간격을 비교할 수 있다.
+
+| [우측 연석 · F1940](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=1940#original) | [역광 속 타이어 자국 · F3120](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=3120#original) |
+| --- | --- |
+| ![코너 안쪽의 청백색 연석](docs/media/drive-curb.jpg) | ![비스듬한 햇빛을 받는 노면과 타이어 자국](docs/media/drive-rubber.jpg) |
+
+[노면과 속도감 측정 결과](references/validation.md#노면과-속도감) · [출발선 통과](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=410#original) · [2랩 첫 코너](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=3860#original)
+
+보닛을 켜면 **도장 반사 · 미러 · 차체 진동 · HUD 표시**도 각각 전환할 수 있다. HUD 표시를 끄면 계기판에 가렸던 보닛 중앙과 이음선이 드러난다.
 
 | [왼쪽 미러와 연석 · F1850](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=1850#original) | [그늘을 벗어나는 보닛 · F2120](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track,bonnet&frame=2120#original) |
 | --- | --- |

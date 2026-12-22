@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./components/race.css?v=4">
   <link rel="stylesheet" href="./components/lap-timing.css?v=5">
   <link rel="stylesheet" href="./components/rival-tag.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=35">
+  <link rel="stylesheet" href="./preview.css?v=36">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js?v=2"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -44,13 +44,16 @@
   <script defer src="./components/tire-friction.js?v=2"></script>
   <script defer src="./preview-sound.js?v=11"></script>
   <script defer src="./preview-player.js?v=13"></script>
-  <script defer src="./components/drive-path.js?v=2"></script>
-  <script defer src="./components/body-light.js"></script>
-  <script defer src="./components/fender-mirrors.js"></script>
-  <script defer src="./components/track-scenery.js"></script>
-  <script defer src="./components/track.js?v=2"></script>
-  <script defer src="./components/bonnet.js?v=2"></script>
-  <script defer src="./preview.js?v=32"></script>
+  <script defer src="./components/drive-path.js?v=3"></script>
+  <script defer src="./components/asphalt.js"></script>
+  <script defer src="./components/road-surface.js"></script>
+  <script defer src="./components/tire-marks.js"></script>
+  <script defer src="./components/body-light.js?v=2"></script>
+  <script defer src="./components/fender-mirrors.js?v=2"></script>
+  <script defer src="./components/track-scenery.js?v=2"></script>
+  <script defer src="./components/track.js?v=3"></script>
+  <script defer src="./components/bonnet.js?v=3"></script>
+  <script defer src="./preview.js?v=33"></script>
 </head>
 <body>
   <main>
@@ -182,6 +185,11 @@
             <path d="M3 11a9 9 0 1 1 2.2 7M3 4v7h7"/>
           </svg>
         </button>
+      </div>
+      <div id="road-controls" class="switch" role="group" aria-label="노면 비교" hidden>
+        <button type="button" data-road="asphalt" aria-pressed="true">아스팔트 질감</button>
+        <button type="button" data-road="rubber" aria-pressed="true">타이어 자국</button>
+        <button type="button" data-road="curbs" aria-pressed="true">연석</button>
       </div>
       <div id="body-controls" class="switch" role="group" aria-label="차체 비교" hidden>
         <button type="button" data-body="paint" aria-pressed="true">도장 반사</button>

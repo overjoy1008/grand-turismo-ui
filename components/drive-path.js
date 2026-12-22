@@ -2,6 +2,9 @@
 // line. These are fitted tangents, not the map's schematic x/y coordinates.
 const DrivePath = (() => {
   const length = 1240;
+  // Distance fitted to both timing stripes at F410..470. Keep the two
+  // measured lap crossings fixed when rescaling the standing start.
+  const grid = -36.1;
   const headings = [
     [0,0],[95,0],[121,3],[143,12],[158,30],[175,76],[190,121],[208,145],
     [244,158],[272,160],[305,151],[347,127],[370,96],[390,61],[423,31],
@@ -54,18 +57,18 @@ const DrivePath = (() => {
     return frames.map(({kmh, steer, brake, load}, frame) => {
       // Keep the same gantry at both measured crossings despite rounded mph.
       const s = frame <= firstFinish
-        ? distances[frame] / distances[firstFinish] * (length + 32) - 32
+        ? distances[frame] / distances[firstFinish] * (length - grid) + grid
         : length + (distances[frame] - distances[firstFinish]) * length /
           (distances[secondFinish] - distances[firstFinish]);
       const turn = heading(s + 12) - heading(s - 12);
       const motion = Math.min(1, kmh / 60);
-      const base = 2.45 * Math.exp(-Math.max(0, s + 32) / 76) +
+      const base = 2.45 * Math.exp(-Math.max(0, s - grid) / 76) +
         2.4 * Math.sin(turn) - 1.5 * (heading(s + 48) - heading(s + 28));
       const offset = line(s,base);
       const slope = (line(s+6,base)-line(s-6,base))/12;
       const yaw = heading(s) + (.055 * steer + Math.atan(slope)) * motion;
       const bump = motion * (Math.sin(s * 2) + Math.sin(s * 3.4) * .4);
-      return {s, yaw, frame, offset, turn, bump, pitch: motion * (brake * 12 - load * 4)};
+      return {s, yaw, frame, kmh, offset, turn, bump, pitch: motion * (brake * 12 - load * 4)};
     });
   }
 
@@ -86,5 +89,5 @@ const DrivePath = (() => {
     return result;
   }
   const isPit = d => d >= 1152 || d < 104;
-  return {timeline, sections, heading, isPit};
+  return {timeline, sections, heading, isPit, grid};
 })();

@@ -14,6 +14,58 @@ const [light, mirrors] = compileFunction(
     readFileSync(join(__dirname, "../components", name + ".js"), "utf8")).join("\n") +
   "\nreturn [BodyLight, FenderMirrors];", ["DrivePath"])(path);
 const zones = light.build(drive);
+const [road, asphalt, rubber] = compileFunction(
+  ["road-surface", "asphalt", "tire-marks"].map(name =>
+    readFileSync(join(__dirname, "../components", name + ".js"), "utf8")).join("\n") +
+  "\nreturn [RoadSurface, Asphalt, TireMarks];", ["DrivePath"])(path);
+
+test("start line follows the measured F410..470 projection, clear of the gantry shadow", () => {
+  const reference = [665,668,672,676,682,687,694,703,712,724,738,755,777,806,846,895];
+  reference.forEach((y,i) => {
+    const state = drive[410+i*4];
+    const center = asphalt.horizon(state)+asphalt.focal*asphalt.height/(.21-state.s);
+    assert.ok(Math.abs(center-y)<6);
+  });
+  for (const crossing of [0,1240,2480]) {
+    const zone = zones.find(z => Math.abs(z.from-crossing)<1);
+    assert.ok(zone.roadFrom>crossing+.42 && zone.roadTo>zone.roadFrom);
+  }
+});
+
+test("stationary grain locks to the same ground and spreads faster near the camera", () => {
+  const pose = asphalt.camera(drive[230]);
+  assert.deepEqual(pose,asphalt.camera(drive[252]));
+  const scan = y => asphalt.scan(pose,y);
+  assert.ok(Math.abs(scan(200).dx - 2*scan(400).dx)<1e-9);
+  const a=asphalt.camera({...drive[450],s:0}), b=asphalt.camera({...drive[450],s:1240});
+  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<1e-8);
+});
+
+test("the left curb repeats about every four frames on the F1850 straight", () => {
+  let changes=0;
+  for (let f=1824;f<1885;f++) {
+    const d=drive[f].s;
+    assert.ok(road.hasCurb(d,-1) && !road.hasCurb(d,1));
+    changes+=Number(road.white(d)!==road.white(drive[f+1].s));
+  }
+  assert.ok(changes>=29 && changes<=32);
+  assert.ok(road.hasCurb(drive[1940].s,1));
+  assert.ok(!road.hasCurb(0,-1) && !road.hasCurb(0,1));
+});
+
+test("the rubber layer follows the circuit on both laps and after reverse seeks", () => {
+  const sample=rubber.create();
+  function row(f) {
+    const out=new Float32Array(960);
+    sample(out,path.sections(drive[f]),256,2);
+    assert.ok(out.every(v=>v>=0 && v<=39));
+    return out;
+  }
+  const first=row(1530);
+  assert.ok(Math.max(...first)>Math.max(...row(230)));
+  for (const f of [900,1850,2477,3598,4246,6590,6770]) row(f);
+  assert.deepEqual(row(1530),first);
+});
 
 test("stationary bonnet and restrained motion at both mirror mounts", () => {
   const poses = drive.map(light.pose);
@@ -52,7 +104,7 @@ test("mirrors follow the travelled road through lap wrap and reverse seeks", () 
 
 test("stationary grid, both timing lines and full replay tail", () => {
   assert.equal(drive.length, 6771);
-  assert.ok(drive.slice(0, 253).every(p => p.s === -32 && !p.bump && !p.pitch));
+  assert.ok(drive.slice(0, 253).every(p => p.s === path.grid && !p.bump && !p.pitch));
   for (const [frame, metres] of [[3598,1240],[6590,2480]]) {
     assert.equal(drive[frame].s, metres);
     assert.ok(drive[frame-1].s < metres && drive[frame+1].s > metres);

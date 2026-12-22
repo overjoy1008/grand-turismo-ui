@@ -64,14 +64,6 @@ function createScenery() {
       for(const p of [x,x-4096]) c.drawImage(trees[Math.floor(rand()*5)],p,440-h,.85*h,h);
     }
   });
-  const grain=texture(512,512,c=>{
-    const pixels=c.createImageData(512,512);
-    for(let i=0;i<pixels.data.length;i+=4) {
-      const value=rand()>.54?255:0;
-      pixels.data.set([value,value,value,rand()*46],i);
-    }
-    c.putImageData(pixels,0,0);
-  });
   const stand=texture(384,196,c=>{
     c.fillStyle="#403e3d";
     c.fillRect(0,0,384,196);
@@ -88,5 +80,5 @@ function createScenery() {
       }
     }
   });
-  return {trees,hills,grain,stand};
+  return {trees,hills,stand};
 }

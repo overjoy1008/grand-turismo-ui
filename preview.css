@@ -72,8 +72,8 @@ header {
   z-index: -3;
 }
 #bonnet { z-index: -2; }
-#body-controls { margin-top: 10px; font-size: 13px; }
-#body-controls button { flex: 1; }
+:is(#body-controls, #road-controls) { margin-top: 10px; font-size: 13px; }
+:is(#body-controls, #road-controls) button { flex: 1; }
 #instruments.inspect-body > :not(#track, #bonnet) { visibility: hidden; }
 #instruments:not([data-view="both"]) :is(#track, #bonnet) { display: none; }
 #surface span {

@@ -1,14 +1,14 @@
 function createTrack(canvas, cues, zones) {
   const c = canvas.getContext("2d", {alpha:false});
   const red = cues[0][0], green = cues.at(-1)[0];
-  const {trees,hills,grain,stand} = createScenery();
-  const grit = c.createPattern(grain,"repeat");
-  const focus = 1240;
+  const {trees,hills,stand} = createScenery();
+  let asphalt;
+  const focus = Asphalt.focal;
   let horizon;
   const straight = DrivePath.isPit;
   function point(p,x,y=0) {
     const k = focus / Math.max(.65, p.z - x * p.sin);
-    return [960 + (p.x + x * p.cos) * k, horizon + (1.52 - y) * k];
+    return [960 + (p.x + x * p.cos) * k, horizon + (Asphalt.height - y) * k];
   }
   function polygon(color,...points) {
     c.fillStyle=color;
@@ -44,52 +44,7 @@ function createTrack(canvas, cues, zones) {
     c.fillStyle="#777441";
     c.fillRect(0,horizon,1920,600);
   }
-  function pavement(p,q) {
-    const pit=straight(p.d), alternate=p.d%8===0;
-    // Extend the base half a pixel through each seam at grazing angles.
-    const near={...p,z:p.z-.035};
-    // Stop at the walls. Extending grass past the turn radius folds the
-    // inner edge over the asphalt at the tightest part of the hairpin.
-    band(near,q,-10.4,10.4,"#77763e");
-    band(near,q,-6.6,6.6,"#595754");
-    for (const side of [-1,1]) {
-      band(near,q,side*6.56,side*(pit?10:7.6),pit?(side>0?"#27744c":"#254b40"):
-        (alternate?"#eee8db":"#2e446c"));
-      band(near,q,side*6.05,side*6.22,"#e7e2d8");
-      for(const x of [.95,2.96,4.6]) {
-        band(p,q,side*(x-.48),side*(x+.48),"#19171413");
-        band(p,q,side*(x-.22),side*(x+.19),"#1512110a");
-      }
-    }
-    if(pit && p.d>=1152 && p.d%12===0) {
-      const x=p.d%24===0?2.5:-2.5;
-      const mid={...p,z:p.z+1};
-      band(p,mid,x-1.15,x-1.06,"#eeeadd");
-      band(p,mid,x+1.06,x+1.15,"#eeeadd");
-      band(p,{...p,z:p.z+.10},x-1.15,x+1.15,"#eeeadd");
-    }
-    if(p.d===0) {
-      band(p,{...p,z:p.z+.42},-6,6,"#fffcf0");
-    }
-    for (const zone of zones) {
-      if (zone.from >= q.station) break;
-      if (zone.to <= p.station) continue;
-      const slice = distance => {
-        const t = (distance-p.station)/4;
-        return {x:p.x+(q.x-p.x)*t, z:p.z+(q.z-p.z)*t,
-          sin:p.sin+(q.sin-p.sin)*t, cos:p.cos+(q.cos-p.cos)*t};
-      };
-      const a = zone.from <= p.station ? near : slice(zone.from);
-      const b = zone.to >= q.station ? q : slice(zone.to);
-      band(a,b,-9.6,9.6,zone.type===1 ? "#0a152997" : "#061127ba");
-      if(zone.type===1) {
-        for(let x=-8;x<9;x+=2) {
-          const w = .7 + .5*Math.sin(x*19+p.d);
-          band(a,b,x,x+w,"#f6e0be32");
-        }
-      }
-    }
-  }
+  const surface = RoadSurface.create(c,band);
   function grandstand(p,q) {
     const x=12;
     band(p,q,x,x,"#514e4b",1,6.7);
@@ -211,24 +166,27 @@ function createTrack(canvas, cues, zones) {
     }
     c.restore();
   }
-  return state=>{
-    horizon=544-state.pitch+state.bump;
+  return (state,options)=>{
+    horizon=Asphalt.horizon(state);
     sky(state);
+    surface.prepare(state,horizon);
     const rows=DrivePath.sections(state);
     for(let i=rows.length-2;i>=0;i--) {
       const p=rows[i],q=rows[i+1];
-      pavement(p,q);
+      surface.pavement(p,q,zones,options);
       roadside(p,q,-1);
       roadside(p,q,1);
       if(p.d===0) bridge(p,state.frame);
     }
-    for (const [y,h,rate,alpha] of [[16,40,2,.17],[56,58,6,.28],[114,110,16,.4],[224,150,44,.58],[374,240,95,.72]]) {
+    if (options.asphalt || options.rubber) {
       c.save();
-      const shift=Math.floor(state.s*rate)%512;
-      c.translate(0,shift);
-      c.fillStyle=grit;
-      c.globalAlpha=alpha;
-      c.fillRect(0,horizon+y-shift,1920,h);
+      // Restrict the grain to the drivable surface and its painted edges.
+      c.beginPath();
+      for (const row of rows) c.lineTo(...point(row,-7.02));
+      for (let i=rows.length-1;i>=0;i--) c.lineTo(...point(rows[i],7.02));
+      c.closePath();
+      c.clip();
+      (asphalt ??= Asphalt.create())(c,state,horizon,rows,options);
       c.restore();
     }
     const mist=c.createLinearGradient(0,horizon-175,0,horizon+150);

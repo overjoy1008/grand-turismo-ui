@@ -17,12 +17,12 @@ const FenderMirrors = (() => {
       from = station;
       const d = (station % 1240 + 1240) % 1240;
       result.push({y, center, depth, d, station, pit: DrivePath.isPit(d),
-        shade: zones.some(zone => station >= zone.from && station < zone.to)});
+        shade: zones.some(zone => station >= zone.roadFrom && station < zone.roadTo)});
     }
     return result;
   }
 
-  function glass(ctx, side, rows) {
+  function glass(ctx, side, rows, options) {
     for (const {y, center, depth, d, station, pit, shade} of rows) {
       const scale = focal / depth;
       const x = offset => (center + offset - side*.91)*scale - side*34;
@@ -40,11 +40,18 @@ const FenderMirrors = (() => {
       for (const edge of [-1,1]) {
         const strip = (a,b,color) => edge>0 ? line(a,b,color) : line(-b,-a,color);
         strip(6.05,6.22,white);
-        strip(6.56,7.6,pit ? "#205438" : d%8 < 4 ? white : "#27324e");
-        strip(7.6,10,pit ? "#205438" : "#6a5b2e");
+        if (pit) strip(6.56,10,"#205438");
+        else {
+          strip(6.22,8.04,"#302f32");
+          if (options.curbs && RoadSurface.hasCurb(d,edge)) {
+            strip(6.22,6.99,RoadSurface.white(d) ? white : shade ? "#202538" : "#344465");
+          }
+          strip(8.04,10,"#6a5b2e");
+        }
         strip(10,16,shade ? "#343337" : "#918b80");
       }
-      if (d<.42) line(-6,6,white);
+      if (d<.42 && (d<.148 || d>.272)) line(-6,6,white);
+      if (d>=76 && d<132 && d%4<2.08) line(-.51,-.34,white);
       if (d>=1152 && d%12<1) {
         const grid = d%24<12 ? 2.5 : -2.5;
         if (d%12<.12) line(grid-1.15,grid+1.15,white);
@@ -55,7 +62,7 @@ const FenderMirrors = (() => {
     }
   }
 
-  function draw(ctx, state, zones, light) {
+  function draw(ctx, state, zones, light, options) {
     const rear = rows(state,zones);
     const support = stalkShape();
     for (const side of [-1,1]) {
@@ -80,7 +87,7 @@ const FenderMirrors = (() => {
       ctx.beginPath();
       ctx.arc(0,0,radius,0,Math.PI*2);
       ctx.clip();
-      glass(ctx,side,rear);
+      glass(ctx,side,rear,options);
       const vignette = ctx.createRadialGradient(0,0,14,0,0,30);
       vignette.addColorStop(0,"#e5e1d803");
       vignette.addColorStop(.8,"#07070908");
