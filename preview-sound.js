@@ -164,8 +164,8 @@ const drivingSound = (() => {
     });
     return {profile, frames, fps: 60};
   }
-  function render(input) {
-    const motor = Powertrain.render(input);
+  function gridFilter(input, rate) {
+    let low = 0;
     // Stationary launch has less engine energy under the cue than the
     // full-load driving excerpt. Keep this trim off the HUD channel.
     if (input.clip?.cues) {
@@ -173,22 +173,53 @@ const drivingSound = (() => {
       const start = input.clip.cues[3][0] / input.fps;
       // The grid recording has less upper exhaust buzz than the moving car.
       // Open the filter as the last pulse becomes a sustained note.
-      let low = 0;
       // Blend the launch and driving levels over one second, without
       // crossfading two engines or attenuating the shared audio bus.
-      for (let i = 0; i < motor.engine.length; i++) {
-        const p = clamp(i / motor.rate - end + .5, 0, 1);
-        const release = clamp((i / motor.rate - start) / .75, 0, 1);
+      return (sample, i) => {
+        const p = clamp(i / rate - end + .5, 0, 1);
+        const release = clamp((i / rate - start) / .75, 0, 1);
         const grid = 1 - release * release * (3 - 2 * release);
-        low += .055 * (motor.engine[i] - low);
-        const filtered = motor.engine[i] + grid * (low - motor.engine[i]);
-        motor.engine[i] = filtered * (.68 + .32 * p * p * (3 - 2 * p)) * (1 - .16 * grid);
-      }
+        low += .055 * (sample - low);
+        const filtered = sample + grid * (low - sample);
+        return filtered * (.68 + .32 * p * p * (3 - 2 * p)) * (1 - .16 * grid);
+      };
     }
+    return x => x;
+  }
+
+  function render(input) {
+    const motor = Powertrain.render(input);
+    const filter = gridFilter(input, motor.rate);
+    for (let i = 0; i < motor.engine.length; i++) motor.engine[i] = filter(motor.engine[i], i);
     const sound = {...motor, tires: TireFriction.render(input, motor.rate)};
     if (input.clip?.cues) sound.hud = HudSound.render(input.clip, motor.rate, motor.engine.length);
     return sound;
   }
 
-  return {key, trace, audition, render};
+  // Carry every filter, oscillator, RNG and outstanding gear transient across
+  // calls. The caller supplies one frame of look-ahead, as in the offline mix.
+  function stream(clip, fps = 60, profile = profiles.autumn) {
+    const {rate} = Powertrain;
+    const filter = gridFilter({clip, fps}, rate);
+    const tires = TireFriction.frameWriter(profile, fps, rate);
+    const hud = clip?.cues && HudSound.render(clip, rate, Math.ceil((clip.cues.at(-1)[0] / clip.fps + 2) * rate));
+    const pending = new Float32Array(rate);
+    let write, previous, f = 0;
+    return (a, b = a) => {
+      write ??= Powertrain.frameWriter(profile, fps, a);
+      const start = Math.round(f * rate / fps);
+      const n = Math.round((f + 1) * rate / fps) - start;
+      const engine = new Float32Array(n), left = new Float32Array(n), right = new Float32Array(n);
+      write(a, b, previous?.gear ?? a.gear, f, engine, pending, start);
+      tires(a, previous, f, left, right, start);
+      for (let j = 0; j < n; j++) engine[j] = filter(engine[j], start + j);
+      const shifts = pending.slice(0, n);
+      pending.copyWithin(0, n);
+      pending.fill(0, pending.length - n);
+      f++;
+      previous = a;
+      return {engine, shifts, tires: [left, right], hud: hud?.map(c => c.subarray(start, start + n)), rate};
+    };
+  }
+  return {key, trace, audition, render, stream, roadProfile: profiles.autumn};
 })();

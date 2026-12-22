@@ -68,7 +68,7 @@ const Powertrain = (() => {
   const opened = pressure(true);
   const closed = pressure(false);
 
-  function renderMotor({frames, fps, profile}, engine) {
+  function createMotor(profile, initial) {
     const race = profile.voice === "race";
     const rand = noiseSource(0x5750342);
     const pipe = resonator(race ? 535 : 445, 2.5);
@@ -85,11 +85,8 @@ const Powertrain = (() => {
     const open = smooth(.017), shut = smooth(.011);
     const delay = new Float32Array(1024);
     let phase = 0, shaft = 0, rotor = 0, rough = 0, fluctuation = 0, pulse = 1;
-    let hz = frames[0].hz, load = frames[0].load, damping = 0, muffled = 0;
-    for (let f = 0; f < frames.length; f++) {
-      const a = frames[f], b = frames[f + 1] ?? a;
-      const start = Math.round(rate * f / fps);
-      const end = Math.round(rate * (f + 1) / fps);
+    let hz = initial.hz, load = initial.load, damping = 0, muffled = 0;
+    return (a, b, start, end, engine, origin = 0) => {
       const pitchStep = (b.hz - a.hz) / (end - start);
       // A measured pitch curve already includes the engine's response.
       // Interpolate between readings without filtering the shift a second time.
@@ -130,20 +127,20 @@ const Powertrain = (() => {
         delay[i & 1023] = damping;
         const mix = .58 * saturate((direct + .6 * reflection) * .94) + gears + gasNoise * .72;
         muffled += tone.rolloff * (presence(mid(bass(mix))) - muffled);
-        engine[i] = muffled * .87 * tone.trim;
+        engine[i - origin] = muffled * .87 * tone.trim;
       }
-    }
+    };
   }
 
   // Release, dog engagement and take-up are independent of the tachometer
   // flash. The short high-frequency peak follows the number by 55–85 ms in
   // the three Tsukuba downshifts. Keep the road car's longer cut separate.
-  function engagement(track, at, strength, down, seed) {
+  function engagement(track, at, strength, down, seed, origin) {
     const random = noiseSource(seed);
     const bite = resonator(down ? 3160 : 2310, 2.25);
     const box = resonator(down ? 730 : 550, 3.25);
     const shell = resonator(182, 2.1);
-    const offset = Math.round(at * rate);
+    const offset = Math.round(at * rate) - origin;
     const length = Math.min(track.length - offset, Math.floor(.24 * rate));
     for (let i = 0; i < length; i++) {
       const t = i / rate;
@@ -157,26 +154,32 @@ const Powertrain = (() => {
     }
   }
 
-  function render(trace) {
-    const {frames, fps, profile} = trace;
-    const length = Math.round(frames.length * rate / fps);
-    const engine = new Float32Array(length), shifts = new Float32Array(length);
-    renderMotor(trace, engine);
-    for (let f = 1; f < frames.length; f++) {
-      const {gear} = frames[f];
-      const old = frames[f - 1].gear;
-      if (gear === old) continue;
+  function frameWriter(profile, fps, initial) {
+    const motor = createMotor(profile, initial);
+    return (a, b, old, f, engine, shifts, origin = 0) => {
+      motor(a, b, Math.round(rate * f / fps), Math.round(rate * (f + 1) / fps), engine, origin);
+      const {gear} = a;
+      if (gear === old) return;
       const at = f / fps;
       const down = gear < old && gear > 0;
       const bite = down ? (gear === 3 ? .051 : gear === 2 ? .071 : .077) :
         profile.voice === "race" ? .05 : .084;
-      engagement(shifts, at, .105, false, 7919 + f);
+      engagement(shifts, at, .105, false, 7919 + f, origin);
       const strength = down ? (gear >= 3 ? .24 : gear === 2 ? .48 : .72) : .38;
-      engagement(shifts, at + bite, strength, down, 6361 * f);
-      if (!down) engagement(shifts, at + profile.cut, .22, false, 8111 * f);
+      engagement(shifts, at + bite, strength, down, 6361 * f, origin);
+      if (!down) engagement(shifts, at + profile.cut, .22, false, 8111 * f, origin);
+    };
+  }
+
+  function render({frames, fps, profile}) {
+    const length = Math.round(frames.length * rate / fps);
+    const engine = new Float32Array(length), shifts = new Float32Array(length);
+    const write = frameWriter(profile, fps, frames[0]);
+    for (let f = 0; f < frames.length; f++) {
+      write(frames[f], frames[f+1] ?? frames[f], (frames[f-1] ?? frames[f]).gear, f, engine, shifts);
     }
     return {engine, shifts, rate};
   }
 
-  return {render};
+  return {render, frameWriter, rate};
 })();

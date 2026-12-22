@@ -55,20 +55,18 @@ const TireFriction = (() => {
     };
   }
 
-  function render({frames, fps, profile}, rate) {
-    const length = Math.round(frames.length * rate / fps);
-    const left = new Float32Array(length), right = new Float32Array(length);
+  function frameWriter(profile, fps, rate) {
     const l = contact(rate, 4903), r = contact(rate, 62117);
     const {roll, scrub, pitch} = profile.tire;
     let stress = 0, slide = 0, rolling = 0, scrubGain = 1;
-    for (let f = 0; f < frames.length; f++) {
-      const {kmh, steer = 0, brake = 0, load} = frames[f];
+    return (frame, previous, f, left, right, origin = 0) => {
+      const {kmh, steer = 0, brake = 0, load} = frame;
       // The Monza dial gives no speed or steering. Keep only a quiet,
       // steady rolling sound there. A stationary car is silent.
       const speed = kmh == null ? 1 : limit(kmh / 95);
       const moving = kmh == null ? 1 : limit(kmh / 30);
       const turn = limit((Math.abs(steer) - .09) / .91 * (.64 + .59 * speed));
-      const rateOfTurn = Math.abs(steer - (frames[f - 1]?.steer ?? steer)) * fps;
+      const rateOfTurn = Math.abs(steer - (previous?.steer ?? steer)) * fps;
       const correction = limit((rateOfTurn - 2) / 6) * stress;
       // Don't turn a rev-matching blip under braking or a high-speed
       // straight into the low-speed, on-throttle slide at corner exit.
@@ -91,18 +89,27 @@ const TireFriction = (() => {
         r.tune(speed, stress, slide, pitch);
         // A brief rise as power breaks traction, before the sustained slide.
         const onset = limit((power - slide) * 5) * limit((power - .55) * 4);
-        scrubGain = follow(scrubGain, frames[f].scrubGain ?? 1, .04, dt);
+        scrubGain = follow(scrubGain, frame.scrubGain ?? 1, .04, dt);
         const gain = scrub * scrubGain * stress * (1 + .26 * onset);
         for (; i < stop; i++) {
           const a = l.sample(rolling, gain, slide);
           const b = r.sample(rolling, gain, slide);
-          left[i] = a + .17 * b;
-          right[i] = b + .17 * a;
+          left[i - origin] = a + .17 * b;
+          right[i - origin] = b + .17 * a;
         }
       }
+    };
+  }
+
+  function render({frames, fps, profile}, rate) {
+    const length = Math.round(frames.length * rate / fps);
+    const left = new Float32Array(length), right = new Float32Array(length);
+    const write = frameWriter(profile, fps, rate);
+    for (let f = 0; f < frames.length; f++) {
+      write(frames[f], frames[f-1], f, left, right);
     }
     return [left, right];
   }
 
-  return {render};
+  return {render, frameWriter};
 })();

@@ -1,10 +1,10 @@
 # 주행 HUD 컴포넌트
 
-**[UE 5.8에서 직접 운전하기 · 키 설명과 첫 코너 연습](Unreal/MapleDrive/README.md)** · [키 입력이 보이는 15초 주행 영상](https://overjoy1008.github.io/grand-turismo-ui/docs/media/maple-drive.mp4)
+**[UE에서 직접 운전하기 · 키 설명](Unreal/DrivingHUD/README.md)** · [14초 주행 영상과 사운드](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4) · [컴포넌트별 비교 결과](Unreal/DrivingHUD/verification-1080.json)
 
-Windows에서 `Unreal/MapleDrive/Drive.cmd`를 더블클릭하고 W로 출발한다. 아래 사진을 누르면 첫 코너 영상이 열린다.
+Windows에서 `Unreal/DrivingHUD/Drive.cmd`를 실행한다. START가 뜨면 W로 출발하고 A·D로 조향하며 S로 제동한다. 웹과 같은 HUD와 음원 합성 코드를 사용한다.
 
-[![UE 주행 중 S와 D 입력, 제동 및 조향 표시](docs/media/maple-brake.png)](https://overjoy1008.github.io/grand-turismo-ui/docs/media/maple-drive.mp4)
+[![UE 키 입력으로 첫 코너에 진입하는 1인 주행 화면](docs/media/ue-drive.png)](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4)
 
 ## 웹 리플레이
 

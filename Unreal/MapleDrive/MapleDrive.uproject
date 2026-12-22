@@ -1,6 +1,0 @@
-{
-  "FileVersion": 3,
-  "EngineAssociation": "5.8",
-  "Modules": [{"Name": "MapleDrive", "Type": "Runtime", "LoadingPhase": "Default"}],
-  "Plugins": [{"Name": "ProceduralMeshComponent", "Enabled": true}]
-}

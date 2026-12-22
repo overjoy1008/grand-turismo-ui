@@ -10,9 +10,9 @@ __pycache__/
 *.pyc
 
 # Unreal Engine build products
-/Unreal/MapleDrive/Binaries/
-/Unreal/MapleDrive/DerivedDataCache/
-/Unreal/MapleDrive/Intermediate/
-/Unreal/MapleDrive/Saved/
-/Unreal/MapleDrive/.vs/
-/Unreal/MapleDrive/*.sln*
+/Unreal/DrivingHUD/Binaries/
+/Unreal/DrivingHUD/DerivedDataCache/
+/Unreal/DrivingHUD/Intermediate/
+/Unreal/DrivingHUD/Saved/
+/Unreal/DrivingHUD/.vs/
+/Unreal/DrivingHUD/*.sln*

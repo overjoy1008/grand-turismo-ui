@@ -1,0 +1,310 @@
+{
+  "size": [
+    1920,
+    1080
+  ],
+  "frames": [
+    100,
+    265,
+    1278,
+    2490,
+    3499,
+    3764,
+    4630,
+    5895,
+    6598,
+    1800
+  ],
+  "parts": {
+    ".hud-panel": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-speedometer": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-gear": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".gear-current": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".gear-mode": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".gear-target": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-steering": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-rev-bar": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-pedals": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".pedal.brake": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".pedal.throttle": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-tires": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".tire-slot.front.left": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".tire-slot.front.right": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".tire-slot.rear.left": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".tire-slot.rear.right": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".tire-compound.front": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".tire-compound.rear": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-fuel": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-odometer": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-status-light[kind=\"abs\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-status-light[kind=\"brake\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-status-light[kind=\"brake-assist\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-status-light[kind=\"wheel\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-status-light[kind=\"headlamp\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-status-light[kind=\"steer-assist\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-status-light[kind=\"slip\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-status-light[kind=\"warning\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-side-signal[side=\"left\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-side-signal[side=\"right\"]": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-track-map": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-track-route": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-track-marker": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-map-footer": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".map-reticle": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".map-dots": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-course-map": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-wind-arrow": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-wind-speed": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-race-position": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-lap-counter": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-standings": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-driver-row": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".driver-place": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".driver-name": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-country-flag": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-race-gap": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "hud-lap-timer": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".timer-best": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 3
+    },
+    ".timer-delta": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 3
+    },
+    "hud-lap-record": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    ".record-time": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 10
+    },
+    "#start-signal": {
+      "matched": 10,
+      "checked": 10,
+      "visible": 2
+    },
+    "hud-rival-tag": {
+      "matched": 1,
+      "checked": 1,
+      "visible": 1
+    },
+    "hud-tag-rank": {
+      "matched": 1,
+      "checked": 1,
+      "visible": 1
+    },
+    "hud-rival-tag hud-country-flag": {
+      "matched": 1,
+      "checked": 1,
+      "visible": 1
+    },
+    "hud-tag-name": {
+      "matched": 1,
+      "checked": 1,
+      "visible": 1
+    }
+  },
+  "differences": [],
+  "fonts": [
+    true,
+    true
+  ]
+}

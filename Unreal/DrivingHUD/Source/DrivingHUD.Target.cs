@@ -1,12 +1,11 @@
 using UnrealBuildTool;
-
-public class MapleDriveTarget : TargetRules
+public class DrivingHUDTarget : TargetRules
 {
-    public MapleDriveTarget(TargetInfo Target) : base(Target)
+    public DrivingHUDTarget(TargetInfo target) : base(target)
     {
         Type = TargetType.Game;
         DefaultBuildSettings = BuildSettingsVersion.V7;
         IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8;
-        ExtraModuleNames.Add("MapleDrive");
+        ExtraModuleNames.Add("DrivingHUD");
     }
 }

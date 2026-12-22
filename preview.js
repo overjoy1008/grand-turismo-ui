@@ -368,6 +368,10 @@ function refreshMap(frame) {
   const scene = clip?.fullLap && fullFrame >= firstLap.start ? lapScene(fullFrame) : null;
   const camera = scene?.camera ?? sampleAtFrame(mapCamera, frame);
   const rivals = scene?.rivals ?? sampleAtFrame(mapTraffic, frame);
+  paintMap(camera, rivals, scene);
+}
+
+function paintMap(camera, rivals, scene) {
   if (!trackMap.hidden) trackMap.setScene(camera, rivals, scene?.radar, scene?.switching);
   if (!courseMap.hidden) {
     const [x, y, degrees] = camera;
@@ -467,6 +471,12 @@ function showRace(frame) {
   const extended = clip?.fullLap && fullFrame >= firstLap.start;
   const state = extended ? firstLap.race(fullFrame) :
     clip?.race ? reviewRace(clip, frame) : clip?.summary ?? raceSample(frame);
+  const timing = extended ? firstLap.timing(fullFrame) :
+    clip?.lap ? reviewTiming(clip, frame) : timingSample(frame);
+  paintRace(frame, state, timing);
+}
+
+function paintRace(frame, state, timing) {
   const total = String(state.total ?? 12);
   if (racePosition.getAttribute("total") !== total) racePosition.setAttribute("total", total);
   if (racePosition.getAttribute("position") !== String(state.position)) {
@@ -475,8 +485,6 @@ function showRace(frame) {
   racePosition.highlight(state.changeAge);
   if (state.entries) standings.setRace(state);
   if (!rivalTags.hidden) showRivals(frame, state.entries);
-  const timing = extended ? firstLap.timing(fullFrame) :
-    clip?.lap ? reviewTiming(clip, frame) : timingSample(frame);
   setLapSample(timing);
   if (timing.milliseconds == null) return;
   for (const name of ["best", "delta"]) {
