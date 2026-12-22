@@ -136,5 +136,26 @@ void FBuilder::Landscape()
         }
         Leaves.Upload(Owner,*FString::Printf(TEXT("Canopy%d"),Ring),TEXT("Branch"),Ring==0);
     }
+    // Taller trees form the shady bank outside the downhill left. All
+    // shadows are cast into the world, regardless of the way the car faces.
+    for (int S : {112,262,269,276,283,290,297,304,311,318,325,332,339})
+    {
+        const bool First=S==112;
+        const double Offset=First?-17.:S<310?18.:15.6;
+        const auto Top=P(S,Offset,First?12.8:14.1);
+        const auto Foot=P(S,Offset,-1.9);
+        Wood.Beam(Foot,Top,.18,Color(0x40352b));
+        for (int J=0;J<40;J++)
+        {
+            const double Angle=J*2.4;
+            const FVector N(FMath::Cos(Angle),FMath::Sin(Angle),0);
+            const double Scale=First?.74:1.;
+            const FVector C=Top+(N*Range(1.,4.1)+Up*Range(-3.,3.))*Scale;
+            if (J%6==0) Wood.Beam(Foot+7*Up,C,.083,Color(0x433528));
+            Branch(C,(Up^N)*3.78*Scale,(Up+N*Range(-.7,.7))*3.47*Scale,
+                Color(First?0xaa611f:J%3?0x475426:0x686626,Range(.36,1.1)));
+        }
+    }
+    Leaves.Upload(Owner,TEXT("HillsideCanopy"),TEXT("Branch"));
     Wood.Upload(Owner,TEXT("TreeTrunks"),TEXT("Site"));
 }

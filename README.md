@@ -6,11 +6,15 @@
 
 ## Unreal Engine 5.8 주행
 
-**[3D 트랙 1랩과 원본 비교](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html)** · [HUD와 사운드를 켠 14초 주행](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=3d) · [설치와 키 설명](Unreal/DrivingHUD/README.md)
+**[차체 1랩과 좌우 미러 확대](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html?body=1)** · [HUD와 사운드를 켠 14초 주행](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=body) · [3D 트랙만 보기](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html) · [설치와 키 설명](Unreal/DrivingHUD/README.md)
 
-Windows에서 `Unreal/DrivingHUD/Drive.cmd`를 실행하면 UE가 1.24km 코스와 주변 지형을 3D로 생성한다. HUD와 사운드, 보닛과 미러는 기존 웹 컴포넌트를 쓴다. 웹 직접 운전 모드에서는 웹 트랙을 사용한다.
+Windows에서 `Unreal/DrivingHUD/Drive.cmd`를 실행하면 UE가 1.24km 코스와 보닛 시점에 보이는 차체를 3D로 생성한다. 양쪽 미러는 장착 위치에서 실제 코스 뒤쪽을 비춘다. HUD와 사운드는 웹과 같은 코드를 쓴다. 웹 직접 운전 모드에서는 웹 트랙과 차체가 표시된다.
 
-[![UE에서 W·S·D 입력으로 첫 코너에 진입하는 1인 주행 화면](docs/media/ue-drive.png)](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=3d)
+[![UE에서 W·S·D 입력으로 첫 코너에 진입하는 1인 주행 화면](docs/media/ue-drive.png)](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=body)
+
+| [정차한 보닛](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html?body=1&frame=230) | [그늘에서의 도장 반사](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html?body=1&frame=1400) | [왼쪽 미러의 연석](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html?body=1&frame=1850) |
+| --- | --- | --- |
+| ![중앙이 솟은 보닛과 양쪽 펜더](docs/media/ue-body-230.jpg) | ![보닛에 비친 나무](docs/media/ue-body-1400.jpg) | ![연석을 지나는 양쪽 미러](docs/media/ue-body-1850.jpg) |
 
 | [첫 우회전](docs/media/ue-track-02.jpg) | [절개지 내리막](docs/media/ue-track-04.jpg) | [연속 육교](docs/media/ue-track-07.jpg) |
 | --- | --- | --- |

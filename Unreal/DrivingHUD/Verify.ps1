@@ -1,8 +1,11 @@
-param([switch]$Capture, [switch]$LiveAudio, [switch]$FullHD, [switch]$TrackSurvey, [switch]$TrackTour)
+param([switch]$Capture, [switch]$LiveAudio, [switch]$FullHD, [switch]$TrackSurvey, [switch]$TrackTour,
+    [switch]$BodySurvey, [switch]$BodyTour)
 $ErrorActionPreference = 'Stop'
-if (@(@($Capture,$LiveAudio,$TrackSurvey,$TrackTour) | Where-Object { $_ }).Count -gt 1) {
-    throw 'Run Capture, LiveAudio, TrackSurvey and TrackTour separately.'
+$pass = @('Capture','LiveAudio','TrackSurvey','TrackTour','BodySurvey','BodyTour') | Where-Object { $PSBoundParameters[$_] }
+if (@($pass).Count -gt 1 -and $pass) {
+    throw 'Choose one capture or verification mode at a time.'
 }
+$study = $TrackSurvey -or $TrackTour -or $BodySurvey -or $BodyTour
 $root = if ($env:UE58_ROOT) { $env:UE58_ROOT } else { "$env:ProgramFiles\Epic Games\UE_5.8" }
 $project = Join-Path $PSScriptRoot 'DrivingHUD.uproject'
 $saved = Join-Path $PSScriptRoot 'Saved'
@@ -12,11 +15,11 @@ $log = 'Test-' + [Guid]::NewGuid().ToString('N') + '.log'
 $flags = @('"' + $project + '"') + @('-game','-RenderOffscreen','-windowed','-ResX=1280','-ResY=720',
     '-unattended','-NoSplash','-NoLiveCoding','-NoHMD','-NoScreenMessages','-nocefaccelpaint',"-Log=$log")
 if ($LiveAudio) { $flags += '-DriveSmoke' }
-elseif ($TrackSurvey -or $TrackTour) {
+elseif ($study) {
     & node "$PSScriptRoot\..\..\tools\track-tour.cjs"
     if ($LASTEXITCODE) { throw 'Could not prepare the track camera.' }
     $flags += '-NoSound'
-    if ($TrackTour) { $flags += '-TrackTour' } else { $flags += '-TrackSurvey' }
+    $flags += "-$pass"
 }
 else { $flags += @('-DriveVerify','-NoSound') }
 if ($Capture) { $flags += '-DriveCapture' }
@@ -29,7 +32,11 @@ if (!$proc.WaitForExit(480000)) {
     throw "Timed out. Check Saved\Logs\$log"
 }
 $text = Get-Content "$saved\Logs\$log" -Raw
-if ($proc.ExitCode -or $text -match "DrivingHUD JS .*?(Error|tick|UE init)") { throw "Check Saved\Logs\$log" }
+if ($proc.ExitCode -or $text -match "DrivingHUD JS .*?(Error|tick|UE init)|Failed to compile Material|Failed to find object .*/Game/Body/") { throw "Check Saved\Logs\$log" }
+foreach ($mesh in 'HoodWingsAndCowl','TrimAndHousings','LeftGlass','RightGlass') {
+    $found = $text -match "Circuit $mesh [1-9][0-9]* triangles"
+    if ($found -ne (-not ($TrackTour -or $TrackSurvey))) { throw "Unexpected mesh state for $mesh in $log" }
+}
 if ($LiveAudio) {
     $text.Split([char]10) | Select-String 'DriveCheck '
     foreach ($state in 'audio1','G2 AT0','brake1.00','radar1','sound11','paused1','G0','DriveCheck 15.0') {
@@ -37,13 +44,15 @@ if ($LiveAudio) {
     }
     return
 }
-if ($TrackSurvey -or $TrackTour) {
-    $count = if ($TrackTour) { 1800 } else { 12 }
-    $pattern = if ($TrackTour) { 'tour-????.png' } else { 'track-??.png' }
+if ($study) {
+    $count = if ($TrackTour -or $BodyTour) { 1800 } elseif ($BodySurvey) { 19 } else { 12 }
+    $pattern = if ($TrackTour) { 'tour-????.png' } elseif ($BodyTour) { 'body-tour-????.png' } elseif ($BodySurvey) { 'body-????.png' } else { 'track-??.png' }
     $views = Get-ChildItem "$saved\$pattern" | Where-Object LastWriteTime -ge $start
     if ($views.Count -ne $count -or !$text.Contains("Circuit captured $count views")) { throw "Incomplete track capture in $log" }
-    if ($TrackTour) {
-        & ffmpeg -hide_banner -loglevel error -y -framerate 30 -i "$saved\tour-%04d.png" -i "$saved\tour.wav" -t 60 -c:v libx264 -preset fast -pix_fmt yuv420p -crf 20 -maxrate 5M -bufsize 10M -movflags +faststart -c:a aac -b:a 160k "$saved\track-tour.mp4"
+    if ($TrackTour -or $BodyTour) {
+        $frames = $pattern.Replace('????','%04d')
+        $result = if ($BodyTour) { 'body-tour.mp4' } else { 'track-tour.mp4' }
+        & ffmpeg -hide_banner -loglevel error -y -framerate 30 -i "$saved\$frames" -i "$saved\tour.wav" -t 60 -c:v libx264 -preset fast -pix_fmt yuv420p -crf 20 -maxrate 5M -bufsize 10M -movflags +faststart -c:a aac -b:a 160k "$saved\$result"
         if ($LASTEXITCODE) { throw "Track tour encode failed ($LASTEXITCODE)" }
     }
     Write-Output "Verified $count native circuit views."

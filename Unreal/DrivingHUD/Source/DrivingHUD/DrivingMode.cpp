@@ -31,8 +31,9 @@ void ADrivingMode::BeginPlay()
     Audit=FParse::Param(FCommandLine::Get(),TEXT("DriveVerify"));
     Capture=FParse::Param(FCommandLine::Get(),TEXT("DriveCapture"));
     Smoke=FParse::Param(FCommandLine::Get(),TEXT("DriveSmoke"));
-    Tour=FParse::Param(FCommandLine::Get(),TEXT("TrackTour"));
-    Survey=Tour || FParse::Param(FCommandLine::Get(),TEXT("TrackSurvey"));
+    BodyStudy=FParse::Param(FCommandLine::Get(),TEXT("BodySurvey")) || FParse::Param(FCommandLine::Get(),TEXT("BodyTour"));
+    Tour=FParse::Param(FCommandLine::Get(),TEXT("TrackTour")) || FParse::Param(FCommandLine::Get(),TEXT("BodyTour"));
+    Survey=Tour || BodyStudy || FParse::Param(FCommandLine::Get(),TEXT("TrackSurvey"));
     if (Survey && (!FFileHelper::LoadFileToStringArray(TourFrames,*(FPaths::ProjectSavedDir()/TEXT("tour.csv"))) || TourFrames.Num()!=1800))
     {
         UE_LOG(LogTemp,Error,TEXT("Missing camera samples. Run node tools/track-tour.cjs first."));
@@ -72,7 +73,7 @@ void ADrivingMode::BeginPlay()
     Browser->BindUObject(TEXT("drive"),Port,true);
     Browser->SetRenderOpacity(.001f);
     GetWorld()->GetGameViewport()->AddViewportWidgetContent(Browser.ToSharedRef(),100);
-    const FString LayersArg=Audit && !Capture && !Survey ? TEXT("track,bonnet") : TEXT("bonnet");
+    const FString LayersArg=Audit && !Capture && !Survey ? TEXT("track,bonnet") : TEXT("native");
     Browser->LoadURL(TEXT("file:///")+Html.Replace(TEXT(" "),TEXT("%20"))+TEXT("?clip=lap2&scene=")+LayersArg+TEXT("&frame=0#original"));
 }
 
@@ -100,6 +101,11 @@ void ADrivingMode::Handle(int32 Sequence,const FString& Data)
             return;
         }
         Track.Follow(Session);
+        if (!Survey || BodyStudy)
+        {
+            Body.Create(GetWorld());
+            Body.Update(Track,Session);
+        }
         Ready=true;
         if (Survey)
         {
@@ -156,6 +162,7 @@ void ADrivingMode::Tick(float Dt)
     if (!Ready) return;
     if (Survey) {InspectTrack();return;}
     Track.Follow(Session);
+    Body.Update(Track,Session);
     if (Audit) {Inspect();return;}
     auto* PC=GetWorld()->GetFirstPlayerController();
     if (!PC) return;
@@ -219,10 +226,12 @@ void ADrivingMode::Tick(float Dt)
 void ADrivingMode::InspectTrack()
 {
     if (Verify<0) {++Verify;return;}
-    constexpr int Frames[]={286,570,760,916,1126,1540,1880,2000,2520,2900,3120,3460};
+    constexpr int RoadFrames[]={286,570,760,916,1126,1540,1880,2000,2520,2900,3120,3460};
+    constexpr int BodyFrames[]={230,484,486,500,780,1126,1400,1530,1824,1850,1880,2080,2116,2120,2248,2510,2910,3460,3598};
+    const auto Frames=BodyStudy ? MakeArrayView(BodyFrames) : MakeArrayView(RoadFrames);
     const int Hold=Tour?2:24;
     const int Index=Verify/Hold;
-    if (Index>=(Tour?TourFrames.Num():int(UE_ARRAY_COUNT(Frames))))
+    if (Index>=(Tour?TourFrames.Num():Frames.Num()))
     {
         UE_LOG(LogTemp,Display,TEXT("Circuit captured %d views"),Index);
         FPlatformMisc::RequestExit(false);
@@ -242,10 +251,12 @@ void ADrivingMode::InspectTrack()
         Session.Brake=FCString::Atod(*Columns[4]);
         Session.Accel=FCString::Atod(*Columns[5]);
         Track.Follow(Session);
+        if (BodyStudy) Body.Update(Track,Session);
     }
     if (++Verify%Hold==0)
     {
-        const auto Name=Tour?FString::Printf(TEXT("tour-%04d.png"),Index):FString::Printf(TEXT("track-%02d.png"),Index);
+        const auto Name=BodyStudy ? (Tour?FString::Printf(TEXT("body-tour-%04d.png"),Index):FString::Printf(TEXT("body-%04d.png"),Frames[Index])) :
+            (Tour?FString::Printf(TEXT("tour-%04d.png"),Index):FString::Printf(TEXT("track-%02d.png"),Index));
         FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,true,false);
     }
 }

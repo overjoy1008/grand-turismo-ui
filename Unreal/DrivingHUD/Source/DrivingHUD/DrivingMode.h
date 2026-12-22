@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "Circuit.h"
+#include "Bodywork.h"
 #include "DrivingMode.generated.h"
 
 UCLASS()
@@ -38,7 +39,8 @@ private:
     FString Script;
     FDriveSession Session;
     FCircuit Track;
-    bool Survey=false, Tour=false;
+    FBodywork Body;
+    bool Survey=false, Tour=false, BodyStudy=false;
     TArray<FString> TourFrames;
     void InspectTrack();
     double Elapsed=0, Waiting=0;

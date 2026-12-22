@@ -19,11 +19,15 @@
     send(-1,headings.join(",")+"|"+profile.join(","));
   }
   function revealTrack() {
-    style.textContent += "html,body,main,#stage,#instruments{background:transparent!important}#track{display:none!important}";
+    style.textContent += "html,body,main,#stage,#instruments{background:transparent!important}#track,#bonnet{display:none!important}";
   }
   // The reference check needs a complete, opaque web frame until it hands
   // over to the live session. Normal UE play never creates the web track.
-  if (window.nativeTrack && !window.auditMode) revealTrack();
+  if (window.nativeTrack && !window.auditMode) {
+    // Only the map, time and shift hints need the measured distance table.
+    driveFrames ??= DrivePath.timeline(drivingSound.trace(reviewClips.lap2).frames,3598,6590);
+    revealTrack();
+  }
   const road = drivingSound.roadProfile;
   const cue = reviewClips.lap2;
   const go = cue.cues.at(-1)[0];
@@ -95,11 +99,12 @@
     const state={s,offset,yaw:yaw+DrivePath.heading(s),frame:f,kmh,
       turn:DrivePath.heading(s+12)-DrivePath.heading(s-12),
       bump:motion*(Math.sin(s*2)+Math.sin(s*3.4)*.4),pitch:motion*(brake*12-load*4)};
-    if (!window.nativeTrack) drawTrack(state,sceneLayers);
+    drawTrack(state,sceneLayers);
     drawBonnet(state,sceneLayers);
   }
   function paint(a) {
-    if(a.pose) {drawTrack(a.pose,sceneLayers);drawBonnet(a.pose,sceneLayers);} else scene(a);
+    if (a.pose) {drawTrack(a.pose,sceneLayers);drawBonnet(a.pose,sceneLayers);}
+    else if (!window.nativeTrack) scene(a);
     const {j,camera}=locate(a.s,a.offset,a.yaw);
     paintMap(a.map?.camera??camera,a.map?.rivals??[],a.map??{radar:!!a.radar});
     paintRace(a.f-autumnLead,a.field??solo,a.timing);

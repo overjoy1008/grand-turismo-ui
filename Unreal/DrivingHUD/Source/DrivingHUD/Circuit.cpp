@@ -39,7 +39,8 @@ void FMesh::Beam(FVector A, FVector B, double R, FLinearColor Tint)
 
 UProceduralMeshComponent* FMesh::Upload(AActor* Owner, FName Name, const TCHAR* Material, bool Shadows)
 {
-    const FString Ref=FString::Printf(TEXT("/Game/Circuit/M_%s.M_%s"),Material,Material);
+    const FString Ref=Material[0]=='/' ? FString(Material) :
+        FString::Printf(TEXT("/Game/Circuit/M_%s.M_%s"),Material,Material);
     auto* Mat=LoadObject<UMaterialInterface>(nullptr,*Ref);
     checkf(Mat,TEXT("Missing circuit material %s"),*Ref);
     // Block only for the circuit materials on first use, before the countdown.

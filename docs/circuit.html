@@ -20,6 +20,11 @@
   article{margin-top:18px}
   .jump{display:flex;gap:10px;flex-wrap:wrap}
   .jump a{padding:7px 13px;background:#272c31;text-decoration:none;font-size:14px;border-radius:6px}
+  #loading{color:#bad5ca;font-size:14px;margin-top:8px}
+  .lenses:not([hidden]){display:grid;grid-template-columns:1fr 3.4fr 1fr;gap:8px;margin-top:10px}
+  figure{margin:0;position:relative;overflow:hidden;border-radius:5px}
+  canvas{display:block;width:100%}
+  figcaption{background:#0b1015b8;font-size:12px;padding:2px 8px;position:absolute;bottom:0;left:0;border-top-right-radius:4px}
   aside{max-height:min(76vh,680px);overflow:auto;scrollbar-color:#43494d transparent}
   button{cursor:pointer;display:flex;text-align:left;align-items:center;border:none;gap:12px;background:transparent;width:100%;padding:8px;font:inherit;color:inherit;border-radius:7px}
   button:hover{background:#23272a}
@@ -40,11 +45,17 @@
 <main>
   <header>
     <div><small>DRIVING HUD　/　UE 5.8</small><h1>트랙 한 바퀴</h1></div>
-    <nav><a href="media/ue-drive.mp4?v=3d">HUD를 켠 주행 영상 ↗</a><a class="drive" href="../?drive=1">웹에서 직접 운전</a></nav>
+    <nav><a id="toggle" href="?body=1">차체와 미러 보기</a><a href="media/ue-drive.mp4?v=body">HUD를 켠 주행 영상 ↗</a><a class="drive" href="../?drive=1">웹에서 직접 운전</a></nav>
   </header>
   <div class="body">
     <section>
-      <video controls playsinline poster="media/ue-track-00.jpg" preload="metadata" src="media/ue-track-tour.mp4" aria-label="UE 네이티브 3D 트랙 한 바퀴"></video>
+      <video controls playsinline preload="metadata" aria-label="UE 네이티브 3D 트랙 한 바퀴"></video>
+      <div id="loading" role="status" hidden></div>
+      <div class="lenses" hidden>
+        <figure><canvas width="200" height="200"></canvas><figcaption>좌측</figcaption></figure>
+        <figure><canvas width="680" height="200"></canvas><figcaption>보닛</figcaption></figure>
+        <figure><canvas width="200" height="200"></canvas><figcaption>우측</figcaption></figure>
+      </div>
       <article>
         <div class="row"><h2></h2><small id="station"></small></div>
         <p id="detail"></p>
@@ -54,12 +65,28 @@
     <aside aria-label="구간 선택"></aside>
   </div>
   <footer>
-    <span>웹의 1랩 기록을 따라 UE에서 촬영한 60초 영상입니다. 트랙을 볼 수 있게 HUD와 차체를 숨겼습니다.</span>
+    <span>차체를 추가하기 전의 트랙 전용 영상입니다. 최신 주행 영상에서는 그늘의 위치에 맞춰 수목과 육교를 조정했습니다.</span>
     <a href="https://github.com/overjoy1008/grand-turismo-ui/tree/main/Unreal/DrivingHUD">UE 실행법과 검증 결과 ↗</a>
   </footer>
 </main>
 <script>
-  const chapters = [[286,-36,"출발 그리드","왼쪽 거리 표지와 신호등을 기준으로 출발선이 다가오는 속도를 비교해 보세요."],
+  const params=new URLSearchParams(location.search);
+  const bodyView=params.get("body")==="1";
+  const chapters = bodyView ? [
+    [230,-36,"정차한 차체","보닛 중앙에서 양쪽 펜더로 이어지는 높이와 둥근 미러의 위치를 비교해 보세요."],
+    [486,-1,"출발선 통과","흰 선이 왼쪽 미러 아래에 들어오고, 구조물의 그림자가 보닛을 가로질러요."],
+    [780,116,"첫 코너 제동","차체와 카메라가 함께 기울어집니다. 계기판을 켠 주행 영상에서도 확인할 수 있어요."],
+    [1126,216,"절개지 내리막","왼쪽 미러에 연석이 남아 있는 동안 보닛과 펜더에 햇빛이 들어옵니다."],
+    [1400,334,"수목 아래","보닛과 펜더에 비친 나뭇잎이 곡면을 따라 휘어집니다. 이 구간의 도장은 원본보다 어둡게 보입니다."],
+    [1530,375,"그늘 탈출","나무 아래에서 햇빛을 받는 구간으로 나오면서 도장의 색과 밝기가 달라집니다."],
+    [1824,482,"왼쪽 연석 진입","청백색 연석이 앞쪽에서 지나간 뒤 어느 미러에 들어오는지 살펴보세요."],
+    [1850,493,"미러 속 연석","왼쪽 미러에는 연석이, 오른쪽에는 타이어 자국이 비칩니다. 원본의 흰 경계선과 비교하면 미러 안으로 들어오는 각도가 다릅니다."],
+    [1880,505,"오르막 탈출","차가 바깥쪽으로 움직이면서 왼쪽 미러에서 연석이 멀어집니다."],
+    [2116,601,"첫 육교 아래","육교에 가려 보닛이 어두워져도 왼쪽 미러로 뒤쪽의 밝은 구간이 보입니다."],
+    [2248,663,"두 번째 육교","보닛에서 그림자가 빠져나간 뒤 양쪽 미러 안에서도 그림자가 지나갑니다."],
+    [2910,922,"역광 구간","밝은 노면과 펜더를 구분하는 외곽선과 미러 받침의 반사를 확인해 보세요."],
+    [3460,1169,"메인 직선 복귀","다시 그리드에 접근할 때 도장에 비치는 건물과 하늘을 볼 수 있어요."]
+  ] : [[286,-36,"출발 그리드","왼쪽 거리 표지와 신호등을 기준으로 출발선이 다가오는 속도를 비교해 보세요."],
     [570,27,"메인 직선","관중석 지붕이 끝나고 왼쪽 거리 표지판이 지나가는 순서를 확인해 보세요."],
     [760,107,"첫 우회전 진입","피트 출구의 흰색 점선, 바깥쪽 방호벽과 노면 위의 그림자가 기준이에요."],
     [916,158,"첫 코너 안쪽","오른쪽 연석을 따라 이어지는 고무 자국과 코너 안쪽의 높이 차이를 볼 수 있어요."],
@@ -72,15 +99,71 @@
     [3120,1014,"마지막 우회전","안쪽 연석을 따라 돌아 나가면 메인 직선이 다시 보여요."],
     [3460,1169,"출발선 복귀","그리드를 벗어나 같은 출발선 위를 통과하며 한 바퀴가 끝나요."]];
   const video=document.querySelector("video"), list=document.querySelector("aside");
-  const picture=i=>"media/ue-track-"+String(i).padStart(2,"0")+".jpg";
+  const picture=i=>bodyView ? "media/ue-body-"+chapters[i][0]+".jpg" : "media/ue-track-"+String(i).padStart(2,"0")+".jpg";
+  const start=chapters.findIndex(([frame])=>frame===Number(params.get("frame")));
+  video.poster=picture(Math.max(start,0));
+  video.src=bodyView ? "media/ue-body-tour.mp4" : "media/ue-track-tour.mp4";
+  if(bodyView){
+    document.title="차체와 미러 · Driving HUD";
+    document.querySelector("h1").textContent="차체와 미러";
+    const toggle=document.querySelector("#toggle");
+    toggle.href="circuit.html";
+    toggle.textContent="트랙만 보기";
+    document.querySelector("footer span").textContent="첫 랩의 주행 기록을 따라 UE에서 촬영한 60초 영상입니다. 차체를 자세히 볼 수 있게 HUD를 숨겼습니다.";
+    const strip=document.querySelector(".lenses");
+    const crops=[[500,854,100,100],[620,870,680,200],[1319,854,100,100]];
+    const ctx=Array.from(strip.querySelectorAll("canvas"),c=>c.getContext("2d"));
+    function magnify(){
+      if(video.readyState<2) return;
+      const s=video.videoWidth/1920;
+      crops.forEach(([x,y,w,h],i)=>ctx[i].drawImage(video,x*s,y*s,w*s,h*s,0,0,ctx[i].canvas.width,200));
+      strip.hidden=false;
+    }
+    video.addEventListener("loadeddata",magnify);
+    video.addEventListener("seeked",magnify);
+    if(video.requestVideoFrameCallback){
+      function frame(){ magnify(); video.requestVideoFrameCallback(frame); }
+      video.requestVideoFrameCallback(frame);
+    } else video.addEventListener("timeupdate",magnify);
+  }
+  let pending, downloading=false;
+  const loading=document.querySelector("#loading");
+  // Simple static servers can report a duration but no seekable bytes.
+  // Only in that case, load the full clip on the first chapter request.
+  async function jump(){
+    if(pending===undefined || !video.readyState || downloading) return;
+    if(video.seekable.length && video.seekable.end(0)===0 && video.src.startsWith("http")){
+      downloading=true;
+      loading.textContent="구간 이동을 위해 영상을 불러오는 중입니다.";
+      loading.hidden=false;
+      const resume=!video.paused;
+      try{
+        const response=await fetch(video.src);
+        if(!response.ok) throw new Error(response.status);
+        video.src=URL.createObjectURL(await response.blob());
+        if(resume) video.play().catch(()=>{});
+      } catch {
+        pending=undefined;
+        loading.textContent="구간 이동을 불러오지 못했습니다. 아래에서 해당 장면의 사진을 열 수 있습니다.";
+      } finally { downloading=false; }
+      return;
+    }
+    loading.hidden=true;
+    video.currentTime=pending;
+    pending=undefined;
+  }
+  video.addEventListener("loadedmetadata",jump);
   const buttons=chapters.map(([f,m,name],i)=>{
     const button=document.createElement("button");
     const seconds=f/60;
-    button.innerHTML='<img alt="" loading="lazy" src="'+picture(i)+'"><span><time>0:'+String(Math.floor(seconds)).padStart(2,"0")+'</time><br>'+name+'</span>';
+    const stamp=bodyView ? seconds.toFixed(2).padStart(5,"0") : String(Math.floor(seconds)).padStart(2,"0");
+    button.innerHTML='<img alt="" loading="lazy" src="'+picture(i)+'"><span><time>0:'+stamp+'</time><br>'+name+'</span>';
     button.onclick=()=>{
-      if(video.readyState) video.currentTime=seconds;
-      else video.onloadedmetadata=()=>{video.currentTime=seconds;};
       select(i);
+      pending=seconds;
+      jump();
+      params.set("frame",f);
+      history.replaceState(null,"","?"+params);
       if(video.getBoundingClientRect().bottom<80) video.scrollIntoView({block:"start"});
     };
     list.append(button);
@@ -100,8 +183,10 @@
     document.querySelector("#source").href="https://www.youtube.com/watch?v=sEE1g3626BQ&t="+Math.floor(182+frame/60)+"s";
     document.querySelector("#replay").href="../?clip=lap2&scene=track,bonnet&frame="+frame+"#original";
   }
-  select(0);
+  if(start>=0) buttons[start].click();
+  else select(0);
   video.ontimeupdate=()=>{
+    if(pending!==undefined || video.seeking) return;
     let i=0;
     while(i+1<chapters.length && chapters[i+1][0]<=video.currentTime*60+.1) i++;
     select(i);

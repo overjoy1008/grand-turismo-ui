@@ -102,7 +102,7 @@ void FBuilder::Roadside()
             Boards.Beam(A+T*.17,A-T*.43+Up*.59,.12,Color(0xf7ebca));
         }
     }
-    for (int S : {15,68,120,164,211,290,369,426,492,533,554,619,716,841,974,1046,1112,1180})
+    for (int S : {15,68,120,164,205,290,369,426,492,533,554,619,716,841,974,1046,1112,1180})
     {
         const FVector Base=P(S,(S%3?1:-1)*14.);
         const FVector Head=Base+Up*13.4;
@@ -187,11 +187,11 @@ void FBuilder::Pits()
         Stand.Box(C+10.26*Z-R*1.61,T*2.98,R*4.92-Z*.36,Z*.08,Cream);
     }
     // Two separate enclosed crossings over the uphill straight.
-    for (int S : {586,640})
+    for (int S : {602,663})
     {
         const FVector T=Along(S).GetSafeNormal2D(), R=Z^T, C=P(S,0,7.04);
         Gate.Box(C,T*1.72,R*15.6,Z*1.41,Cream);
-        Gate.Box(C-T*1.734,T*.018,R*6.6,Z*1.09,Color(S==586?0x145341:0x233748));
+        Gate.Box(C-T*1.734,T*.018,R*6.6,Z*1.09,Color(S==602?0x145341:0x233748));
         Inscription(Owner,C-T*1.79,-T,1.42,TEXT("MAPLE   CIRCUIT"),FColor(232,228,207));
         for (int D : {-1,1})
         {
@@ -210,12 +210,12 @@ void FBuilder::Pits()
     // Signal bridge and two banks of lenses. Their visibility follows the
     // same frame number as the countdown and PCM synthesizer.
     for (int D : {-1,1}) Gate.Beam(P(0,D*10.32),P(0,D*10.32,6.42),.225,Steel);
-    Gate.Box({0,0,6.14},X*.4,Y*12.75,Z*.76,Cream);
-    Gate.Box({-.408,0,6.14},X*.024,Y*9.32,Z*.76,Color(0x115342));
-    Inscription(Owner,{-.45,.5,6.14},-X,1.24,TEXT("MAPLE   CIRCUIT"),FColor(245,241,220));
+    Gate.Box({0,0,6.14},X*.55,Y*12.75,Z*.76,Cream);
+    Gate.Box({-.558,0,6.14},X*.024,Y*9.32,Z*.76,Color(0x115342));
+    Inscription(Owner,{-.60,.5,6.14},-X,1.24,TEXT("MAPLE   CIRCUIT"),FColor(245,241,220));
     for (int I=0;I<3;I++)
     {
-        const FVector A(-.47,-6+I*.58,6.14);
+        const FVector A(-.62,-6+I*.58,6.14);
         const auto Stripe=Color(I==0?0xc93326:I==1?0xe79427:0xfcce4d);
         Gate.Beam(A,A+Y*.28+Z*.45,.13,Stripe);
         Gate.Beam(A,A+Y*.28-Z*.45,.13,Stripe);

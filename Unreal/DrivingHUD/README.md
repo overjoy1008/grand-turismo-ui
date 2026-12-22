@@ -1,6 +1,6 @@
 # Driving HUD · UE 5.8
 
-[키 입력 주행 영상과 스테레오 사운드](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=3d) · [UE 트랙 1랩과 12개 지점 비교](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html) · [설치 없이 웹에서 운전](https://overjoy1008.github.io/grand-turismo-ui/?drive=1)
+[키 입력 주행 영상과 스테레오 사운드](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=body) · [차체와 좌우 미러 확대](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html?body=1) · [트랙 1랩 비교](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html) · [설치 없이 웹에서 운전](https://overjoy1008.github.io/grand-turismo-ui/?drive=1)
 
 ## 실행과 첫 코너
 
@@ -51,9 +51,55 @@
 
 경사·뱅킹·건물 크기와 나무 위치는 영상에서 추정했다. 표지판에는 자체 문구와 화살표를 쓴다. 도로를 달리는 물리는 기존 주행 모델이 담당한다. 차가 코스 중심에서 8.75m를 벗어나면 속도와 방향을 보정하며, 실제 휠과 연석 사이의 접촉이나 서스펜션은 계산하지 않는다.
 
+## 보닛 시점의 UE 차체
+
+카메라에서 보이는 앞쪽 차체를 UE에서 생성한다. [60초 영상](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html?body=1) 아래의 확대 화면은 같은 영상 프레임에서 잘라낸 왼쪽 미러, 보닛 중앙, 오른쪽 미러다. 구간을 선택하면 1080p 사진과 해당 시점의 원본 영상으로 이동할 수 있다.
+
+| 부품 | 구현 |
+| --- | --- |
+| [보닛과 펜더](Source/DrivingHUD/BodyShape.cpp) | 중앙 능선과 좌우 펜더를 서로 다른 곡면으로 만들고 각 면의 기울기에서 법선을 구한다. 이음매, 말린 가장자리, 하단 고무 몰딩, 미러 받침과 테두리는 별도 형상이다. |
+| [도장](Tools/BodyMaterials.py) | 흰색 도장에 클리어 코트를 적용한다. 차체에서 주변 여섯 방향을 각 256×256 HDR로 캡처하고 곡면의 반사 방향과 시선 각도를 이용해 하늘과 수목, 시설물을 비춘다. 빛을 가리는 나무와 육교는 실제 트랙에 있다. |
+| [좌우 미러](Source/DrivingHUD/Bodywork.cpp) | 양쪽 렌즈 위치에 수평 화각 42°인 후방 카메라를 각각 둔다. 뒤에서 바깥쪽으로 22°, 아래로 25.4°를 보고 192×192 HDR 화면을 볼록한 렌즈에 한 번 좌우 반전해 표시한다. 자기 차체와 HUD는 캡처에서 제외한다. |
+| [진동](Source/DrivingHUD/Bodywork.cpp) | [주행 카메라](Source/DrivingHUD/Circuit.cpp)와 차체가 경사와 가감속을 함께 따른다. 주행 거리와 속도에 따른 진동, 제동과 커브에서의 작은 상대 변위를 그 위에 적용한다. 정지 시에는 차체 자세나 출발 신호가 바뀔 때만 반사를 갱신한다. |
+
+### 원본 영상과 측정 결과
+
+[원본 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s)의 3분 2초를 기준으로 [측정 코드](../../tools/verify_body.py)에서 19개 시점을 대조했다. F230에서 가로 중심으로부터 0~510px 떨어진 10개 위치의 윤곽을 좌우 평균으로 측정했다. 보닛 중앙은 양쪽 모두 y=889였고 평균선의 최대 높이 차이는 2.5px였다. 미러는 검은 테두리의 중심선을 원으로 근사했다. 단위는 1920×1080 화면의 픽셀이다.
+
+| F230 | 원본 중심 (x, y) | UE 중심 (x, y) | 원본 지름 | UE 지름 |
+| --- | --- | --- | --- | --- |
+| 왼쪽 | 550.13, 899.92 | 550.28, 899.08 | 59.71 | 59.88 |
+| 오른쪽 | 1368.77, 899.32 | 1369.18, 899.35 | 58.72 | 59.97 |
+
+도장색은 화면의 (810, 948)과 (1110, 948) 주변 두 영역의 평균 RGB다. 조명과 반사, 영상 압축이 반영된 값이다.
+
+| 장면 | 원본 | UE |
+| --- | --- | --- |
+| [정차 F230](../../docs/media/ue-body-230.jpg) | `#C1C0C6` | `#C9C8CB` |
+| [출발선 그림자 F486](../../docs/media/ue-body-486.jpg) | `#556980` | `#6A7489` |
+| [첫 코너 F780](../../docs/media/ue-body-780.jpg) | `#585F6E` | `#575E72` |
+| [나무 그늘 F1400](../../docs/media/ue-body-1400.jpg) | `#707487` | `#636375` |
+| [연석 F1850](../../docs/media/ue-body-1850.jpg) | `#CCCACF` | `#CBC9CC` |
+| [첫 육교 F2116](../../docs/media/ue-body-2116.jpg) | `#596373` | `#5D677A` |
+
+[왼쪽 연석 구간](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html?body=1&frame=1850)에서 원본의 흰 경계선과 UE 연석이 모두 왼쪽 미러로 들어온다. F1824, F1850, F1880 순으로 UE 렌즈 중심 반경 26px 안에서 파란 픽셀(B−R > 14)은 왼쪽 96→277→45개, 오른쪽 0→0→0개였다. 주행선과 카메라 각도를 추정했기 때문에 반사된 경계선의 기울기와 위치에는 차이가 있다. 나무 아래의 도장도 원본보다 어둡다.
+
+### 차체와 카메라 사이의 움직임
+
+보닛 하단 몰딩의 어두운 선을 좌우 27곳씩 추적했다. 30fps 간격으로 각 구간에서 29장을 읽고, 두 쪽 중심 높이의 평균이 어느 범위에서 움직였는지 95백분위와 5백분위의 차이로 계산했다. 아래 표는 1080p 환산 픽셀이다. UE는 720p 영상 인코딩 전의 PNG를 확대했고, 원본에는 HUD와 압축 노이즈가 있어 1px 미만의 값은 대략적인 비교에 쓴다.
+
+| 구간 | 원본 | UE |
+| --- | --- | --- |
+| F1500~1556 그늘 탈출 | 0.29 | 0.27 |
+| F1824~1880 왼쪽 연석 | 0.15 | 0.32 |
+| F2030~2086 육교 앞 직선 | 0.05 | 0.28 |
+| F2890~2946 역광 구간 | 0.73 | 0.52 |
+
+제동과 노면 경사에 따른 화면 전체의 움직임은 이 수치에 들어가지 않는다. 진동은 현재 주행 모델의 속도, 거리, 커브와 페달 값으로 추정한다. 차체 외부를 돌아볼 수 있는 전면·측면·후면 외장이나 바퀴별 서스펜션은 구현 범위에 포함하지 않았다.
+
 ## 웹과 공유하는 부분
 
-[UE 게임 모드](Source/DrivingHUD/DrivingMode.cpp)가 내장 Chromium에서 저장소의 [index.html](../../index.html)을 연다. 별도 서버가 필요하지 않다. 직접 주행할 때는 웹 트랙 그리기를 끄고 UE 카메라 위에 투명한 브라우저를 겹친다. HUD의 HTML, CSS, 글꼴, SVG와 커스텀 엘리먼트는 그대로 사용한다. 보닛·도장 반사·미러는 웹 캔버스를 유지하므로 미러에는 웹에서 그린 주변 환경이 보인다.
+[UE 게임 모드](Source/DrivingHUD/DrivingMode.cpp)가 내장 Chromium에서 저장소의 [index.html](../../index.html)을 연다. 별도 서버가 필요하지 않다. 직접 주행할 때는 웹의 트랙과 차체 그리기를 끄고 UE 카메라 위에 투명한 브라우저를 겹친다. HUD의 HTML, CSS, 글꼴, SVG와 커스텀 엘리먼트는 그대로 사용한다. 웹 시뮬레이터에서는 기존 웹 트랙과 차체가 계속 작동한다.
 
 [UE 차량 계산](Source/DrivingHUD/Dynamics.cpp)은 키보드와 패드의 입력을 받아 60Hz로 속도, 기어, RPM, 페달, 조향, 진행 거리 및 좌우 위치를 계산한다. [연동 코드](Live/drive.js)는 기존 웹 컴포넌트에 이 값을 전달한다. 웹의 주행 궤적에서 코스 접선과 지도상의 위치를 가져온다. 방향과 이동량은 조작에 따라 달라진다.
 
@@ -80,6 +126,10 @@
 
 [음원 회귀 검사](../../tools/stream.test.cjs)는 변경 전 웹 커밋 `a90937d`의 출발과 첫 코너 19.5초를 기준으로 한다. 원래 엔진과 변속 모노 2개, 타이어와 출발음 스테레오 4개 채널의 Float32 해시를 검사한 뒤, 각 시점의 프레임별 합성값 624,000개를 채널별로 비교했다. 스피커를 통한 실측 음압이나 지연은 검사 대상에 포함하지 않았다.
 
+두 주행 영상을 업데이트할 때 커밋 `f704e52`의 영상과 비교했다. 60초 트랙 전용 영상과 새 차체 영상, 14초 키 입력 영상의 변경 전후를 각각 FFmpeg로 32kHz 스테레오 16비트 PCM으로 디코딩했다. 두 쌍 모두 오디오 바이트가 일치했다.
+
+최종 빌드에서 15초씩 세 번 실행했을 때 오디오 대기열이 빈 횟수는 차례로 2회, 0회, 0회였다. 첫 시험에서 시작 직후와 일시정지 해제 뒤에 각각 한 번 관측됐다. 이 값은 믹서에 전달되기 전의 대기열을 나타낸다. 실제 스피커에서 끊김이 있었는지는 이 카운터만으로 판정할 수 없다. 위 실시간 입력 기록은 마지막 시험의 결과다.
+
 ## 재검사
 
 저장소 루트에서 아래 명령을 실행한다. 영상 생성은 FFmpeg를 사용하며 결과는 프로젝트의 `Saved` 폴더에 저장한다. 실시간 시험은 기본 오디오 장치로 소리를 출력한다.
@@ -92,8 +142,12 @@ node --test tools/hud.test.cjs tools/drive.test.cjs tools/sound.test.cjs tools/s
 .\Unreal\DrivingHUD\Verify.ps1 -Capture
 .\Unreal\DrivingHUD\Verify.ps1 -TrackSurvey -FullHD
 .\Unreal\DrivingHUD\Verify.ps1 -TrackTour
+.\Unreal\DrivingHUD\Verify.ps1 -BodySurvey -FullHD
+.\Unreal\DrivingHUD\Verify.ps1 -BodyTour
 ```
 
 **14초 주행 영상**은 UE에서 W·S·A·D 키 이벤트를 보내 촬영했다. 60Hz 입력과 30fps 화면을 저장하고, 오디오 장치에 보내기 직전의 PCM을 결합했다. 실시간 동작은 별도로 15초 동안 확인했다. 로그의 empty는 새 오디오 데이터가 도착했을 때 재생 중인 버퍼가 비어 있던 횟수다.
 
-**트랙 전용 촬영**은 브라우저를 숨긴다. [카메라 입력 생성기](../../tools/track-tour.cjs)가 웹의 첫 랩 기록에서 주행 위치와 방향을 구하고 기존 음원 합성기로 사운드를 만든다. Node.js가 필요하다. `-TrackSurvey`는 12개 지점의 사진을 저장하고 `-TrackTour`는 60초 동안 1,800장을 촬영해 `Saved/track-tour.mp4`로 저장한다. 직접 운전 모드에는 이 촬영용 경로를 불러오지 않는다.
+**트랙 및 차체 촬영**은 브라우저를 숨긴다. [카메라 입력 생성기](../../tools/track-tour.cjs)가 웹의 첫 랩 기록에서 주행 위치와 방향을 구하고 기존 음원 합성기로 사운드를 만든다. Node.js가 필요하다. `-TrackSurvey`는 트랙만 12장, `-BodySurvey`는 차체를 포함해 19장을 저장한다. `-TrackTour`와 `-BodyTour`는 각각 60초 동안 1,800장을 촬영해 `Saved/track-tour.mp4`와 `Saved/body-tour.mp4`로 저장한다. 직접 운전 모드에는 이 촬영용 경로를 불러오지 않는다.
+
+**차체 측정**은 로컬에 보관한 `references/video/validation/autumn-first.mp4`와 위 두 차체 촬영 결과를 사용한다. OpenCV와 NumPy를 설치하고 저장소 루트에서 `python tools/verify_body.py --motion`을 실행한다. 렌더링에 필요한 [재질 에셋](Content/Body)은 저장소에 포함했다. 재질을 수정할 때는 UE의 PythonScriptPlugin으로 `Tools/BodyMaterials.py`를 실행해 다시 만들 수 있다.
