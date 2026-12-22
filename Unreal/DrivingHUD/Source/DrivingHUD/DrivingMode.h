@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Circuit.h"
 #include "DrivingMode.generated.h"
 
 UCLASS()
@@ -36,6 +37,10 @@ private:
     TSharedPtr<class SWebBrowser> Browser;
     FString Script;
     FDriveSession Session;
+    FCircuit Track;
+    bool Survey=false, Tour=false;
+    TArray<FString> TourFrames;
+    void InspectTrack();
     double Elapsed=0, Waiting=0;
     TArray<double> Path;
     TArray<uint8> Samples;

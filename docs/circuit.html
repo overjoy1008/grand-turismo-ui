@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>트랙 한 바퀴 · Driving HUD</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#111417;color:#f3f5f6;font:15px/1.6 system-ui,sans-serif;word-break:keep-all}
+  main{max-width:1340px;margin:auto;padding:32px clamp(16px,4vw,60px)}
+  header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{font-size:clamp(24px,3vw,37px);letter-spacing:-.045em;margin:0}
+  h2{margin:0;font-size:20px;letter-spacing:-.04em}
+  p{color:#b1b8be;margin:.45em 0 1em}
+  small,time{font:600 12px/1.6 ui-monospace,monospace;color:#bad5ca;font-variant-numeric:tabular-nums}
+  a{color:#f6f7f8;text-underline-offset:4px}
+  nav a{text-decoration:none}
+  .drive{background:#e1f8e9;color:#16251d;padding:9px 16px;border-radius:6px;font-weight:700}
+  .body{display:grid;grid-template-columns:minmax(0,1fr) 282px;gap:24px;margin-top:24px}
+  video{background:#070909;display:block;width:100%;aspect-ratio:16/9;border-radius:8px}
+  article{margin-top:18px}
+  .jump{display:flex;gap:10px;flex-wrap:wrap}
+  .jump a{padding:7px 13px;background:#272c31;text-decoration:none;font-size:14px;border-radius:6px}
+  aside{max-height:min(76vh,680px);overflow:auto;scrollbar-color:#43494d transparent}
+  button{cursor:pointer;display:flex;text-align:left;align-items:center;border:none;gap:12px;background:transparent;width:100%;padding:8px;font:inherit;color:inherit;border-radius:7px}
+  button:hover{background:#23272a}
+  button[aria-current=true]{background:#223831;box-shadow:inset 3px 0 #94ebbd}
+  img{width:86px;aspect-ratio:16/9;border-radius:3px}
+  footer{border-top:1px solid #ffffff21;margin-top:24px;padding-top:16px;font-size:13px}
+  @media(max-width:850px){
+    .body{grid-template-columns:1fr;gap:18px;margin-top:18px}
+    main{padding-top:20px}
+    aside{display:grid;grid-template-columns:repeat(2,1fr);max-height:none}
+    img{width:56px}
+    button{font-size:13px;gap:7px;padding:6px}
+    nav{font-size:14px}
+    header{gap:9px}
+  }
+  @media(max-width:370px){img{display:none}}
+</style>
+<main>
+  <header>
+    <div><small>DRIVING HUD　/　UE 5.8</small><h1>트랙 한 바퀴</h1></div>
+    <nav><a href="media/ue-drive.mp4?v=3d">HUD를 켠 주행 영상 ↗</a><a class="drive" href="../?drive=1">웹에서 직접 운전</a></nav>
+  </header>
+  <div class="body">
+    <section>
+      <video controls playsinline poster="media/ue-track-00.jpg" preload="metadata" src="media/ue-track-tour.mp4" aria-label="UE 네이티브 3D 트랙 한 바퀴"></video>
+      <article>
+        <div class="row"><h2></h2><small id="station"></small></div>
+        <p id="detail"></p>
+        <div class="jump"><a id="still">1080p 사진</a><a id="source" target="_blank" rel="noopener">원본 영상에서 비교 ↗</a><a id="replay">웹에서 같은 프레임</a></div>
+      </article>
+    </section>
+    <aside aria-label="구간 선택"></aside>
+  </div>
+  <footer>
+    <span>웹의 1랩 기록을 따라 UE에서 촬영한 60초 영상입니다. 트랙을 볼 수 있게 HUD와 차체를 숨겼습니다.</span>
+    <a href="https://github.com/overjoy1008/grand-turismo-ui/tree/main/Unreal/DrivingHUD">UE 실행법과 검증 결과 ↗</a>
+  </footer>
+</main>
+<script>
+  const chapters = [[286,-36,"출발 그리드","왼쪽 거리 표지와 신호등을 기준으로 출발선이 다가오는 속도를 비교해 보세요."],
+    [570,27,"메인 직선","관중석 지붕이 끝나고 왼쪽 거리 표지판이 지나가는 순서를 확인해 보세요."],
+    [760,107,"첫 우회전 진입","피트 출구의 흰색 점선, 바깥쪽 방호벽과 노면 위의 그림자가 기준이에요."],
+    [916,158,"첫 코너 안쪽","오른쪽 연석을 따라 이어지는 고무 자국과 코너 안쪽의 높이 차이를 볼 수 있어요."],
+    [1126,216,"절개지 내리막","왼쪽으로 청백 연석과 암벽이 이어지고, 맞은편에는 지붕이 돌출된 건물이 나타나요."],
+    [1540,378,"왼쪽 굽이","방호벽 너머의 표지판과 안쪽으로 휘어지는 주행선을 확인해 보세요."],
+    [1880,505,"오르막","뒤로 흐르는 왼쪽 연석과 고갯마루를 보세요. 코너 너머로 첫 육교가 나타나요."],
+    [2000,554,"두 개의 육교","같은 직선 위에 있는 두 육교의 통과 간격, 하부 구조와 그림자를 비교해 보세요."],
+    [2520,780,"고속 우회전","바깥쪽으로 시야가 열리고 노면에 햇빛이 반사되는 지점이에요."],
+    [2900,918,"역광 구간","방향에 따라 노면 반사광의 위치와 밝기가 변하는 걸 볼 수 있어요."],
+    [3120,1014,"마지막 우회전","안쪽 연석을 따라 돌아 나가면 메인 직선이 다시 보여요."],
+    [3460,1169,"출발선 복귀","그리드를 벗어나 같은 출발선 위를 통과하며 한 바퀴가 끝나요."]];
+  const video=document.querySelector("video"), list=document.querySelector("aside");
+  const picture=i=>"media/ue-track-"+String(i).padStart(2,"0")+".jpg";
+  const buttons=chapters.map(([f,m,name],i)=>{
+    const button=document.createElement("button");
+    const seconds=f/60;
+    button.innerHTML='<img alt="" loading="lazy" src="'+picture(i)+'"><span><time>0:'+String(Math.floor(seconds)).padStart(2,"0")+'</time><br>'+name+'</span>';
+    button.onclick=()=>{
+      if(video.readyState) video.currentTime=seconds;
+      else video.onloadedmetadata=()=>{video.currentTime=seconds;};
+      select(i);
+      if(video.getBoundingClientRect().bottom<80) video.scrollIntoView({block:"start"});
+    };
+    list.append(button);
+    return button;
+  });
+  let selected;
+  function select(i) {
+    if(i===selected) return;
+    if(selected!==undefined) buttons[selected].removeAttribute("aria-current");
+    selected=i;
+    buttons[i].setAttribute("aria-current","true");
+    const [frame,metres,name,tip]=chapters[i];
+    document.querySelector("h2").textContent=name;
+    document.querySelector("#station").textContent="F"+frame+"　/　"+metres+" m";
+    document.querySelector("#detail").textContent=tip;
+    document.querySelector("#still").href=picture(i);
+    document.querySelector("#source").href="https://www.youtube.com/watch?v=sEE1g3626BQ&t="+Math.floor(182+frame/60)+"s";
+    document.querySelector("#replay").href="../?clip=lap2&scene=track,bonnet&frame="+frame+"#original";
+  }
+  select(0);
+  video.ontimeupdate=()=>{
+    let i=0;
+    while(i+1<chapters.length && chapters[i+1][0]<=video.currentTime*60+.1) i++;
+    select(i);
+  };
+</script>
+</html>

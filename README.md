@@ -4,11 +4,17 @@
 
 설치 없이 **주행 시작**을 누른 뒤 START에 맞춰 출발한다. 키보드는 W로 가속, S로 제동, A·D로 조향한다. 휴대폰은 가로 화면에서 양쪽 버튼을 함께 누를 수 있다. 일시정지 메뉴에서 엔진·변속·타이어·출발음을 따로 켜고 끈다.
 
-**[UE에서 직접 운전하기 · 키 설명](Unreal/DrivingHUD/README.md)** · [14초 주행 영상과 사운드](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4) · [컴포넌트별 비교 결과](Unreal/DrivingHUD/verification-1080.json)
+## Unreal Engine 5.8 주행
 
-Windows에서 `Unreal/DrivingHUD/Drive.cmd`를 실행한다. START가 뜨면 W로 출발하고 A·D로 조향하며 S로 제동한다. 웹과 같은 HUD와 음원 합성 코드를 사용한다.
+**[3D 트랙 1랩과 원본 비교](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html)** · [HUD와 사운드를 켠 14초 주행](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=3d) · [설치와 키 설명](Unreal/DrivingHUD/README.md)
 
-[![UE 키 입력으로 첫 코너에 진입하는 1인 주행 화면](docs/media/ue-drive.png)](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4)
+Windows에서 `Unreal/DrivingHUD/Drive.cmd`를 실행하면 UE가 1.24km 코스와 주변 지형을 3D로 생성한다. HUD와 사운드, 보닛과 미러는 기존 웹 컴포넌트를 쓴다. 웹 직접 운전 모드에서는 웹 트랙을 사용한다.
+
+[![UE에서 W·S·D 입력으로 첫 코너에 진입하는 1인 주행 화면](docs/media/ue-drive.png)](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=3d)
+
+| [첫 우회전](docs/media/ue-track-02.jpg) | [절개지 내리막](docs/media/ue-track-04.jpg) | [연속 육교](docs/media/ue-track-07.jpg) |
+| --- | --- | --- |
+| ![오른쪽 연석과 타이어 자국](docs/media/ue-track-02.jpg) | ![암벽과 관중석](docs/media/ue-track-04.jpg) | ![오르막을 가로지르는 육교](docs/media/ue-track-07.jpg) |
 
 ## 웹 리플레이
 

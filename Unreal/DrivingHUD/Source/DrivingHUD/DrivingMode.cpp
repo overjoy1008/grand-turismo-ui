@@ -31,6 +31,14 @@ void ADrivingMode::BeginPlay()
     Audit=FParse::Param(FCommandLine::Get(),TEXT("DriveVerify"));
     Capture=FParse::Param(FCommandLine::Get(),TEXT("DriveCapture"));
     Smoke=FParse::Param(FCommandLine::Get(),TEXT("DriveSmoke"));
+    Tour=FParse::Param(FCommandLine::Get(),TEXT("TrackTour"));
+    Survey=Tour || FParse::Param(FCommandLine::Get(),TEXT("TrackSurvey"));
+    if (Survey && (!FFileHelper::LoadFileToStringArray(TourFrames,*(FPaths::ProjectSavedDir()/TEXT("tour.csv"))) || TourFrames.Num()!=1800))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Missing camera samples. Run node tools/track-tour.cjs first."));
+        FPlatformMisc::RequestExit(false);
+        return;
+    }
     const FString Base=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
     FString Html=FPaths::ConvertRelativePathToFull(Base,TEXT("../../index.html"));
     FPaths::NormalizeFilename(Html);
@@ -40,7 +48,7 @@ void ADrivingMode::BeginPlay()
         return;
     }
     Synth=NewObject<USoundWaveProcedural>(this);
-    if (Audit && !Capture)
+    if (Audit && !Capture && !Survey)
     {
         FString Tests;
         FFileHelper::LoadFileToString(Tests,*(Base/TEXT("Live/verify.js")));
@@ -55,6 +63,7 @@ void ADrivingMode::BeginPlay()
     Browser=SNew(SWebBrowser)
         .InitialURL(TEXT("about:blank")).ShowControls(false).ShowAddressBar(false)
         .ShowInitialThrobber(false).BrowserFrameRate(60)
+        .SupportsTransparency(true).BackgroundColor(FColor::Transparent)
         .Visibility(EVisibility::HitTestInvisible)
         .OnLoadCompleted(FSimpleDelegate::CreateUObject(this,&ADrivingMode::Attach))
         .OnConsoleMessage_Lambda([](const FString& Msg,const FString&,int32 Line,EWebBrowserConsoleLogSeverity){
@@ -63,14 +72,15 @@ void ADrivingMode::BeginPlay()
     Browser->BindUObject(TEXT("drive"),Port,true);
     Browser->SetRenderOpacity(.001f);
     GetWorld()->GetGameViewport()->AddViewportWidgetContent(Browser.ToSharedRef(),100);
-    Browser->LoadURL(TEXT("file:///")+Html.Replace(TEXT(" "),TEXT("%20"))+TEXT("?clip=lap2&scene=track,bonnet&frame=0#original"));
+    const FString LayersArg=Audit && !Capture && !Survey ? TEXT("track,bonnet") : TEXT("bonnet");
+    Browser->LoadURL(TEXT("file:///")+Html.Replace(TEXT(" "),TEXT("%20"))+TEXT("?clip=lap2&scene=")+LayersArg+TEXT("&frame=0#original"));
 }
 
 void ADrivingMode::Attach()
 {
     UE_LOG(LogTemp,Display,TEXT("DrivingHUD web loaded"));
-    Browser->ExecuteJavascript(TEXT("if(document.querySelector('#instruments')&&!window.liveDrive){window.auditMode=")
-        +FString(Audit&&!Capture?TEXT("true;"):TEXT("false;"))
+    Browser->ExecuteJavascript(TEXT("if(document.querySelector('#instruments')&&!window.liveDrive){window.nativeTrack=true;window.auditMode=")
+        +FString(Audit&&!Capture&&!Survey?TEXT("true;"):TEXT("false;"))
         +FString(Capture?TEXT("window.captureMode=true;"):TEXT(""))+Script+TEXT("\n}"));
 }
 
@@ -79,11 +89,24 @@ void ADrivingMode::Handle(int32 Sequence,const FString& Data)
     if (Sequence==-1 && !Ready)
     {
         TArray<FString> Entries;
-        Data.ParseIntoArray(Entries,TEXT(","));
-        if (Entries.Num()!=1240) return;
-        for (auto& Entry:Entries) Path.Add(FCString::Atod(*Entry));
+        FString Headings, Details;
+        if (!Data.Split(TEXT("|"),&Headings,&Details)) return;
+        Headings.ParseIntoArray(Entries,TEXT(","));
+        for (const auto& Entry:Entries) Path.Add(FCString::Atod(*Entry));
+        Details.ParseIntoArray(Entries,TEXT(","));
+        if (!Track.Create(GetWorld(),Path,Entries))
+        {
+            UE_LOG(LogTemp,Error,TEXT("Invalid track profile"));
+            return;
+        }
+        Track.Follow(Session);
         Ready=true;
-        Browser->SetRenderOpacity(1);
+        if (Survey)
+        {
+            Browser->SetVisibility(EVisibility::Collapsed);
+            Verify=-16;  // Let text atlas uploads and temporal history settle on the grid.
+        }
+        else Browser->SetRenderOpacity(1);
         UE_LOG(LogTemp,Display,TEXT("DrivingHUD ready"));
         return;
     }
@@ -129,11 +152,16 @@ void ADrivingMode::Tick(float Dt)
 {
     Super::Tick(Dt);
     Waiting+=Dt;
-    if ((Audit || Smoke) && Waiting>(Capture?400:90)) {FPlatformMisc::RequestExit(false);return;}
+    if ((Audit || Smoke || Survey) && Waiting>(Capture||Tour?480:90)) {FPlatformMisc::RequestExit(false);return;}
     if (!Ready) return;
+    if (Survey) {InspectTrack();return;}
+    Track.Follow(Session);
     if (Audit) {Inspect();return;}
     auto* PC=GetWorld()->GetFirstPlayerController();
     if (!PC) return;
+    // Creating the mesh (especially a cold material cache) can occupy the
+    // preceding tick. Never turn that time into a burst of countdown audio.
+    if (!Sent) Dt=FMath::Min(Dt,1.f/60.f);
     if (Smoke) {LiveTime+=Dt; Exercise(PC);}
     auto Press=[this,PC](FKey K){
         if (!PC->IsInputKeyDown(K)) {Held.Remove(K);return false;}
@@ -184,6 +212,42 @@ void ADrivingMode::Tick(float Dt)
         Elapsed-=1./60;
     }
     Browser->ExecuteJavascript(FString::Printf(TEXT("liveDrive(%d,[%s]);"),++Sent,*Frames));
+}
+
+// Only the track camera is driven by the web timeline on these two
+// diagnostic passes. A normal drive and DriveCapture always use Step().
+void ADrivingMode::InspectTrack()
+{
+    if (Verify<0) {++Verify;return;}
+    constexpr int Frames[]={286,570,760,916,1126,1540,1880,2000,2520,2900,3120,3460};
+    const int Hold=Tour?2:24;
+    const int Index=Verify/Hold;
+    if (Index>=(Tour?TourFrames.Num():int(UE_ARRAY_COUNT(Frames))))
+    {
+        UE_LOG(LogTemp,Display,TEXT("Circuit captured %d views"),Index);
+        FPlatformMisc::RequestExit(false);
+        return;
+    }
+    if (Verify%Hold==0)
+    {
+        const int F=Tour?2*Index:Frames[Index];
+        TArray<FString> Columns;
+        TourFrames[F/2].ParseIntoArray(Columns,TEXT(","));
+        if (Columns.Num()!=6) {FPlatformMisc::RequestExit(false);return;}
+        Session.Frame=F+1;
+        Session.Station=FCString::Atod(*Columns[0]);
+        Session.Offset=FCString::Atod(*Columns[1]);
+        Session.Yaw=FCString::Atod(*Columns[2]);
+        Session.V=FCString::Atod(*Columns[3]);
+        Session.Brake=FCString::Atod(*Columns[4]);
+        Session.Accel=FCString::Atod(*Columns[5]);
+        Track.Follow(Session);
+    }
+    if (++Verify%Hold==0)
+    {
+        const auto Name=Tour?FString::Printf(TEXT("tour-%04d.png"),Index):FString::Printf(TEXT("track-%02d.png"),Index);
+        FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/Name,true,false);
+    }
 }
 
 void ADrivingMode::Inspect()

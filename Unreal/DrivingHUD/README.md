@@ -1,6 +1,6 @@
 # Driving HUD · UE 5.8
 
-[키 입력 주행 영상과 스테레오 사운드](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4) · [실제 주행 화면](../../docs/media/ue-drive.png) · [웹 F1800과 비교한 UE 화면](../../docs/media/ue-parity.png)
+[키 입력 주행 영상과 스테레오 사운드](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=3d) · [UE 트랙 1랩과 12개 지점 비교](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html) · [설치 없이 웹에서 운전](https://overjoy1008.github.io/grand-turismo-ui/?drive=1)
 
 ## 실행과 첫 코너
 
@@ -25,9 +25,35 @@
 
 패드 위치는 [공식 조작 안내](https://www.gran-turismo.com/us/gt7/apex/how_to_get_started/advice_for_beginners/01)와 [공개 버튼 배치](https://keymap.io/controls/gran-turismo-7/)를 참고했다. 키보드와 연습용 단축키는 이 프로젝트의 설정이다. 실제 패드나 휠을 연결한 시험은 진행하지 않았다.
 
+## UE에서 만드는 트랙
+
+게임을 시작할 때 [Circuit.cpp](Source/DrivingHUD/Circuit.cpp)가 1m 간격으로 받은 1,240개의 코스 접선을 적분해 폐곡선을 만든다. 후반부 위치를 부드럽게 보정해 그리드와 마지막 직선을 연결한다. 웹에서 정한 종방향 거리와 가로 위치는 미터 단위로 유지하고, UE에 메시와 카메라를 배치할 때 센티미터로 변환한다. [재질과 잎사귀 텍스처](Content/Circuit)는 저장소에 포함되어 있다. 첫 실행에서는 셰이더 준비에 시간이 걸릴 수 있다.
+
+| 구성 요소 | 데이터와 동작 |
+| --- | --- |
+| [아스팔트와 연석](Source/DrivingHUD/Pavement.cpp) | [웹 노면](../../components/road-surface.js)의 고무 자국 중심선, 마모 강도, 좌우 연석 구간과 피트 여부를 읽는다. 도로 양쪽 6.05~6.22m에 흰 선을 두고, 청백색 연석은 약 83cm 간격에 최대 24mm 높이로 만든다. |
+| [피트와 도로 시설](Source/DrivingHUD/Roadside.cpp) | 피트 셔터와 유리창, 관중석 지붕, 안전망, 조명탑, 신호등, 거리 표지와 두 육교를 별도 형상으로 만든다. 출발등은 웹 카운트다운의 프레임 번호를 사용한다. |
+| [지형과 조명](Source/DrivingHUD/Landscape.cpp) | 도로의 높이를 따라 비탈과 암벽을 만들고, 나무줄기와 나뭇잎을 배치한다. 태양 방향에 따라 차도에 그림자가 생긴다. 재질을 다시 만들 때 쓰는 [생성 코드](Tools/Materials.py)도 포함했다. |
+| [시점](Source/DrivingHUD/Circuit.cpp) | 카메라 높이 1.52m와 수평 화각 75.49°를 사용한다. 조향·좌우 위치·경사와 가감속에 맞춰 카메라가 움직인다. |
+
+### 영상 대조
+
+기준 영상의 3분 2초를 F0으로 두고 60Hz로 읽었다. [비교 페이지](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html)에서 구간별 1920×1080 사진과 원본 영상, 웹 프레임을 열 수 있다.
+
+| 시점 | 영상에서 확인한 항목 | UE 화면 |
+| --- | --- | --- |
+| [F286](https://www.youtube.com/watch?v=sEE1g3626BQ&t=186s) | 출발선 앞 왼쪽 피트, 오른쪽 관중석, 녹색 신호 | [그리드](../../docs/media/ue-track-00.jpg) |
+| [F760](https://www.youtube.com/watch?v=sEE1g3626BQ&t=194s) | 피트 출구 점선, 오른쪽 연석과 바깥 방호벽 | [첫 우회전](../../docs/media/ue-track-02.jpg) |
+| [F1126](https://www.youtube.com/watch?v=sEE1g3626BQ&t=200s) | 왼쪽 절개지와 오른쪽 건물 | [내리막](../../docs/media/ue-track-04.jpg) |
+| [F2000](https://www.youtube.com/watch?v=sEE1g3626BQ&t=215s) | 오르막 연석 뒤에 연속으로 보이는 두 육교 | [육교](../../docs/media/ue-track-07.jpg) |
+| [F2900](https://www.youtube.com/watch?v=sEE1g3626BQ&t=230s) | 노면의 역광과 가드레일 | [역광](../../docs/media/ue-track-09.jpg) |
+| [F3460](https://www.youtube.com/watch?v=sEE1g3626BQ&t=239s) | 그리드와 피트 직선 재진입 | [직선](../../docs/media/ue-track-11.jpg) |
+
+경사·뱅킹·건물 크기와 나무 위치는 영상에서 추정했다. 표지판에는 자체 문구와 화살표를 쓴다. 도로를 달리는 물리는 기존 주행 모델이 담당한다. 차가 코스 중심에서 8.75m를 벗어나면 속도와 방향을 보정하며, 실제 휠과 연석 사이의 접촉이나 서스펜션은 계산하지 않는다.
+
 ## 웹과 공유하는 부분
 
-[UE 게임 모드](Source/DrivingHUD/DrivingMode.cpp)가 내장 Chromium에서 저장소의 [index.html](../../index.html)을 연다. 프리뷰 바깥 조작 메뉴만 숨긴다. 기존 HTML, HUD CSS, 글꼴, SVG와 커스텀 엘리먼트를 직접 쓴다. 별도 서버가 필요하지 않다. 주행에 쓰는 트랙, 차체, 반사, 미러도 같은 웹 캔버스다. 출발선에 보이는 Maple Circuit 문구는 원래 [웹 트랙](../../components/track.js)의 일부다.
+[UE 게임 모드](Source/DrivingHUD/DrivingMode.cpp)가 내장 Chromium에서 저장소의 [index.html](../../index.html)을 연다. 별도 서버가 필요하지 않다. 직접 주행할 때는 웹 트랙 그리기를 끄고 UE 카메라 위에 투명한 브라우저를 겹친다. HUD의 HTML, CSS, 글꼴, SVG와 커스텀 엘리먼트는 그대로 사용한다. 보닛·도장 반사·미러는 웹 캔버스를 유지하므로 미러에는 웹에서 그린 주변 환경이 보인다.
 
 [UE 차량 계산](Source/DrivingHUD/Dynamics.cpp)은 키보드와 패드의 입력을 받아 60Hz로 속도, 기어, RPM, 페달, 조향, 진행 거리 및 좌우 위치를 계산한다. [연동 코드](Live/drive.js)는 기존 웹 컴포넌트에 이 값을 전달한다. 웹의 주행 궤적에서 코스 접선과 지도상의 위치를 가져온다. 방향과 이동량은 조작에 따라 달라진다.
 
@@ -59,11 +85,15 @@
 저장소 루트에서 아래 명령을 실행한다. 영상 생성은 FFmpeg를 사용하며 결과는 프로젝트의 `Saved` 폴더에 저장한다. 실시간 시험은 기본 오디오 장치로 소리를 출력한다.
 
 ```powershell
-node --test tools/hud.test.cjs tools/drive.test.cjs tools/sound.test.cjs tools/stream.test.cjs
+node --test tools/hud.test.cjs tools/drive.test.cjs tools/sound.test.cjs tools/stream.test.cjs tools/simulator.test.cjs
 .\Unreal\DrivingHUD\Verify.ps1
 .\Unreal\DrivingHUD\Verify.ps1 -FullHD
 .\Unreal\DrivingHUD\Verify.ps1 -LiveAudio
 .\Unreal\DrivingHUD\Verify.ps1 -Capture
+.\Unreal\DrivingHUD\Verify.ps1 -TrackSurvey -FullHD
+.\Unreal\DrivingHUD\Verify.ps1 -TrackTour
 ```
 
-영상은 UE에서 자동으로 W·S·A·D 키 이벤트를 보내 촬영한 14초다. 프레임 단위 검증을 위해 60Hz 입력과 30fps 화면을 저장하고 오디오 장치에 보내기 직전의 PCM을 결합했다. 실시간 성능은 별도로 15초 동안 확인했다. 로그의 empty는 새 오디오 데이터가 도착했을 때 재생 중인 버퍼가 비어 있던 횟수다.
+**14초 주행 영상**은 UE에서 W·S·A·D 키 이벤트를 보내 촬영했다. 60Hz 입력과 30fps 화면을 저장하고, 오디오 장치에 보내기 직전의 PCM을 결합했다. 실시간 동작은 별도로 15초 동안 확인했다. 로그의 empty는 새 오디오 데이터가 도착했을 때 재생 중인 버퍼가 비어 있던 횟수다.
+
+**트랙 전용 촬영**은 브라우저를 숨긴다. [카메라 입력 생성기](../../tools/track-tour.cjs)가 웹의 첫 랩 기록에서 주행 위치와 방향을 구하고 기존 음원 합성기로 사운드를 만든다. Node.js가 필요하다. `-TrackSurvey`는 12개 지점의 사진을 저장하고 `-TrackTour`는 60초 동안 1,800장을 촬영해 `Saved/track-tour.mp4`로 저장한다. 직접 운전 모드에는 이 촬영용 경로를 불러오지 않는다.

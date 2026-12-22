@@ -7,7 +7,23 @@
   await document.fonts.ready;
   await new Promise(requestAnimationFrame);
   console.log("HUD",JSON.stringify(instruments.getBoundingClientRect()),getComputedStyle(instruments).fontSize, document.fonts.check('70px Michroma'), document.fonts.check('40px "HUD Wide"','123'), typeof clip, scenery.hidden);
-  const connect = () => send(-1, Array.from({length:1240},(_,i)=>DrivePath.heading(i)).join(","));
+  function connect() {
+    if (!window.nativeTrack) return send(-1,"");
+    const headings=[], profile=[];
+    for(let i=0;i<1240;i++) {
+      headings.push(DrivePath.heading(i));
+      const edges=Number(RoadSurface.hasCurb(i,-1))+2*Number(RoadSurface.hasCurb(i,1))+4*Number(DrivePath.isPit(i));
+      profile.push(...RoadSurface.line(i),edges);
+    }
+    profile.push(cue.cues[0][0],go);
+    send(-1,headings.join(",")+"|"+profile.join(","));
+  }
+  function revealTrack() {
+    style.textContent += "html,body,main,#stage,#instruments{background:transparent!important}#track{display:none!important}";
+  }
+  // The reference check needs a complete, opaque web frame until it hands
+  // over to the live session. Normal UE play never creates the web track.
+  if (window.nativeTrack && !window.auditMode) revealTrack();
   const road = drivingSound.roadProfile;
   const cue = reviewClips.lap2;
   const go = cue.cues.at(-1)[0];
@@ -79,7 +95,7 @@
     const state={s,offset,yaw:yaw+DrivePath.heading(s),frame:f,kmh,
       turn:DrivePath.heading(s+12)-DrivePath.heading(s-12),
       bump:motion*(Math.sin(s*2)+Math.sin(s*3.4)*.4),pitch:motion*(brake*12-load*4)};
-    drawTrack(state,sceneLayers);
+    if (!window.nativeTrack) drawTrack(state,sceneLayers);
     drawBonnet(state,sceneLayers);
   }
   function paint(a) {
@@ -147,6 +163,7 @@
   }
   window.liveDrive = async (n,values) => {
     try {
+      if (window.nativeTrack && window.auditMode && n===1) revealTrack();
       const buffer = new Int16Array(1068*(values.length+1));
       let at=0, a;
       for(const raw of values) {
