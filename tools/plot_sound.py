@@ -158,6 +158,24 @@ def configure_font():
     plt.rcParams.update({"font.family": font, "axes.unicode_minus": False})
 
 
+def launch_plot(mph, original, mix):
+    configure_font()
+    fig, axes = sheet("AUTUMN RING    /    START    /    1st", "차속이 오르는 동안 잠시 낮아지는 엔진음",
+                      "세 그래프의 가로축은 START 기준 경과 시간(초)이다.  첫 변속 전까지 비교했다.",
+                      [(2.08, 1.25, "1단 속도", "mph"),
+                       (4.28, 1.75, "원본 녹음", "차량과 해설 포함  ·  Hz"),
+                       (6.98, 1.75, "구현음", "같은 대역  ·  Hz")], 9.76)
+    axes[0].step((np.arange(len(mph))-252)/60, mph, where="post", color=MINT, lw=2.15)
+    axes[0].set(ylim=(-2, 46), yticks=[0, 10, 20, 30, 40])
+    for ax, samples in zip(axes[1:], [original, mix]):
+        spectrum(ax, samples[round(3.2*FS):round(8.4*FS)], -1, 155, 400, 3840, (-60, -23))
+        ax.set(yticks=[180, 230, 280, 330, 380])
+    for ax in axes:
+        ax.set(xlim=(-1, 4.2), xticks=[-1, 0, 1, 2, 3, 4])
+    marks(axes, [0, 2.3], ["START", "24 mph"], GOLD)
+    save(fig, "launch", "밝은 선은 강한 주파수 성분이다.  약 2.3초 부근에서 내려가던 선이 다시 올라간다.")
+
+
 def tire_comparison(inputs, relative):
     configure_font()
     fig, axes = sheet("04    /    AUTUMN RING    +    A/B", "첫 코너에서 커졌다가 잦아드는 마찰음",

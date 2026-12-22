@@ -83,11 +83,15 @@ const soundLayers = {
 const reference = document.querySelector("#reference");
 const audioSource = document.querySelector("#audio-source");
 const compare = document.querySelector("#compare");
+const compareLaunch = document.querySelector("#compare-launch");
+const lapComparison = document.querySelector("#lap-comparison");
+const originalAudio = audioSource.querySelector('[data-value="recording"]');
 const player = new HudSoundPlayer(() => {
   soundControls.hidden = true;
   document.querySelector("#audio-error").hidden = false;
 });
 const sources = {
+  lap2: ["sEE1g3626BQ", 182],
   lap1: ["sEE1g3626BQ", 182],
   opening: ["sEE1g3626BQ", 182],
   launch: ["sEE1g3626BQ", 182],
@@ -98,7 +102,7 @@ const pressed = button => button.getAttribute("aria-pressed") === "true";
 let lastVolume = volume.valueAsNumber;
 let sourceKey = null;
 let recording = false;
-let comparing = false;
+let comparing = null;
 let compareAnchor = 0;
 
 function updateMix() {
@@ -110,7 +114,7 @@ function updateMix() {
   mute.title = amount ? "음소거" : "음소거 해제";
   const layers = Object.fromEntries(Object.entries(soundLayers).map(([id, button]) => [id, !button.hidden && pressed(button)]));
   player.setMix({volume: amount / 100, ...layers, recording});
-  compare.disabled = !comparing && (!amount || !Object.values(layers).some(Boolean));
+  compare.disabled = compareLaunch.disabled = !comparing && (!amount || !Object.values(layers).some(Boolean));
 }
 
 function setSource(useRecording) {
@@ -132,7 +136,7 @@ bindButtons("#audio-source", source => {
 const initialView = initialParams.get("view") ?? "both";
 // Unqualified frame links still refer to the original 13 s corner sample.
 const initialClip = initialParams.get("clip") ?? (initialView === "both" && !initialParams.has("frame") &&
-  (!initialParams.has("solo") || initialParams.get("solo") === "hud") ? "lap1" : "");
+  (!initialParams.has("solo") || initialParams.get("solo") === "hud") ? "lap2" : "");
 const wantsStart = initialView === "start" || reviewClips[initialClip]?.cues;
 const solo = initialParams.get("solo") === "hud" && !wantsStart ? null : initialParams.get("solo");
 for (const [id, button] of Object.entries(soundLayers)) {
@@ -150,7 +154,34 @@ mute.addEventListener("click", () => {
 });
 updateMix();
 
+function updateComparison(frame) {
+  const twoLaps = clip === reviewClips.lap2;
+  lapComparison.hidden = !twoLaps;
+  // Allow the gain ramps to settle before the cut. Both sources are
+  // already running on the same clock. A/B playback ends at the edit.
+  originalAudio.disabled = twoLaps && frame >= clip.recordedFrames - 4;
+  if (!twoLaps) return;
+  if (originalAudio.disabled && recording && !comparing) setSource(false);
+  const split = firstLap.splits.findLast(item => frame >= item.start);
+  let note = "2랩 구간 버튼을 누르면 영상의 표시값과 1랩 대비 누적 차이를 비교할 수 있어요.";
+  if (split) {
+    const label = split.best === "personal" ? "완주" : "구간 " + (firstLap.splits.indexOf(split) + 1);
+    const gap = ms => (ms < 0 ? "−" : "+") + (Math.abs(ms) / 1000).toFixed(3);
+    note = label + "  ·  " + lapTimeText(split.prior) + " → " + lapTimeText(split.milliseconds) +
+      "  ·  1랩 대비 " + gap(split.milliseconds - split.prior) + "초";
+    if (split.best === "session") note += "  ·  영상 표시 " + gap(split.delta) + "초";
+    const previous = firstLap.splits[firstLap.splits.indexOf(split) - 1];
+    if (previous) note += "  ·  해당 구간 " + gap(split.milliseconds - previous.milliseconds -
+      (split.prior - previous.prior)) + "초";
+  }
+  if (frame >= clip.recordedFrames) {
+    note = (frame >= 6591 ? note + "  ·  " : "") + "영상 편집 이후  ·  완주 기록 외 HUD와 소리는 추정";
+  } else if (frame >= 5304 && frame < 5562) note = "원본 확대 구간  ·  가려진 HUD는 앞뒤 화면과 엔진음으로 추정";
+  if (lapComparison.value !== note) lapComparison.value = note;
+}
+
 function updateSoundControls(frame) {
+  updateComparison(frame);
   const key = drivingSound.key(clip);
   soundControls.hidden = !key || player.disabled;
   if (sourceKey !== key) {
@@ -161,18 +192,22 @@ function updateSoundControls(frame) {
     sourceKey = key;
     player.warmLap(clip);
     soundLayers.hud.hidden = !clip?.cues;
-    compare.textContent = clip?.cornerAt ? "전체 비교" : clip?.cues ? "출발 비교" : "3초 비교";
-    compare.title = clip?.cues ? `${clip.count / clip.fps}초 전체를 원본 녹음과 구현음 순으로 재생` :
+    compare.textContent = clip?.recordedFrames ? "편집 전까지 비교" : clip?.cornerAt ? "전체 비교" : clip?.cues ? "출발 비교" : "3초 비교";
+    compare.title = clip?.recordedFrames ? "영상이 3랩으로 넘어가기 전까지 원본 녹음과 구현음을 순서대로 재생" :
+      clip?.cues ? `${clip.count / clip.fps}초 전체를 원본 녹음과 구현음 순으로 재생` :
       "현재 위치 부근의 3초를 원본 녹음과 구현음 순서로 재생";
     setSource(false);
-    audioSource.hidden = compare.hidden = true;
+    audioSource.hidden = compare.hidden = compareLaunch.hidden = true;
     if (key) player.loadReference(key).then(available => {
-      if (sourceKey === key) audioSource.hidden = compare.hidden = !available;
+      if (sourceKey !== key) return;
+      audioSource.hidden = compare.hidden = !available;
+      compareLaunch.hidden = !available || !clip?.cornerAt;
     });
   }
   if (soundControls.hidden) return;
   const [video, start] = sources[key];
-  const url = "https://www.youtube.com/watch?v=" + video + "&t=" + Math.floor(start + frame / fps) + "s";
+  const url = "https://www.youtube.com/watch?v=" + video + "&t=" +
+    Math.floor(start + Math.min(frame, clip?.recordedFrames ?? frame) / fps) + "s";
   if (reference.href !== url) reference.href = url;
 }
 
@@ -508,7 +543,7 @@ function showOriginal(roadFrame) {
   const abs = lap?.abs ?? launch?.abs ?? isFrameIn(absIntervals, frame);
   const side = sideIntervals.find(([start, end]) => frame >= start && frame < end);
   setLights(abs ? "active" : "ready", lap?.side ?? side?.[2] ?? "none", {}, lap?.strength);
-  showReadouts(mph * 1.609344, current, lap ? firstLapTrace : autumnAdvice, lap ? fullFrame : frame);
+  showReadouts(mph * 1.609344, current, lap ? firstLap.data : autumnAdvice, lap ? fullFrame : frame);
   if (fuel.hasAttribute("low")) fuel.setWarning(false);
   if (tires.hasAttribute("damage")) tires.setDamage([]);
   if (heatSetting.value !== "none") {
@@ -538,8 +573,8 @@ function pause() {
   cancelAnimationFrame(animationId);
   animationId = null;
   if (comparing) {
-    comparing = false;
-    compare.setAttribute("aria-pressed", "false");
+    comparing.setAttribute("aria-pressed", "false");
+    comparing = null;
     updateMix();
   }
   play.classList.remove("playing");
@@ -547,15 +582,15 @@ function pause() {
   play.setAttribute("aria-label", play.title);
 }
 
-function startPlayback(firstFrame, pass = null) {
+function startPlayback(firstFrame, pass = null, button = compare) {
   pause();
   showFrame(firstFrame);
   if (pass) {
-    comparing = true;
-    compare.setAttribute("aria-pressed", "true");
+    comparing = button;
+    comparing.setAttribute("aria-pressed", "true");
     setSource(pass === "recording");
   }
-  const windowSeconds = clip?.cues ? clip.count / fps : 3;
+  const windowSeconds = button === compareLaunch ? 5 : clip?.cues ? (clip.recordedFrames ?? clip.count) / fps : 3;
   const elapsedAudio = player.start(clip, firstFrame / fps, null, pass ? windowSeconds : Infinity);
   const startTime = performance.now();
   play.classList.add("playing");
@@ -564,7 +599,7 @@ function startPlayback(firstFrame, pass = null) {
   function step(now) {
     const elapsed = elapsedAudio ? elapsedAudio() : Math.max(0, now - startTime) / 1000;
     if (pass && elapsed >= windowSeconds) {
-      if (pass === "recording") startPlayback(firstFrame, "synth");
+      if (pass === "recording") startPlayback(firstFrame, "synth", button);
       else seek(compareAnchor);
       return;
     }
@@ -582,6 +617,11 @@ play.addEventListener("click", () => {
   startPlayback(frame === lastFrame ? 0 : frame);
 });
 document.querySelector("#restart").addEventListener("click", () => startPlayback(0));
+compareLaunch.addEventListener("click", () => {
+  if (comparing) return pause();
+  compareAnchor = frameSlider.valueAsNumber;
+  startPlayback(startCues[3][0] - fps, "recording", compareLaunch);
+});
 compare.addEventListener("click", () => {
   if (comparing) return pause();
   // Include the lead-in to the selected event, even at the ends of a clip.
@@ -672,7 +712,7 @@ function updateClipPicker(view, key = clipPicker.value) {
   clipPicker.replaceChildren();
   if (view === "start") key = "launch";
   else {
-    if (key === "launch") key = "lap1";
+    if (key === "launch") key = "lap2";
     clipPicker.add(new Option("오텀 링 · 첫 코너", ""));
   }
   for (const [id, item] of choices) clipPicker.add(new Option(item.label, id));

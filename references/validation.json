@@ -29,6 +29,20 @@
   },
   "clips": [
     {
+      "id": "autumn-second",
+      "source": "Super GT · Autumn Ring",
+      "url": "https://www.youtube.com/watch?v=sEE1g3626BQ&t=240s",
+      "approxStartSeconds": 240,
+      "resolution": "1920x1080",
+      "fps": "60/1",
+      "frameCount": 6771,
+      "sourceFrameOffset": 3480,
+      "area": "full",
+      "fullFrames": [144, 284, 925, 1143, 1150, 1322, 1506, 1764, 1823, 2082, 2408, 2415, 2588, 3015, 3016],
+      "preview": "lap2",
+      "notes": "frameCount는 출발 기준 전체 재생 길이. 65초 원본의 로컬 F0은 재생 F3480. F1824~2081은 확대, F3016은 3랩으로 넘어가는 편집점이다."
+    },
+    {
       "id": "autumn-first",
       "source": "Super GT · Autumn Ring",
       "url": "https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s",

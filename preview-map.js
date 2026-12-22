@@ -134,8 +134,77 @@ const radarPaths = [
    [3360,26,116,-21], [3400,6,117,-5], [3440,1,121,-1], [3480,-4,136,0]]
 ];
 
+// Radar positions from the second study window (local zero = F3480).
+// Keep a stable car index as the front pair swap places. Beyond the rings
+// use the time lag on the course instead of projecting a straight line.
+const secondRadar = [
+  [[144,-12,22,0], [224,-10,41,0], [304,-14,51,0], [384,-21,38,-10],
+   [464,-14,37,8], [544,-5,36,-4], [624,-5,37,0], [704,4,39,-6],
+   [784,7,46,4], [864,0,55,-4], [944,0,42,0], [1024,-4,37,7],
+   [1104,-1,30,8], [1184,2,39,4], [1264,-7,47,-9], [1344,-8,76,-8],
+   [1424,8,95,0], [1504,41,100,-13], [1584,39,104,-15], [1664,-3,84,10],
+   [1744,5,59,3], [1823,5,67,1], [2082,60,113,-29], [2240,60,145,-22]],
+  [[144,4,46,1], [224,6,55,0], [304,7,54,0], [384,3,36,-6],
+   [464,9,27,4], [544,18,15,-8], [624,27,13,0], [704,37,18,8],
+   [784,26,30,1], [864,22,49,4], [944,23,54,-5], [1024,8,51,1],
+   [1104,3,49,5], [1184,10,58,0], [1264,5,72,-6], [1344,25,91,-8],
+   [1424,18,97,0], [1504,22,104,0], [1584,31,99,-5], [1664,18,93,6],
+   [1744,22,76,-4], [1823,21,78,0], [2082,48,77,-22], [2224,9,66,-4],
+   [2304,-14,58,14], [2384,-9,55,0], [2464,6,74,2], [2544,-16,92,-5],
+   [2624,20,107,-12], [2784,42,100,-21], [2944,8,128,0], [3100,-8,145,0]],
+  [[144,0,-48,1], [224,-2,-52,0], [304,-6,-43,0], [384,6,-30,16],
+   [464,7,-39,25], [544,-8,-39,30], [624,-5,-28,10], [704,12,-23,6],
+   [784,9,-21,2], [864,22,-17,-4], [925,35,0,-10], [944,37,8,-11],
+   [1024,21,37,-15], [1104,14,42,9], [1184,24,49,9], [1264,12,46,-8],
+   [1344,4,78,-5], [1424,29,96,3], [1504,18,103,3], [1584,53,104,-14],
+   [1664,23,92,0], [1744,28,80,-3], [1823,26,103,-9], [2082,82,126,-30]],
+  [[144,8,113,1], [224,3,133,0], [304,-8,121,0], [384,-16,83,-30],
+   [464,22,68,-16], [544,19,55,-4], [624,7,60,0], [704,21,74,6],
+   [784,14,83,0], [864,20,91,6], [944,19,101,-1], [1024,2,80,0],
+   [1104,4,68,-3], [1184,11,76,0], [1264,2,54,-8], [1344,24,72,-9],
+   [1424,18,88,8], [1504,40,76,4], [1584,30,55,-16], [1664,10,29,12],
+   [1744,27,5,-3], [1764,29,0,-1], [1823,20,-15,0], [2082,0,-54,0]],
+  [[304,50,148,-21], [464,48,92,-47], [544,55,73,-31], [624,34,86,-14],
+   [704,35,105,-7], [864,34,129,0], [1184,4,132,-4], [1344,30,129,0],
+   [1584,40,118,0], [1823,30,121,-5], [2082,36,54,-16], [2144,29,45,-10],
+   [2224,5,29,0], [2304,1,34,0], [2384,-1,37,3], [2464,-6,35,3],
+   [2544,-10,35,2], [2624,3,35,3], [2704,-2,28,2], [2784,6,30,-3],
+   [2864,13,29,-4], [2944,27,25,2], [3015,22,20,0], [3110,11,21,0], [3290,6,28,0]]
+];
+
+function secondScene(frame, camera) {
+  const local = frame - 3480;
+  const rivals = secondRadar.flatMap(path => sampleAtFrame(path, local));
+  const [x, y, heading] = camera;
+  const a = heading * Math.PI / 180;
+  const delays = sampleAtFrame([[144,102,143,513], [580,88,175,475], [925,93,142,452],
+    [1420,125,199,425], [1764,124,195,443], [2082,116,212,474], [2600,152,260,560],
+    [3015,215,330,652]], local);
+  const overhead = [];
+  // Keep the passing car visible on the course before it reaches the
+  // radar. Fade the transition between the measured paths while zoomed in.
+  const blend = Math.max(0, Math.min(1, (local - 1824) / 258));
+  const lead = sampleAtFrame([[1824,7], [2082,23], [2246,40], [2567,45], [2825,61], [2926,73], [3110,83]], local)[0];
+  const lags = [delays[0], delays[1], 35, -lead, delays[2]];
+  const weights = [blend, blend, Math.max(blend, Math.min(1, (local - 1000) / 620)), blend, 1 - blend];
+  for (let i = 0; i < rivals.length; i += 3) {
+    const dx = rivals[i] * .34, dy = rivals[i + 1] * .34;
+    const px = x + dy * Math.cos(a) + dx * Math.sin(a);
+    const py = y + dy * Math.sin(a) - dx * Math.cos(a);
+    const angle = heading - 90 + rivals[i + 2];
+    const target = frame - lags[i / 3];
+    // For the lead car beyond the last camera sample use the same lap's
+    // approach to turn one instead of freezing its arrow on the straight.
+    const [u, v, h] = sampleAtFrame(firstLap.data.camera, target > 6770 ? target - 2992 : target);
+    const weight = weights[i / 3];
+    overhead.push(px + (u - px) * weight, py + (v - py) * weight, angle + (h - 90 - angle) * weight);
+  }
+  return {camera, rivals, overhead, radar: true};
+}
+
 function lapScene(frame) {
-  const camera = sampleAtFrame(firstLapTrace.camera, frame);
+  const camera = sampleAtFrame(firstLap.data.camera, frame);
+  if (frame >= secondLapTrace.camera[0][0]) return secondScene(frame, camera);
   if (frame < 2476) return {camera, rivals: sampleAtFrame(lapTraffic, frame)};
   const radar = radarPaths.filter(path => frame >= path[0][0] && frame <= path.at(-1)[0])
     .flatMap(path => sampleAtFrame(path, frame));

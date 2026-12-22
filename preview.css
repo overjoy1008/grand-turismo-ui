@@ -569,7 +569,8 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 #audio-source { flex: none; }
 #audio-controls:has(#audio-source:not([hidden])) #volume { flex: 1; max-width: 90px; min-width: 40px; margin-right: 0; }
 #audio-controls:has(#hud-sound:not([hidden])) #volume { flex: 1; max-width: none; }
-#compare[aria-pressed="true"] { color: white; border-color: #717780; }
+#compare-launch { order: 1; }
+:is(#compare, #compare-launch)[aria-pressed="true"] { color: white; border-color: #717780; }
 @media (max-width: 660px) {
   #audio-controls:not([hidden]) { flex-wrap: wrap; }
   #audio-source, #compare, #audio-controls:has(#audio-source:not([hidden])) #reference { order: 1; }
@@ -581,6 +582,15 @@ hud-rev-bar:not([hidden]) + .readouts { margin-top: -5em; }
 #reference { margin-left: auto; color: var(--muted); padding-block: 6px; text-decoration: none; white-space: nowrap; }
 #reference:hover { color: white; text-decoration: underline; }
 #audio-error { color: var(--muted); font-size: 12px; }
+#lap-comparison {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#lap-comparison[hidden] { display: none; }
 #clip-settings:not([hidden]) {
   display: flex;
   justify-content: space-between;

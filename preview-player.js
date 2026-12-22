@@ -5,6 +5,7 @@ class HudSoundPlayer {
   // Offset inside the private study window, then integrated loudness in
   // LUFS (stereo recording / stereo render). Never fetch a remote copy.
   static recordings = {
+    lap2: ["lap2", 0, -14.2, -12.6],
     lap1: ["lap1", 0, -14.1, -12.7],
     opening: ["autumn", 0, -13.7, -13.1],
     launch: ["autumn", 0, -13.7, -14.0],
@@ -84,17 +85,21 @@ class HudSoundPlayer {
   }
 
   warmLap(clip) {
-    if (!clip?.fullLap || this.buffers.has("lap1") || this.lapWorker || this.preparedLap ||
+    if (!clip?.fullLap || this.buffers.has(clip.fullLap) ||
         typeof Worker === "undefined" || location.protocol === "file:") return;
+    if (this.warming === clip.fullLap && (this.lapWorker || this.preparedLap)) return;
+    this.lapWorker?.terminate();
+    this.warming = clip.fullLap;
+    this.preparedLap = undefined;
     try {
-      const worker = new Worker("./preview-render-worker.js?v=2");
+      const worker = new Worker("./preview-render-worker.js?v=4");
       this.lapWorker = worker;
       worker.onmessage = ({data}) => {
         if (this.lapWorker !== worker) return;
         this.preparedLap = data;
         this.lapWorker = null;
       };
-      worker.onerror = () => { this.lapWorker = null; };
+      worker.onerror = () => { if (this.lapWorker === worker) this.lapWorker = null; };
       worker.postMessage(drivingSound.trace(clip));
     } catch {
       // Worker creation can be blocked by the host. Render on demand instead.
@@ -124,7 +129,7 @@ class HudSoundPlayer {
       if (!this.unlock()) return null;
       this.setMix(this.mix);
       if (!manual && !this.buffers.has(id)) {
-        const prepared = clip?.fullLap ? this.preparedLap : undefined;
+        const prepared = clip?.fullLap && (!this.warming || this.warming === id) ? this.preparedLap : undefined;
         if (clip?.fullLap) {
           this.lapWorker?.terminate();
           this.lapWorker = null;
@@ -140,7 +145,7 @@ class HudSoundPlayer {
       const end = when + span;
       const voices = [];
       this.voices = voices;
-      if (!manual && this.references.has(id)) layers.recording = this.references.get(id);
+      if (!manual && this.references.get(id)?.duration > offset) layers.recording = this.references.get(id);
       this.hasReferenceVoice = Boolean(layers.recording);
       for (const [name, buffer] of Object.entries(layers)) {
         const source = ctx.createBufferSource();

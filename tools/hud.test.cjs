@@ -22,7 +22,7 @@ for (const file of ["components/rev-bar.js", "components/pedals.js", "components
                     "components/gear-indicator.js", "components/fuel.js", "components/standings.js", "components/race-summary.js",
                     "preview-traces.js", "preview-map.js", "components/track-map.js", "preview-race.js",
                     "preview-inputs.js", "preview-dial.js", "preview-sessions.js",
-                    "preview-lap-traces.js", "preview-lap.js"]) {
+                    "preview-lap-traces.js", "preview-lap2-traces.js", "preview-lap.js"]) {
   vm.runInContext(read(file), context, {filename: file});
 }
 const {HudRevBar, HudPedals, HudLapRecord, reviewClips: clips, reviewRace, reviewTiming, timingSample,
@@ -31,6 +31,55 @@ const {HudRevBar, HudPedals, HudLapRecord, reviewClips: clips, reviewRace, revie
   "heldReading, lapTimeText, absIntervals, inputTraces, sampleAtFrame})", context);
 const {HudFuel, HudStandings, HudGearIndicator, HudLapCounter, vehicleSample, isFrameIn, autumnAdvice} = vm.runInContext(
   "({HudFuel, HudStandings, HudGearIndicator, HudLapCounter, vehicleSample, isFrameIn, autumnAdvice})", context);
+
+test("lap two separates recorded purple deltas from cumulative personal improvements", () => {
+  const {timing, splits} = vm.runInContext("firstLap", context);
+  const totals = [[4623, 4802, 17073, -5731, -6130], [5888, 6068, 38170, -4686, -5851],
+    [6591, 6771, 49863, -5907, -5907]];
+  for (const [start, end, ms, gap, personal] of totals) {
+    assert.equal(timing(start - 1).delta, undefined);
+    assert.equal(ms - splits.find(s => s.start === start).prior, personal);
+    for (let f = start; f < end; f++) {
+      const t = timing(f);
+      assert.equal(t.milliseconds, ms);
+      assert.equal(t.delta, gap);
+      assert.equal(t.best, start === 6591 ? "personal" : "session");
+    }
+    assert.equal(timing(start).blank, true);
+    assert.equal(timing(start + 7).blank, false);
+    if (end < clips.lap2.count) assert.equal(timing(end).best, undefined);
+  }
+  for (const [f, ms] of [[3779, 3030], [4622, 17080], [4803, 20096], [5887, 38180],
+                         [6068, 41196], [6495, 48296]]) assert.equal(timing(f).milliseconds, ms);
+  assert.equal(timing(4802).blank, true);
+  assert.equal(timing(6589).lap, 2);
+  const finish = timing(6590);
+  assert.equal(finish.lap, 3);
+  assert.equal(finish.history[0].tone, "personal");
+  assert.equal(finish.history[0].ms, 49863);
+  assert.equal(finish.history[1].tone, undefined);
+  assert.equal(finish.history[1].ms, 55770);
+});
+
+test("the full second lap keeps a continuous map, sorted leaderboard and valid controls", () => {
+  const {firstLap, lapScene} = vm.runInContext("({firstLap, lapScene})", context);
+  let previous = lapScene(clips.lap1.count - 1).camera;
+  for (let f = clips.lap1.count; f < clips.lap2.count; f++) {
+    const {position, total, entries} = firstLap.race(f);
+    assert.equal(total, f < 4986 ? 12 : 11);
+    assert.equal(position, f >= 4405 && f < 5244 ? 1 : 2);
+    assert.equal(entries[position - 1].name, "F4H_Super_GT");
+    assert.equal(new Set(entries.map(d => d.name)).size, 8);
+    const {camera, rivals, overhead, radar} = lapScene(f);
+    assert.ok(radar && [...camera, ...rivals, ...overhead].every(Number.isFinite));
+    assert.ok(Math.hypot(camera[0] - previous[0], camera[1] - previous[1]) < 1, "map F" + f);
+    previous = camera;
+    const v = firstLap.read(f);
+    assert.ok(Math.abs(v.steer) <= 100 && v.brakeRed <= v.brake && v.throttleRed <= v.throttle);
+    assert.ok(v.revs >= 0 && v.revs <= 100);
+    assert.ok(Math.abs(v.mph - firstLap.read(f - 1).mph) <= 1);
+  }
+});
 
 test("the rev strip has a car-specific range, a colour ramp and a separate flash phase", () => {
   const bar = new HudRevBar();

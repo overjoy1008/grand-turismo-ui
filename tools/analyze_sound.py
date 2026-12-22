@@ -160,6 +160,31 @@ def render(key, layer="mix"):
     return signal.resample_poly(pcm.astype(float) / 32768, RATE, rate, axis=0)
 
 
+def launch_pitch(figures):
+    """Measure a moving band in the mixed recording and rendered output."""
+    code = """
+    const {drivingSound, reviewClips} = require('./tools/render-sound.cjs');
+    const {frames} = drivingSound.trace(reviewClips.opening);
+    console.log(JSON.stringify(frames.slice(0, 504).map(s => Math.round(s.kmh/1.609344))));
+    """
+    mph = json.loads(subprocess.check_output(["node", "-e", code], cwd=ROOT))
+    original = block("autumn").mean(1)
+    mix = render("opening").mean(1)
+
+    def peak(x, f):
+        mid = round(f * RATE / 60)
+        audio = x[mid-2100:mid+2100]
+        mag = np.abs(np.fft.rfft(audio * np.hanning(len(audio)), n=RATE))
+        return 160 + np.argmax(mag[160:365])
+
+    print("frame   mph   recording Hz   render Hz")
+    for f in [260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 460, 480, 500]:
+        print(f"{f:5} {mph[f]:5} {peak(original, f):14} {peak(mix, f):11}")
+    if figures:
+        from plot_sound import launch_plot
+        launch_plot(mph, original, mix)
+
+
 def compare(figures=False):
     """Measure the actual mixed PCM from the browser's synth, before volume adjustment."""
     print("Source recording | HUD synthesis")
@@ -376,10 +401,13 @@ def hud_comparison(figures):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--launch", action="store_true", help="Compare the engine band with speed in first gear")
     parser.add_argument("--compare", action="store_true", help="Compare the local recordings with synthesized audio")
     parser.add_argument("--hud", action="store_true", help="Compare start tones and check other HUD events")
     parser.add_argument("--figures", action="store_true", help="Regenerate the report figures")
     args = parser.parse_args()
+    if args.launch:
+        return launch_pitch(args.figures)
     if args.hud:
         return hud_comparison(args.figures)
     if args.compare:

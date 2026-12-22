@@ -48,7 +48,7 @@ hud-lap-timer[final-notice] .timer-final {
   position: absolute;
   display: grid;
   place-items: center;
-  background: rgb(0 86 160 / 82%);
+  background: rgb(20 105 166 / 80%);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   font-size: 17em;
@@ -60,7 +60,7 @@ hud-lap-timer[final-notice] .timer-final {
 .timer-best {
   right: calc(100% + 3 * var(--hud-scale, 1px));
   width: calc(66 * var(--hud-scale, 1px));
-  background: rgb(5 145 26 / 88%);
+  background: rgb(24 176 18 / 80%);
 }
 .timer-delta {
   box-sizing: border-box;
@@ -68,7 +68,7 @@ hud-lap-timer[final-notice] .timer-final {
   min-width: calc(82 * var(--hud-scale, 1px));
   padding-inline: calc(10 * var(--hud-scale, 1px));
 }
-hud-lap-timer[best="session"] :is(.timer-best, .timer-delta) { background: rgb(139 60 178 / 82%); }
+hud-lap-timer[best="session"] :is(.timer-best, .timer-delta) { background: rgb(130 52 164 / 80%); }
 hud-lap-timer .timer-delta.slower { background: rgb(189 29 12 / 84%); }
 
 hud-lap-record { width: 182em; height: calc(var(--rows, 1) * 34em - 2em); }

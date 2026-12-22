@@ -57,8 +57,11 @@ const vehicleViews = ["left", "tires", "fuel", "lights"];
 const startCues = [[73, 132, "3"], [133, 192, "2"], [193, 251, "1"], [252, 311, "START"]];
 const launchSpeeds = [0, 260, 266, 274, 280, 286, 292, 298, 304, 310, 315, 321,
   326, 331, 336, 342, 347, 352, 357, 362, 367, 372, 377, 382, 387];
-const launchPitch = [[0, 339], [252, 342], [264, 345], [277, 339], [291, 323],
-  [300, 309], [318, 299], [338, 277], [354, 257], [375, 232], [389, 222]];
+// The ribbon drains in first gear even as road speed rises. Follow the
+// descending band and its 1.5x harmonic directly through the launch.
+const launchPitch = [[0, 339], [252, 342], [260, 347], [270, 341], [280, 331],
+  [290, 324], [300, 317], [310, 307], [320, 296], [330, 287], [340, 279],
+  [350, 267], [360, 255], [370, 244], [378, 233], [389, 222]];
 const launchRevs = [[0, 100], [273, 100], [274, 95], [278, 89], [286, 74], [288, 65],
   [292, 65], [296, 57], [302, 45], [310, 29], [314, 19], [316, 19], [318, 10], [322, 2], [323, 0]];
 const launchBrake = [[0, 12], [1, 11], [3, 9], [7, 7], [10, 5], [17, 4], [21, 2], [25, 0]];
@@ -77,10 +80,19 @@ function launchReading(frame) {
 }
 
 const reviewClips = {
+  lap2: {
+    label: "오텀 링 · 출발부터 2랩 완주", fps: 60, count: 6771, start: 0,
+    views: ["both", "map", "overview", ...raceViews, ...centerViews, "left", "fuel", "tires"],
+    cues: startCues, cornerAt: autumnLead, fullLap: "lap2", total: 6, recordedFrames: 6496,
+    samples: [[73, "3·2·1"], [1170, "첫 코너"], [3605, "1랩 완료"], [3764, "2단"],
+      [4405, "선두"], [4630, "2랩 구간 1"], [5895, "2랩 구간 2"], [6598, "2랩 완료"]],
+    raceSamples: [[252, "START"], [1651, "1랩 구간 1"], [2899, "1랩 구간 2"], [3605, "1랩 완료"],
+      [4405, "선두"], [4630, "2랩 구간 1"], [5244, "2위"], [5895, "2랩 구간 2"], [6598, "2랩 완료"]]
+  },
   lap1: {
     label: "오텀 링 · 출발부터 1랩 완주", fps: 60, count: 3624, start: 0,
     views: ["both", "map", "overview", ...raceViews, ...centerViews, "left", "fuel", "tires"],
-    cues: startCues, cornerAt: autumnLead, fullLap: true, total: 6,
+    cues: startCues, cornerAt: autumnLead, fullLap: "lap1", total: 6,
     samples: [[73, "3·2·1"], [252, "START"], [1170, "첫 코너 이후"], [1651, "구간 1"],
       [2477, "레이더"], [2899, "구간 2"], [3383, "3단"], [3605, "랩 기록"]],
     raceSamples: [[252, "START"], [694, "3위"], [1548, "4위"], [2011, "3위"],

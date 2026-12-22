@@ -253,6 +253,54 @@ test("lap one keeps the same motor and contact sounds through both joins, splits
   }
 });
 
+test("first gear launch accelerates under a falling engine band before it rises again", () => {
+  const {frames} = drivingSound.trace(reviewClips.lap2);
+  for (const [f, mph, hz] of [[260, 1, 347], [300, 7, 317], [340, 14, 279], [370, 20, 244]]) {
+    assert.equal(launchReading(f).mph, mph);
+    assert.equal(frames[f].gear, 1);
+    assert.equal(frames[f].hz, hz);
+    assert.ok(frames[f].measuredPitch);
+  }
+  assert.ok(launchReading(300).revs < launchReading(260).revs);
+  assert.equal(launchReading(340).revs, 0);
+  assert.ok(frames[440].hz > frames[390].hz);
+});
+
+test("lap two appends one uninterrupted trace and never replays the start sounds", () => {
+  const clip = reviewClips.lap2;
+  const input = drivingSound.trace(clip);
+  const {frames} = input;
+  assert.equal(frames.length, 6771);
+  for (const frame of [3782, 3783, 4325, 4326, 4327]) assert.ok(frames[frame].hz > 320);
+  assert.ok(frames[6507].hz > frames[6525].hz && frames[6525].hz > frames[6544].hz);
+  assert.ok(Math.abs(frames[6507].hz - frames[6506].hz) < 1);
+  assert.deepEqual(frames.slice(0, 3624), drivingSound.trace(reviewClips.lap1).frames);
+  assert.deepEqual(frames.flatMap((v, i) => i && v.gear !== frames[i-1].gear ? [i] : []),
+    [504, 845, 1113, 3383, 3764, 6507]);
+  const sound = drivingSound.render(input);
+  const {engine, shifts, tires, hud, rate} = sound;
+  assert.equal(engine.length, rate * 112.85);
+  for (const channel of [...hud, ...tires, shifts]) assert.equal(channel.length, engine.length);
+  for (const ch of [0, 1]) {
+    assert.ok(hud[ch].subarray(rate * 6).every(v => v === 0));
+    assert.ok(engine.every((x, i) => Math.abs(x + shifts[i] + tires[ch][i] + hud[ch][i]) < 1));
+    for (let i = rate * 60; i < engine.length - rate / 50; i += rate / 50) {
+      assert.ok(rms(engine.subarray(i, i + rate / 50)) > .001);
+      assert.ok(rms(tires[ch].subarray(i, i + rate / 50)) > .00001);
+    }
+  }
+  const {player, starts} = audioHarness();
+  player.preparedLap = sound;
+  player.warming = "lap2";
+  player.references.set("lap2", {duration: clip.recordedFrames / clip.fps});
+  player.start(clip, 60.4);
+  assert.equal(starts.length, 5);
+  assert.equal(player.buffers.get("lap2").engine.duration, 112.85);
+  player.start(clip, 110);
+  assert.equal(starts.length, 9);
+  assert.equal(player.hasReferenceVoice, false);
+});
+
 test("the browser worker returns all six PCM channels without modifying the audio clock", () => {
   const read = file => readFileSync(join(__dirname, "..", file.split("?")[0]), "utf8");
   const player = audioHarness().player;

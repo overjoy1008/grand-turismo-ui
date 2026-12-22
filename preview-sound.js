@@ -25,7 +25,7 @@ const drivingSound = (() => {
 
   function key(clip) {
     if (!clip) return "autumn";
-    if (clip.fullLap) return "lap1";
+    if (clip.fullLap) return clip.fullLap;
     if (clip?.cornerAt) return "opening";
     if (clip.cues) return "launch";
     if (clip.dial) return "dial";
@@ -68,8 +68,16 @@ const drivingSound = (() => {
     const {mph, gear, throttle, throttleRed, revs, steer, brake} = firstLap.read(f);
     let hz = revs ? profile.reference * (.85 + .14 * revs / 100) :
       Math.min(profile.reference * .85, mph * profile.ratios[gear]);
-    const measuredPitch = f >= thirdShift[0][0] && f <= thirdShift.at(-1)[0];
+    let measuredPitch = f >= thirdShift[0][0] && f <= thirdShift.at(-1)[0];
     if (measuredPitch) hz = sampleAtFrame(thirdShift, f)[0];
+    // The video cuts away before this shift. Reuse the shape of the
+    // first upshift, ending at the current road speed in third gear.
+    const age = f - 6507;
+    if (age >= 0 && age <= 37) {
+      const fall = (sampleAtFrame(thirdShift, 3383 + age)[0] - 220) / (323 - 220);
+      hz += (profile.reference * .99 - hz) * fall;
+      measuredPitch = true;
+    }
     const scrubGain = 10 ** (sampleAtFrame(scrubTrim, f)[0] / 20);
     return {gear, hz, measuredPitch, scrubGain, load: (throttle - throttleRed) / 100, kmh: mph * 1.609344,
       brake: brake / 100, steer: steer / 100};
@@ -84,7 +92,9 @@ const drivingSound = (() => {
     if (clip?.cues) {
       for (let f = 0; f < autumnLead; f++) {
         const {mph, hz, brake, steer} = launchReading(f);
-        frames.push({hz, gear: 1, load: 1, kmh: mph * 1.609344, brake: brake / 100, steer: steer / 100});
+        const input = {hz, gear: 1, load: 1, kmh: mph * 1.609344, brake: brake / 100, steer: steer / 100};
+        if (f >= startCues[3][0] && f < 378) input.measuredPitch = true;
+        frames.push(input);
       }
       // Join the measurements before synthesis so phase, filters, tire
       // noise and the shift detector all run uninterrupted through F390.
@@ -131,7 +141,7 @@ const drivingSound = (() => {
   // A short audition for the existing editable controls. Zero ribbon is
   // ambiguous, so retain the speed/gear estimate up to the ribbon threshold.
   function audition(id, state, previous) {
-    const profile = profiles[["launch", "opening", "lap1"].includes(id) ? "autumn" : id];
+    const profile = profiles[["launch", "opening", "lap1", "lap2"].includes(id) ? "autumn" : id];
     const ratio = profile.ratios?.[state.gear] ?? (12 / (1 + state.gear * .56));
     // Monza's dial-only view has no speed input to use below the ribbon.
     const threshold = profile.reference * .85;

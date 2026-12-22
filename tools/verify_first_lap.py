@@ -17,23 +17,24 @@ FIRST = 1170
 END = 3624
 
 
-def readings():
+def readings(clip="lap1"):
     code = """
     const {readFileSync} = require('node:fs');
-    const files = ['traces', 'race', 'inputs', 'dial', 'sessions', 'lap-traces', 'lap'];
+    const files = ['traces', 'race', 'inputs', 'dial', 'sessions', 'lap-traces', 'lap2-traces', 'lap'];
     const js = files.map(f => readFileSync('preview-' + f + '.js', 'utf8')).join('\\n');
     const api = require('node:vm').compileFunction(js +
       '\\nreturn {firstLap, reviewClips};')();
     const {firstLap, reviewClips} = api;
     const rows = [];
-    for (let i = firstLap.start; i < reviewClips.lap1.count; i++) {
+    const clip = reviewClips[process.argv[1]];
+    for (let i = firstLap.start; i < clip.count; i++) {
       const race = firstLap.race(i);
       rows.push({...firstLap.read(i), ...firstLap.timing(i), position: race.position,
-        names: race.entries.map(d => d.name)});
+        total: race.total, names: race.entries.map(d => d.name)});
     }
     console.log(JSON.stringify(rows));
     """
-    return json.loads(subprocess.check_output(["node", "-e", code], cwd=ROOT))
+    return json.loads(subprocess.check_output(["node", "-e", code, clip], cwd=ROOT))
 
 
 def check(label, actual, expected):
