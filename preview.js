@@ -65,7 +65,8 @@ const startSignal = document.querySelector("#start-signal");
 const startContext = startSignal.getContext("2d");
 const panel = document.querySelector(".hud-panel");
 const originalSamples = Array.from(samples.children);
-const initialParams = new URLSearchParams(location.search);
+const webDriving = document.documentElement.dataset.drive === "on";
+const initialParams = new URLSearchParams(webDriving ? "clip=lap2&scene=track,bonnet&frame=0" : location.search);
 let clip = null;
 let fps = 60;
 let lastFrame = Number(frameSlider.max);
@@ -226,6 +227,7 @@ function updateComparison(frame) {
 }
 
 function updateSoundControls(frame) {
+  if (webDriving) return;
   updateComparison(frame);
   const key = drivingSound.key(clip);
   soundControls.hidden = !key || player.disabled;
@@ -944,7 +946,7 @@ if (Array.from(document.querySelectorAll("#view button")).some(button => button.
 
 function applyLayout() {
   // Keep bookmarks made before the switch was renamed.
-  const alternate = location.hash === "#alternate" || location.hash === "#horizontal";
+  const alternate = !webDriving && (location.hash === "#alternate" || location.hash === "#horizontal");
   const variant = alternate ? "alternate" : "original";
   selectButton(document.querySelector("#layout"), variant);
   steering.setAttribute("variant", variant);

@@ -1,5 +1,5 @@
 (async () => {
-  const port = window.ue.drive;
+  const port = window.browserDrivePort ?? window.ue.drive;
   const send = (n, data) => port.receive(n, data);
   const style = document.createElement("style");
   style.textContent = "main > :not(#stage){display:none!important}main,#stage{position:fixed;inset:0;display:flex;width:100%;height:100%;min-height:0!important;overflow:hidden!important}body{overflow:hidden}";
@@ -155,7 +155,7 @@
         prev=a;
       }
       if(window.captureMode && a.f===839) at=pcm(a,a,buffer,at);
-      const bytes=btoa(String.fromCharCode(...new Uint8Array(buffer.buffer,0,at*2)));
+      const bytes=window.browserDrivePort ? buffer.subarray(0,at) : btoa(String.fromCharCode(...new Uint8Array(buffer.buffer,0,at*2)));
       if (!window.captureMode) send(n,bytes);
       if (!window.captureMode && !window.auditMode) {
         if (!latest) requestAnimationFrame(present);
@@ -172,7 +172,7 @@
     showFrame(1800);
     installChecks({paint,send,reset,read,locate});
     await new Promise(resolve=>setTimeout(resolve,1800));
-  } else {
+  } else if (!window.browserDrivePort) {
     // Allow the initial scene and web fonts to reach the Slate texture.
     await new Promise(resolve=>setTimeout(resolve,950));
   }

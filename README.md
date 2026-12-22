@@ -1,5 +1,9 @@
 # 주행 HUD 컴포넌트
 
+**[웹에서 직접 운전하기](https://overjoy1008.github.io/grand-turismo-ui/?drive=1)**
+
+설치 없이 **주행 시작**을 누른 뒤 START에 맞춰 출발한다. 키보드는 W로 가속, S로 제동, A·D로 조향한다. 휴대폰은 가로 화면에서 양쪽 버튼을 함께 누를 수 있다. 일시정지 메뉴에서 엔진·변속·타이어·출발음을 따로 켜고 끈다.
+
 **[UE에서 직접 운전하기 · 키 설명](Unreal/DrivingHUD/README.md)** · [14초 주행 영상과 사운드](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4) · [컴포넌트별 비교 결과](Unreal/DrivingHUD/verification-1080.json)
 
 Windows에서 `Unreal/DrivingHUD/Drive.cmd`를 실행한다. START가 뜨면 W로 출발하고 A·D로 조향하며 S로 제동한다. 웹과 같은 HUD와 음원 합성 코드를 사용한다.
