@@ -54,6 +54,15 @@ function createTrack(canvas, cues, zones) {
       const h=point(p,x,1)[1]-a[1];
       if(a[0]>b[0] && b[0]<1920) {
         c.save();
+        // The near column is taller. Clip its affine texture to the actual
+        // quadrilateral so it can't bleed below the far end while steering.
+        c.beginPath();
+        c.moveTo(...a);
+        c.lineTo(...b);
+        c.lineTo(...point(q,x,1));
+        c.lineTo(...point(p,x,1));
+        c.closePath();
+        c.clip();
         c.transform((a[0]-b[0])/384,(a[1]-b[1])/384,0,h/196,b[0],b[1]);
         c.drawImage(stand,0,0);
         c.restore();
