@@ -54,7 +54,9 @@
 
 ## 구현음과 원본 녹음 비교
 
-[오텀 링 첫 코너](http://127.0.0.1:4197/?clip=corner#original)에서 **변속 직전**을 선택하고 **3초 비교**를 누르면 0.75~3.75초의 원본 녹음과 구현음이 차례로 재생된다. [쓰쿠바](http://127.0.0.1:4197/?view=center&clip=tsukuba#original)의 **가속 반응**에서는 1~4초가 재생돼 세 번의 다운시프트가 모두 들린다. 일반 재생 중에는 같은 시점을 유지하면서 소리를 바꿀 수 있다.
+공개 미리보기에서 들리는 소리는 합성음이다. 아래의 원본 비교 버튼은 [분석용 녹음을 준비한 경우](#로컬에서-재현하기)에만 표시된다.
+
+[오텀 링 첫 코너](https://overjoy1008.github.io/grand-turismo-ui/?clip=corner#original)에서 **변속 직전**을 선택하고 **3초 비교**를 누르면 0.75~3.75초의 원본 녹음과 구현음이 차례로 재생된다. [쓰쿠바](https://overjoy1008.github.io/grand-turismo-ui/?view=center&clip=tsukuba#original)의 **가속 반응**에서는 1~4초가 재생돼 세 번의 다운시프트가 모두 들린다. 일반 재생 중에는 같은 시점을 유지하면서 소리를 바꿀 수 있다.
 
 [엔진 합성기](../components/powertrain.js)는 회전 주기에 맞춰 배기 펄스를 만들고 흡기·배기 공명과 부하에 따른 변화를 더한다. [프레임별 입력](../preview-sound.js)은 RPM 막대가 비어 있는 구간에서 차속과 현재 기어를 사용한다. 실제 기어가 바뀌면 엔진 부하가 변하고 별도의 짧은 결합음이 난다. **변속음**과 **타이어 마찰음**을 끄면 엔진의 음높이 변화만 들을 수 있다.
 
@@ -89,7 +91,7 @@
 
 ## 타이어 마찰음
 
-[마찰음만 듣기](http://127.0.0.1:4197/?frame=582&solo=tires#original) · [전체 소리로 비교](http://127.0.0.1:4197/?frame=582#original) · [마찰음 단독 영상](../docs/media/tire-friction.mp4?raw=1)
+[마찰음만 듣기](https://overjoy1008.github.io/grand-turismo-ui/?frame=582&solo=tires#original) · [전체 소리로 비교](https://overjoy1008.github.io/grand-turismo-ui/?frame=582#original) · [마찰음 단독 영상](https://overjoy1008.github.io/grand-turismo-ui/docs/media/tire-friction.mp4)
 
 [오텀 링 첫 코너](https://www.youtube.com/watch?v=sEE1g3626BQ&t=194s)에서 엔진 회전수에 따라 움직이는 좁은 주파수 띠와 달리 1 kHz 부근에 넓게 퍼진 성분이 보인다. F525에서 제동이 끝나고 F528에서 다시 가속을 시작한 뒤에도 이 성분이 강해졌다.
 
@@ -115,7 +117,7 @@
 
 ## 출발과 HUD
 
-**[HUD 효과음만 듣기](../docs/media/start-signal.mp4?raw=1)** · [주행음과 함께 듣기](../docs/media/start-mix.mp4?raw=1) · [로컬에서 비교 재생](http://127.0.0.1:4197/?view=start&solo=hud#original) · [전체 화면](http://127.0.0.1:4197/?clip=opening#original)
+**[HUD 효과음만 듣기](https://overjoy1008.github.io/grand-turismo-ui/docs/media/start-signal.mp4)** · [주행음과 함께 듣기](https://overjoy1008.github.io/grand-turismo-ui/docs/media/start-mix.mp4) · [출발 신호 미리보기](https://overjoy1008.github.io/grand-turismo-ui/?view=start&solo=hud#original) · [전체 화면](https://overjoy1008.github.io/grand-turismo-ui/?clip=opening#original)
 
 **출발 비교**는 6.5초의 원본 녹음을 먼저 재생하고, 같은 화면으로 선택한 구현음을 재생한 뒤 시작 전 선택했던 프레임으로 돌아온다. 원본의 엔진·해설·주변 차는 함께 들린다. 구현음의 **HUD 효과음**을 끄면 주행음만 남는다. 일반 재생 중에는 **원본 녹음**과 **구현음**을 같은 시점에서 전환할 수 있다.
 
@@ -165,7 +167,7 @@
 
 ### 출발 대기 중 엔진음
 
-[원본 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s)에서 가속 페달이 거의 끝까지 내려간 상태에서도 엔진음의 강약이 반복된다. [미리보기](http://127.0.0.1:4197/?clip=lap2#original)의 **출발음 비교**는 F0부터 F389까지 원본과 합성음을 한 번씩 들려준다. START 직전 약 4.2초와 직후 약 2.3초가 포함된다. 두 소리는 이 구간의 통합 음량을 기준으로 맞췄다.
+[원본 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s)에서 가속 페달이 거의 끝까지 내려간 상태에서도 엔진음의 강약이 반복된다. [미리보기](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2#original)의 **출발음 비교**는 F0부터 F389까지 원본과 합성음을 한 번씩 들려준다. START 직전 약 4.2초와 직후 약 2.3초가 포함된다. 두 소리는 이 구간의 통합 음량을 기준으로 맞췄다.
 
 [![출발 전 가속 페달과 RPM 막대, 원본 및 구현음의 강약 비교](../docs/media/sound-grid.png)](../docs/media/sound-grid.png)
 
@@ -202,7 +204,7 @@
 
 출발 직후에는 원본 피크를 이미 시간에 따라 측정했으므로 일반 주행의 74ms 평활화를 중복 적용하지 않았다. F280의 구현 피크는 339→331Hz, F290은 329→324Hz로 바뀌었다. 이는 같은 영상에 맞춘 결과다. 다른 차량의 출발에 고정된 감소 곡선을 적용하지 않는다.
 
-[미리보기](http://127.0.0.1:4197/?clip=lap2#original)에서 **출발음 비교**를 누르면 카운트다운 전부터 6.5초를 원본과 구현음으로 차례로 재생한다. 로컬 `autumn.wav`가 있으면 `python tools/analyze_sound.py --launch --figures`로 그래프와 표의 측정을 반복할 수 있다. 표는 24kHz 좌우 평균에 175ms Hann 창을 적용하고 160~365Hz 범위에서 가장 큰 성분을 읽었다.
+[미리보기](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2#original)에서 **출발음 비교**를 누르면 카운트다운 전부터 6.5초를 원본과 구현음으로 차례로 재생한다. 로컬 `autumn.wav`가 있으면 `python tools/analyze_sound.py --launch --figures`로 그래프와 표의 측정을 반복할 수 있다. 표는 24kHz 좌우 평균에 175ms Hann 창을 적용하고 160~365Hz 범위에서 가장 큰 성분을 읽었다.
 
 ### 오텀 링 2랩
 
@@ -214,7 +216,7 @@
 
 ### 오텀 링 1랩
 
-[60.4초 전체 비교](http://127.0.0.1:4197/?clip=lap1#original)에 쓰는 원본은 [Super GT 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s)의 182.000~242.400초다. 로컬 `lap1.wav` 한 파일에서 재생한다. 기존 출발 녹음 19.5초, 결승선 녹음 1.4초와 겹치는 구간은 24kHz 모노 신호의 상호상관이 모두 0샘플 오프셋에서 최대였다. 해설, 주변 차량과 플레이어의 소리가 섞여 있다.
+[60.4초 전체 비교](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap1#original)에 쓰는 원본은 [Super GT 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s)의 182.000~242.400초다. 로컬 `lap1.wav` 한 파일에서 재생한다. 기존 출발 녹음 19.5초, 결승선 녹음 1.4초와 겹치는 구간은 24kHz 모노 신호의 상호상관이 모두 0샘플 오프셋에서 최대였다. 해설, 주변 차량과 플레이어의 소리가 섞여 있다.
 
 | 구간 | 원본에서 관찰한 변화 | 구현 |
 | --- | --- | --- |
@@ -236,11 +238,11 @@
 
 구현음은 3,624프레임을 한 번에 합성한다. 첫 코너 경계에서 엔진 위상과 타이어 필터를 유지하고, 출발 신호 뒤 HUD 효과음 채널은 무음이다. 브라우저는 가능하면 백그라운드에서 음원을 미리 준비한다. 네 합성 채널과 녹음은 동일한 Web Audio 시각을 사용한다. 통합 음량은 보정 전 녹음 −14.1 LUFS, 합성음 −12.7 LUFS다. 비교 시 각각 −16 LUFS로 맞춘 후 사용자가 선택한 음량을 적용한다.
 
-`node tools/render-sound.cjs lap1 lap1-mix.wav`로 구현음을 저장한다. [어두운 배경](../docs/media/lap1-dark.mp4?raw=1)과 [흰 차체](../docs/media/lap1-light.mp4?raw=1)의 공개 영상은 이 합성음만 사용한다.
+`node tools/render-sound.cjs lap1 lap1-mix.wav`로 구현음을 저장한다. [어두운 배경](https://overjoy1008.github.io/grand-turismo-ui/docs/media/lap1-dark.mp4)과 [흰 차체](https://overjoy1008.github.io/grand-turismo-ui/docs/media/lap1-light.mp4)의 공개 영상은 이 합성음만 사용한다.
 
 ### 19.5초 연속 재생
 
-[전체 비교](http://127.0.0.1:4197/?clip=opening#original)는 원본 182.000~201.500초 구간을 한 번에 재생하고 같은 1,170프레임의 구현음을 재생한다. 전체 믹스의 보정 전 통합 음량은 녹음 −13.7 LUFS, 구현음 −13.4 LUFS다. [어두운 배경](../docs/media/opening-dark.mp4?raw=1)과 [흰 차체](../docs/media/opening-light.mp4?raw=1)의 배포 영상은 구현음만 사용한다.
+[전체 비교](https://overjoy1008.github.io/grand-turismo-ui/?clip=opening#original)는 원본 182.000~201.500초 구간을 한 번에 재생하고 같은 1,170프레임의 구현음을 재생한다. 전체 믹스의 보정 전 통합 음량은 녹음 −13.7 LUFS, 구현음 −13.4 LUFS다. [어두운 배경](https://overjoy1008.github.io/grand-turismo-ui/docs/media/opening-dark.mp4)과 [흰 차체](https://overjoy1008.github.io/grand-turismo-ui/docs/media/opening-light.mp4)의 배포 영상은 구현음만 사용한다.
 
 출발 390프레임과 기존 주행 780프레임의 [입력값](../preview-sound.js)을 먼저 연결한다. 엔진 진동의 위상과 필터, 타이어의 노면음과 미끄러짐 계산은 19.5초 동안 유지한다. 출발 구간의 엔진 음량 계수 0.68을 6.0~7.0초에 걸쳐 1로 높인다. F389와 F390의 차속은 24mph, 기어는 1단, 엔진 주파수 입력은 222 Hz로 같다. 변속음은 F504·845·1113에서 시작한다.
 

@@ -4,7 +4,7 @@
 
 [마지막 랩과 순위 변동](#마지막-랩과-순위-변동) · [연료와 타이어](#연료와-타이어) · [주행 보조등과 권장 기어](#주행-보조등과-권장-기어) · [검증 범위](#검증-범위와-남은-차이)
 
-[몬자 RPM](http://127.0.0.1:4197/?view=revs&clip=dial#original) · [쓰쿠바 페달](http://127.0.0.1:4197/?view=center&clip=tsukuba#original) · [모션 패드](http://127.0.0.1:4197/?view=center&clip=pad#original) · [실측 표본 목록](validation.json)
+[몬자 RPM](https://overjoy1008.github.io/grand-turismo-ui/?view=revs&clip=dial#original) · [쓰쿠바 페달](https://overjoy1008.github.io/grand-turismo-ui/?view=center&clip=tsukuba#original) · [모션 패드](https://overjoy1008.github.io/grand-turismo-ui/?view=center&clip=pad#original) · [실측 표본 목록](validation.json)
 
 ## 보닛과 펜더 미러
 
@@ -32,7 +32,7 @@ F390~6495 중 양쪽 미러의 원형 경계가 잡힌 5,639프레임에서 하�
 
 ## 오텀 링 2랩
 
-[출발부터 2랩 완주](http://127.0.0.1:4197/?clip=lap2#original)에서 F0은 원본의 3분 2초다. [4분부터 보관한 두 번째 창](https://www.youtube.com/watch?v=sEE1g3626BQ&t=240s)은 F3480부터 시작한다. F3623까지는 1랩 자료를 그대로 사용하고 F3624부터 [두 번째 측정값](../preview-lap2-traces.js)을 읽는다. HUD와 네 가지 소리가 모두 F0~6770의 같은 시간축을 따른다.
+[출발부터 2랩 완주](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2#original)에서 F0은 원본의 3분 2초다. [4분부터 보관한 두 번째 창](https://www.youtube.com/watch?v=sEE1g3626BQ&t=240s)은 F3480부터 시작한다. F3623까지는 1랩 자료를 그대로 사용하고 F3624부터 [두 번째 측정값](../preview-lap2-traces.js)을 읽는다. HUD와 네 가지 소리가 모두 F0~6770의 같은 시간축을 따른다.
 
 | 재생 프레임 | 관측 및 적용 |
 | --- | --- |
@@ -62,7 +62,7 @@ F390~6495 중 양쪽 미러의 원형 경계가 잡힌 5,639프레임에서 하�
 
 ## 오텀 링 1랩
 
-[Super GT 원본 3분 2초부터](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s) 1080p60으로 연속된 62초를 확인했다. [전체 재생](http://127.0.0.1:4197/?clip=lap1#original)은 F0~3623을 사용한다. 출발 대기와 카운트다운이 포함되며 결승선 통과 후 개인 기록이 보이는 시점에서 끝난다. 랩 기록은 **0:55.770**, 전체 재생 길이는 **60.4초**다.
+[Super GT 원본 3분 2초부터](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s) 1080p60으로 연속된 62초를 확인했다. [전체 재생](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap1#original)은 F0~3623을 사용한다. 출발 대기와 카운트다운이 포함되며 결승선 통과 후 개인 기록이 보이는 시점에서 끝난다. 랩 기록은 **0:55.770**, 전체 재생 길이는 **60.4초**다.
 
 | 프레임 | 대조한 동작 |
 | --- | --- |
@@ -84,9 +84,9 @@ F390~6495 중 양쪽 미러의 원형 경계가 잡힌 5,639프레임에서 하�
 
 | 대상 | 관측과 구현 |
 | --- | --- |
-| [전체 트랙 맵](http://127.0.0.1:4197/?view=overview&clip=opening#original) | 출발 대기 중 영상의 카메라가 바뀌어도 화살표는 그리드에 머문다. F252~389에서 빨간 화살표의 밝기 중심이 1080p 환산 약 7px 왼쪽으로 움직인다. |
-| [주변 지도](http://127.0.0.1:4197/?view=map&clip=opening#original) | 내 차는 십자선에 고정된다. 뒤쪽 직선이 720p 영상의 x=1198~1223에서 아래로 약 7px 이동한다. 두 지도는 같은 위치와 차량 간격을 사용한다. 겹치는 파란 화살표 다섯 개의 위치는 표시에서 추정했다. |
-| [순위표](http://127.0.0.1:4197/?view=standings&clip=opening#original) | F0~389의 이름 여덟 줄에서 글자의 가로 방향 명암 차이를 첫 장면과 비교했다. F392까지 MeX0235가 선두다. F393에서 brentnall75가 선두에 오른다. 내 차는 F694에서 4위에서 3위로 바뀐다. 선두와의 시간차는 F627에 처음 표시된다. |
+| [전체 트랙 맵](https://overjoy1008.github.io/grand-turismo-ui/?view=overview&clip=opening#original) | 출발 대기 중 영상의 카메라가 바뀌어도 화살표는 그리드에 머문다. F252~389에서 빨간 화살표의 밝기 중심이 1080p 환산 약 7px 왼쪽으로 움직인다. |
+| [주변 지도](https://overjoy1008.github.io/grand-turismo-ui/?view=map&clip=opening#original) | 내 차는 십자선에 고정된다. 뒤쪽 직선이 720p 영상의 x=1198~1223에서 아래로 약 7px 이동한다. 두 지도는 같은 위치와 차량 간격을 사용한다. 겹치는 파란 화살표 다섯 개의 위치는 표시에서 추정했다. |
+| [순위표](https://overjoy1008.github.io/grand-turismo-ui/?view=standings&clip=opening#original) | F0~389의 이름 여덟 줄에서 글자의 가로 방향 명암 차이를 첫 장면과 비교했다. F392까지 MeX0235가 선두다. F393에서 brentnall75가 선두에 오른다. 내 차는 F694에서 4위에서 3위로 바뀐다. 선두와의 시간차는 F627에 처음 표시된다. |
 | 랩 기록과 계기판 | 우측 대시는 F0부터 보이며 F12에 사라진다. F372~401에는 꺼져 있다. 출발 전 ABS는 F0·15·19에서 붉게 켜진다. RPM 막대는 F274부터 줄어들어 F323에 비워진다. |
 
 출발 전 1080p60 영상에서 가속 표시의 높이는 최대 84픽셀이다. F0에서 77픽셀, F3에서 75픽셀, F27에서 84픽셀, F92에서 77픽셀로 변한다. F190부터 START까지는 끝까지 찬다. 청록색 RPM 막대는 보통 3프레임 켜졌다가 3프레임 꺼진다. F158과 F225 부근에는 점등 길이가 각각 4프레임, 2프레임인 예외가 있다. 이 점멸은 [엔진음의 반복](sound-analysis.md#출발-대기-중-엔진음)과 별도로 처리한다. [검사 스크립트](../tools/verify_first_lap.py)로 F0~389의 가속 표시 높이(오차 1픽셀 이내), 점등 여부, 점멸 종료 뒤 RPM 표시량(오차 1%p 이내)을 대조했다.
@@ -169,7 +169,7 @@ RGB는 막대 왼쪽의 같은 구간에서 읽었다. 눈금, 영상 압축, �
 | 기존 오텀 링 F340, F423 | F340에서 ABS가 켜지지만 눈으로 구분되는 빨간 제동 구간은 F423부터 나타난다. 두 표시를 별도로 기록했다. |
 | [모션 패드](https://www.youtube.com/watch?v=50KXcj9N6XU&t=41s) F79 | 제동 0%, 가속 100%인데 계기판 배경이 빨갛다. [공식 안내](https://www.gran-turismo.com/us/gt7/apex/how_to_get_started/using_driver_assistance/02)에 설명된 제동 시점 안내와 일치한다. |
 
-[![위에서부터 가속 차단, 제동 조절과 가속 반응, 중앙 패널의 제동 안내를 구현한 화면](../docs/media/center-pedals.jpg)](../docs/media/center-inputs.mp4?raw=1)
+[![위에서부터 가속 차단, 제동 조절과 가속 반응, 중앙 패널의 제동 안내를 구현한 화면](../docs/media/center-pedals.jpg)](https://overjoy1008.github.io/grand-turismo-ui/docs/media/center-inputs.mp4)
 
 카메라와 게임 화면의 동기 지연을 알 수 없고 일부 버튼은 손에 가려진다. 막대에 표시된 양과 타이밍만 수치화했다. 핸들의 절대 각도, 실제 페달 이동 거리, L2/R2 물리 입력률과 버튼 이벤트를 영상만으로 확정할 수 없다.
 
