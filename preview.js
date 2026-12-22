@@ -113,7 +113,7 @@ function updateMix() {
   mute.setAttribute("aria-pressed", String(amount === 0));
   mute.title = amount ? "음소거" : "음소거 해제";
   const layers = Object.fromEntries(Object.entries(soundLayers).map(([id, button]) => [id, !button.hidden && pressed(button)]));
-  player.setMix({volume: amount / 100, ...layers, recording});
+  player.setMix({volume: amount / 100, ...layers, recording, launchComparison: comparing === compareLaunch});
   compare.disabled = compareLaunch.disabled = !comparing && (!amount || !Object.values(layers).some(Boolean));
 }
 
@@ -559,7 +559,7 @@ function showOriginal(roadFrame) {
     if (tires.getAttribute(input.id) !== input.value) tires.setAttribute(input.id, input.value);
   }
   revBar.toggleAttribute("shift-off", lap?.off ?? launch?.off ?? isFrameIn(shiftLightOff, frame));
-  const inputs = launch ? {...launch, throttle: 100} : lap;
+  const inputs = launch ?? lap;
   const read = key => inputs ? inputs[key] : traces[key]?.[frame];
   for (const control of controls) {
     const name = control.input.id;
@@ -590,7 +590,7 @@ function startPlayback(firstFrame, pass = null, button = compare) {
     comparing.setAttribute("aria-pressed", "true");
     setSource(pass === "recording");
   }
-  const windowSeconds = button === compareLaunch ? 5 : clip?.cues ? (clip.recordedFrames ?? clip.count) / fps : 3;
+  const windowSeconds = button === compareLaunch ? autumnLead / fps : clip?.cues ? (clip.recordedFrames ?? clip.count) / fps : 3;
   const elapsedAudio = player.start(clip, firstFrame / fps, null, pass ? windowSeconds : Infinity);
   const startTime = performance.now();
   play.classList.add("playing");
@@ -620,7 +620,7 @@ document.querySelector("#restart").addEventListener("click", () => startPlayback
 compareLaunch.addEventListener("click", () => {
   if (comparing) return pause();
   compareAnchor = frameSlider.valueAsNumber;
-  startPlayback(startCues[3][0] - fps, "recording", compareLaunch);
+  startPlayback(0, "recording", compareLaunch);
 });
 compare.addEventListener("click", () => {
   if (comparing) return pause();

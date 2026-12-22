@@ -65,6 +65,8 @@
 | [순위표](http://127.0.0.1:4197/?view=standings&clip=opening#original) | F0~389의 이름 여덟 줄에서 글자의 가로 방향 명암 차이를 첫 장면과 비교했다. F392까지 MeX0235가 선두다. F393에서 brentnall75가 선두에 오른다. 내 차는 F694에서 4위에서 3위로 바뀐다. 선두와의 시간차는 F627에 처음 표시된다. |
 | 랩 기록과 계기판 | 우측 대시는 F0부터 보이며 F12에 사라진다. F372~401에는 꺼져 있다. 출발 전 ABS는 F0·15·19에서 붉게 켜진다. RPM 막대는 F274부터 줄어들어 F323에 비워진다. |
 
+출발 전 1080p60 영상에서 가속 표시의 높이는 최대 84픽셀이다. F0에서 77픽셀, F3에서 75픽셀, F27에서 84픽셀, F92에서 77픽셀로 변한다. F190부터 START까지는 끝까지 찬다. 청록색 RPM 막대는 보통 3프레임 켜졌다가 3프레임 꺼진다. F158과 F225 부근에는 점등 길이가 각각 4프레임, 2프레임인 예외가 있다. 이 점멸은 [엔진음의 반복](sound-analysis.md#출발-대기-중-엔진음)과 별도로 처리한다. [검사 스크립트](../tools/verify_first_lap.py)로 F0~389의 가속 표시 높이(오차 1픽셀 이내), 점등 여부, 점멸 종료 뒤 RPM 표시량(오차 1%p 이내)을 대조했다.
+
 ## RPM 막대의 길이
 
 [GT7ShiftTone의 패킷 해석](https://github.com/theRTB/GT7ShiftTone/blob/600f9d6cc57e2f0fc4c6baafb3af8a514715074d/gtbase/gtdatapacket.py#L65-L101)은 현재 엔진 회전수 `0x3C`, 변속 표시 기준 `upshift_rpm` `0x88`, 엔진 최대 회전수 `0x8A`를 구분한다. [게이지 계산부](https://github.com/theRTB/GT7ShiftTone/blob/600f9d6cc57e2f0fc4c6baafb3af8a514715074d/gtgui/configvar.py#L18-L52)는 [전달받은 기준값](https://github.com/theRTB/GT7ShiftTone/blob/600f9d6cc57e2f0fc4c6baafb3af8a514715074d/gtgui/shiftbeep.py#L151-L152)에 0.85와 0.99를 곱한다. 두 끝점 사이는 영상에서 확인한 선형 관계로 연결했다.

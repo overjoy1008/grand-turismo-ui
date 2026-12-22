@@ -158,6 +158,29 @@ def configure_font():
     plt.rcParams.update({"font.family": font, "axes.unicode_minus": False})
 
 
+def grid_plot(controls, levels):
+    configure_font()
+    fig, axes = sheet("AUTUMN RING    /    GRID START", "가속 페달을 밟은 채로 반복되는 엔진음",
+                      "가로축은 출발 대기부터 경과한 시간(초)이다.  START는 4.2초에 뜬다.",
+                      [(2.07, 1.27, "가속 페달", "표시량  %"),
+                       (4.20, 1.12, "RPM 막대", "점멸을 포함한 표시량  %"),
+                       (6.22, 1.95, "490~550 Hz 대역의 강약", "dBFS")], 9.3)
+    t = np.arange(len(controls))/60
+    axes[0].step(t, controls[:, 0], where="post", lw=2, color=MINT)
+    axes[0].set(ylim=(80, 110), yticks=[80, 90, 100])
+    axes[1].bar(t[:274], controls[:274, 1], color=MINT, width=1/60, align="edge")
+    axes[1].plot(t[274:], controls[274:, 1], color=GOLD, lw=2)
+    axes[1].set(ylim=(0, 105), yticks=[0, 50, 100])
+    for data, name, color in zip(levels, ["원본 혼합음", "구현음"], [BLUE, GOLD]):
+        axes[2].plot(np.arange(len(data))/60, data, label=name, lw=1.6, c=color)
+    axes[2].set(ylim=(-55, -10), yticks=[-50, -40, -30, -20])
+    axes[2].legend(loc="upper right", fontsize=10.5, frameon=False, ncol=2, labelcolor="linecolor")
+    for ax in axes:
+        ax.set(xlim=(0, 5.4), xticks=np.arange(0, 5.5, .5))
+    marks(axes, np.array([73, 133, 193, 252])/60, ["3", "2", "1", "START"], FG)
+    save(fig, "grid", "원본에는 해설과 주변 차량도 들린다.  청록색 막대의 점멸 주기와 소리의 주기는 다르다.")
+
+
 def launch_plot(mph, original, mix):
     configure_font()
     fig, axes = sheet("AUTUMN RING    /    START    /    1st", "차속이 오르는 동안 잠시 낮아지는 엔진음",

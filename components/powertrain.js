@@ -95,6 +95,10 @@ const Powertrain = (() => {
       // Interpolate between readings without filtering the shift a second time.
       const response = a.measuredPitch ? 1 : follow;
       const gasStep = (b.load - a.load) / (end - start);
+      // A short reduction in firing energy can occur with the pedal down.
+      // Keep the mechanical noise, rotating phase and exhaust decay alive.
+      const firing = a.combustion ?? 1;
+      const firingStep = ((b.combustion ?? 1) - firing) / (end - start);
       const mesh = 3.2 + .46 * Math.max(0, a.gear);
       for (let i = start; i < end; i++) {
         const gas = a.load + gasStep * (i - start);
@@ -113,11 +117,12 @@ const Powertrain = (() => {
         shaft += pitch * mesh / rate;
         const index = (phase * (N / 6)) | 0;
         const charge = closed[index] + (opened[index] - closed[index]) * load;
-        const exhaust = charge * pulse + rough * .52 + air * (.03 + .035 * load);
+        const energy = firing + firingStep * (i - start);
+        const exhaust = charge * pulse * energy + rough * .52 + air * (.03 + .035 * load);
         const resonance = body(exhaust) * .72 + pipe(exhaust) * .46;
         const induction = intake(exhaust + air * .64) * .58 + rasp(exhaust + air * .45) * .30;
         const drive = .46 + load * .54;
-        const gasNoise = (.052 + load * .09) * hiss(air) + .67 * rumble(air);
+        const gasNoise = (.052 + load * .09) * hiss(air) + (.67 + .5 * (1 - energy)) * rumble(air);
         const gears = wave(shaft) * (race ? .078 : .031) * (.55 + load * .45);
         const direct = (exhaust * .57 + resonance + induction * (.42 + .68 * load)) * drive;
         const reflection = delay[(i - 117) & 1023] * .31 - delay[(i - 273) & 1023] * .17;

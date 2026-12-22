@@ -7,8 +7,8 @@ class HudSoundPlayer {
   static recordings = {
     lap2: ["lap2", 0, -14.2, -12.6],
     lap1: ["lap1", 0, -14.1, -12.7],
-    opening: ["autumn", 0, -13.7, -13.1],
-    launch: ["autumn", 0, -13.7, -14.0],
+    opening: ["autumn", 0, -13.7, -13.4],
+    launch: ["autumn", 0, -13.7, -18.8],
     autumn: ["autumn", 6.5, -13.9, -12.8],
     tsukuba: ["pedals", .8, -11.8, -13.2],
     dial: ["monza", 1, -12.6, -11.4],
@@ -49,7 +49,9 @@ class HudSoundPlayer {
     const recording = name === "recording";
     const active = recording ? this.mix.recording : !this.mix.recording && this.mix[name];
     if (!active) return 0;
-    const lufs = HudSoundPlayer.recordings[this.id][recording ? 2 : 3];
+    // The six-second grid excerpt is quieter than the full lap.
+    const levels = HudSoundPlayer.recordings[this.mix.launchComparison ? "launch" : this.id];
+    const lufs = this.mix.launchComparison && recording && this.id === "lap2" ? -13.8 : levels[recording ? 2 : 3];
     return this.mix.volume * 10 ** ((-16 - lufs) / 20);
   }
 
@@ -92,7 +94,7 @@ class HudSoundPlayer {
     this.warming = clip.fullLap;
     this.preparedLap = undefined;
     try {
-      const worker = new Worker("./preview-render-worker.js?v=4");
+      const worker = new Worker("./preview-render-worker.js?v=5");
       this.lapWorker = worker;
       worker.onmessage = ({data}) => {
         if (this.lapWorker !== worker) return;

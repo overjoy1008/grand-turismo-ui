@@ -91,9 +91,10 @@ const drivingSound = (() => {
     const frames = [];
     if (clip?.cues) {
       for (let f = 0; f < autumnLead; f++) {
-        const {mph, hz, brake, steer} = launchReading(f);
-        const input = {hz, gear: 1, load: 1, kmh: mph * 1.609344, brake: brake / 100, steer: steer / 100};
-        if (f >= startCues[3][0] && f < 378) input.measuredPitch = true;
+        const {mph, hz, brake, steer, throttle, combustion} = launchReading(f);
+        const input = {hz, gear: 1, load: throttle / 100, kmh: mph * 1.609344, brake: brake / 100, steer: steer / 100};
+        if (f < 378) input.measuredPitch = true;
+        if (combustion < 1) input.combustion = combustion;
         frames.push(input);
       }
       // Join the measurements before synthesis so phase, filters, tire
@@ -169,11 +170,19 @@ const drivingSound = (() => {
     // full-load driving excerpt. Keep this trim off the HUD channel.
     if (input.clip?.cues) {
       const end = input.clip.cornerAt == null ? Infinity : input.clip.cornerAt / input.fps;
+      const start = input.clip.cues[3][0] / input.fps;
+      // The grid recording has less upper exhaust buzz than the moving car.
+      // Open the filter as the last pulse becomes a sustained note.
+      let low = 0;
       // Blend the launch and driving levels over one second, without
       // crossfading two engines or attenuating the shared audio bus.
       for (let i = 0; i < motor.engine.length; i++) {
         const p = clamp(i / motor.rate - end + .5, 0, 1);
-        motor.engine[i] *= .68 + .32 * p * p * (3 - 2 * p);
+        const release = clamp((i / motor.rate - start) / .75, 0, 1);
+        const grid = 1 - release * release * (3 - 2 * release);
+        low += .055 * (motor.engine[i] - low);
+        const filtered = motor.engine[i] + grid * (low - motor.engine[i]);
+        motor.engine[i] = filtered * (.68 + .32 * p * p * (3 - 2 * p)) * (1 - .16 * grid);
       }
     }
     const sound = {...motor, tires: TireFriction.render(input, motor.rate)};

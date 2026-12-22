@@ -112,6 +112,31 @@ test("countdown gaps, timer and speed use the same 390 source frames", () => {
   assert.deepEqual([251, 259, 260, 389].map(frame => launchReading(frame).mph), [0, 0, 1, 24]);
 });
 
+test("grid pulses follow the recording independently of the throttle and ribbon flash", () => {
+  const input = drivingSound.trace(reviewClips.launch);
+  const {engine, rate} = drivingSound.render(input);
+  const level = f => rms(engine.subarray(Math.round((f - 1)*rate/60), Math.round((f + 1)*rate/60)));
+  for (const f of [14, 31, 47, 63, 80, 96, 112, 129, 145, 161, 178, 195, 211, 228, 244]) {
+    const high = input.frames[f];
+    assert.ok(high.hz > input.frames[f - 4].hz);
+    assert.ok(high.hz < input.frames[f + 2].hz);
+    assert.ok(level(f) > 1.9 * level(f + 6), "engine cut F" + (f + 6));
+    assert.ok(level(f + 6) > .001);
+  }
+  for (const [f, throttle] of [[0, 92], [3, 89], [27, 100], [92, 92], [109, 100], [252, 100]]) {
+    assert.equal(launchReading(f).throttle, throttle);
+    assert.equal(input.frames[f].load, throttle / 100);
+  }
+  assert.equal(launchReading(211).off, true);
+  assert.equal(launchReading(228).off, true);
+  assert.equal(launchReading(244).off, false);
+  for (let f = 260; f < 390; f++) assert.equal(input.frames[f].combustion, undefined);
+  for (let f = 0; f < 274; f++) assert.equal(launchReading(f).revs, 100);
+  assert.equal(launchReading(274).revs, 94);
+  assert.equal(launchReading(300).revs, 48);
+  assert.equal(launchReading(323).revs, 0);
+});
+
 test("only the four measured cues sound, with a delayed attack and longer START tail", () => {
   const data = render("launch");
   const {rate, engine, shifts, tires, hud} = data;

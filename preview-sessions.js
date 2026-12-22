@@ -57,23 +57,48 @@ const vehicleViews = ["left", "tires", "fuel", "lights"];
 const startCues = [[73, 132, "3"], [133, 192, "2"], [193, 251, "1"], [252, 311, "START"]];
 const launchSpeeds = [0, 260, 266, 274, 280, 286, 292, 298, 304, 310, 315, 321,
   326, 331, 336, 342, 347, 352, 357, 362, 367, 372, 377, 382, 387];
-// The ribbon drains in first gear even as road speed rises. Follow the
-// descending band and its 1.5x harmonic directly through the launch.
-const launchPitch = [[0, 339], [252, 342], [260, 347], [270, 341], [280, 331],
+// The 490–550 Hz partial rises and recedes on a roughly 16.4-frame cycle.
+// Use its clearest peaks late in the countdown to fill the masked earlier
+// cycles. This is an estimate of the audible band, not crankshaft telemetry.
+const launchBursts = [-2, 14, 31, 47, 63, 80, 96, 112, 129, 145, 161, 178, 195, 211, 228, 244];
+// Frame relative to peak, engine band in Hz, combustion strength.
+const burstShape = [[-8, 345, .11], [-6, 339, .16], [-4, 336, .29], [-2, 340, .72],
+  [0, 347, 1], [1, 353, .90], [2, 358, .65], [3, 360, .35], [5, 357, .12], [7, 348, .08], [8, 345, .11]];
+// The final cut gives way to sustained acceleration rather than another pulse.
+const launchPitch = [[252, 344], [260, 347], [270, 341], [280, 331],
   [290, 324], [300, 317], [310, 307], [320, 296], [330, 287], [340, 279],
   [350, 267], [360, 255], [370, 244], [378, 233], [389, 222]];
-const launchRevs = [[0, 100], [273, 100], [274, 95], [278, 89], [286, 74], [288, 65],
-  [292, 65], [296, 57], [302, 45], [310, 29], [314, 19], [316, 19], [318, 10], [322, 2], [323, 0]];
+const launchRevs = [[0, 100], [273, 100], [274, 94], [276, 92], [278, 88], [280, 86],
+  [281, 83], [282, 82], [283, 79], [284, 78], [286, 74], [287, 71], [288, 71], [289, 68],
+  [291, 66], [292, 63], [293, 62], [314, 20], [315, 17], [321, 5], [322, 2], [323, 0]];
+// Lit height in the 84 px throttle slot. Ignore isolated one-pixel changes
+// along the top edge when the background moves behind the white fill.
+const launchThrottle = [[0, 77], [2, 76], [3, 75], [11, 76], [13, 77], [18, 78], [19, 79],
+  [21, 80], [23, 81], [25, 82], [26, 83], [27, 84], [82, 83], [83, 82], [85, 81],
+  [86, 80], [88, 79], [90, 78], [92, 77], [94, 78], [95, 79], [98, 80], [99, 81],
+  [100, 83], [109, 84], [114, 83], [119, 84], [136, 83], [140, 84], [170, 83], [190, 84]];
 const launchBrake = [[0, 12], [1, 11], [3, 9], [7, 7], [10, 5], [17, 4], [21, 2], [25, 0]];
 const launchSteer = [[0, 3.5], [20, 4.3], [33, 3], [42, -.7], [58, .4], [68, 2.5], [94, -.5],
   [145, 0], [192, 1.2], [238, .5], [264, -2.4], [281, .4], [295, .5], [310, -3.1],
   [320, -.5], [334, .5], [350, -.5], [389, -.4]];
+function launchMotor(frame, throttle) {
+  const start = startCues[3][0];
+  if (frame >= start) {
+    return {hz: sampleAtFrame(launchPitch, frame)[0],
+      combustion: sampleAtFrame([[start, .11], [255, .27], [260, 1]], frame)[0]};
+  }
+  const peak = launchBursts.findLast(f => f <= frame + 8);
+  const [hz, combustion] = sampleAtFrame(burstShape, frame - peak);
+  return {hz: hz - .32 * (100 - throttle), combustion};
+}
+
 function launchReading(frame) {
   const mph = launchSpeeds.findLastIndex(f => f <= frame);
-  const hz = sampleAtFrame(launchPitch, frame)[0];
-  const on = frame < 158 ? frame % 6 >= 2 && frame % 6 < 5 :
-    frame < 225 ? frame >= 162 && frame % 6 < 3 : frame >= 227 && (frame - 227) % 6 < 3;
-  return {mph, hz, revs: Math.round(sampleAtFrame(launchRevs, frame)[0]), off: frame < 274 && !on,
+  const throttle = Math.round(heldReading(launchThrottle, frame) * 100 / 84);
+  // A saturated ribbon flashes independently of the audible engine cycles.
+  const on = frame === 161 || (frame >= 162 && frame < 227 ? frame % 6 >= 3 : (frame + 4) % 6 < 3);
+  return {mph, throttle, ...launchMotor(frame, throttle),
+    revs: Math.round(sampleAtFrame(launchRevs, frame)[0]), off: frame < 274 && !on,
     brake: heldReading(launchBrake, frame), abs: frame === 0 || frame === 15 || frame === 19,
     steer: Math.round(sampleAtFrame(launchSteer, frame)[0] * 10) / 10,
     milliseconds: timingSample(frame - autumnLead).milliseconds};

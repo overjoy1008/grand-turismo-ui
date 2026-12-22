@@ -163,11 +163,15 @@ def render(key, layer="mix"):
 def launch_pitch(figures):
     """Measure a moving band in the mixed recording and rendered output."""
     code = """
-    const {drivingSound, reviewClips} = require('./tools/render-sound.cjs');
+    const {drivingSound, reviewClips, launchReading} = require('./tools/render-sound.cjs');
     const {frames} = drivingSound.trace(reviewClips.opening);
-    console.log(JSON.stringify(frames.slice(0, 504).map(s => Math.round(s.kmh/1.609344))));
+    console.log(JSON.stringify([frames.slice(0, 504).map(s => Math.round(s.kmh/1.609344)),
+        frames.slice(0, 324).map((s, f) => {
+            const {throttle, revs, off} = launchReading(f);
+            return [throttle, off ? 0 : revs];
+        })]));
     """
-    mph = json.loads(subprocess.check_output(["node", "-e", code], cwd=ROOT))
+    mph, controls = json.loads(subprocess.check_output(["node", "-e", code], cwd=ROOT))
     original = block("autumn").mean(1)
     mix = render("opening").mean(1)
 
@@ -180,8 +184,23 @@ def launch_pitch(figures):
     print("frame   mph   recording Hz   render Hz")
     for f in [260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 460, 480, 500]:
         print(f"{f:5} {mph[f]:5} {peak(original, f):14} {peak(mix, f):11}")
+    # Use short windows to resolve the individual pulses. Speech can swamp
+    # this band, so compare only the sections with a clear repeating sweep.
+    filt = signal.butter(4, [490, 550], fs=RATE, btype="band", output="sos")
+    def envelope(samples):
+        band = signal.sosfiltfilt(filt, samples[:6*RATE])
+        levels = 10*np.log10(1e-12 + (band.reshape(-1, RATE//60)**2).mean(1))
+        return ndimage.gaussian_filter1d(levels, 1)
+
+    levels = np.array([envelope(s) for s in (original, mix)])
+    print("peak frames / drop to next trough (dB), recording then render")
+    for f in [112, 129, 145, 161, 211, 228, 244]:
+        section = levels[:, f-2:f+3]
+        trough = levels[:, f+3:f+11].min(1)
+        print(f-2+section.argmax(1), np.round(section.max(1) - trough, 1))
     if figures:
-        from plot_sound import launch_plot
+        from plot_sound import launch_plot, grid_plot
+        grid_plot(np.array(controls), levels)
         launch_plot(mph, original, mix)
 
 

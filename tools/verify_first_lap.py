@@ -17,24 +17,28 @@ FIRST = 1170
 END = 3624
 
 
-def readings(clip="lap1"):
+def readings(clip="lap1", start=FIRST):
     code = """
     const {readFileSync} = require('node:fs');
     const files = ['traces', 'race', 'inputs', 'dial', 'sessions', 'lap-traces', 'lap2-traces', 'lap'];
     const js = files.map(f => readFileSync('preview-' + f + '.js', 'utf8')).join('\\n');
     const api = require('node:vm').compileFunction(js +
-      '\\nreturn {firstLap, reviewClips};')();
-    const {firstLap, reviewClips} = api;
+      '\\nreturn {firstLap, reviewClips, launchReading};')();
+    const {firstLap, reviewClips, launchReading} = api;
     const rows = [];
     const clip = reviewClips[process.argv[1]];
-    for (let i = firstLap.start; i < clip.count; i++) {
+    for (let i = Number(process.argv[2]); i < clip.count; i++) {
+      if (clip === reviewClips.launch) {
+        rows.push(launchReading(i));
+        continue;
+      }
       const race = firstLap.race(i);
       rows.push({...firstLap.read(i), ...firstLap.timing(i), position: race.position,
         total: race.total, names: race.entries.map(d => d.name)});
     }
     console.log(JSON.stringify(rows));
     """
-    return json.loads(subprocess.check_output(["node", "-e", code, clip], cwd=ROOT))
+    return json.loads(subprocess.check_output(["node", "-e", code, clip, str(start)], cwd=ROOT))
 
 
 def check(label, actual, expected):
@@ -59,6 +63,10 @@ def classify(images, samples, first=0):
 
 def main():
     expected = readings()
+    launch = readings("launch", 0)
+    # Follow the arc in the 1080p source, sampling below the steering dot.
+    x = np.arange(98, 494)
+    y = np.round(9 + (x-296)**2 / 2770).astype(int)
     assert len(expected) == END - FIRST
     cap = cv2.VideoCapture(str(SOURCE))
     if not cap.isOpened():
@@ -73,6 +81,22 @@ def main():
         if not ok:
             raise ValueError(f"Recording stopped at F{f}")
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        if f < len(launch):
+            sample = launch[f]
+            # Fit a single continuous bar from its bottom edge. Give a
+            # partially covered row less weight than solid white fill.
+            rows = frame[963:1047, 1201:1209, 1].mean(1)
+            filled = np.cumsum(np.clip((rows[::-1]-223)/5, -1, 1)).argmax() + 1
+            assert abs(filled - round(sample["throttle"] * .84)) <= 1, f"Throttle F{f}"
+            strip = frame[930 + y[:, None] + np.arange(15, 22), 664 + x[:, None]].mean(1)
+            blue, green, red = strip.T
+            if f < 274:
+                on = np.mean((green-red)[5:50]) > 49
+                assert on == (not sample["off"]), f"Shift flash F{f}"
+            else:
+                lit = (red > 117) & ((red-green > 44) | (blue-green > 49))
+                pct = (np.cumsum(lit*2-1).argmax()+1) / 3.96
+                assert abs(pct - sample["revs"]) <= 1, f"RPM F{f}"
         speed.append(gray[982:1014, 867:945].copy())
         fractions.append(gray[248:276, 972:1052].copy())
         if f < FIRST:
@@ -86,6 +110,7 @@ def main():
         clocks.append(gray[248:276, 867:1052].copy())
         ranks.append(gray[170:552, 90:220].copy())
     cap.release()
+    print("Launch throttle and RPM", len(launch), "frames verified")
 
     speed = np.asarray(speed)
     tens = classify(speed[:, :, :38], [1490, 1570, 1170, 1250, 3570]) + 3
