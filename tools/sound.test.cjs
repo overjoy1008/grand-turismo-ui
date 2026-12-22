@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
 const {compileFunction} = require("node:vm");
-const {drivingSound, Powertrain, reviewClips, render, wav} = require("./render-sound.cjs");
+const {drivingSound, Powertrain, reviewClips, render, wav, StartSignal, launchReading} = require("./render-sound.cjs");
 
 const reference = {
   autumn: [13, [114, 455, 723]],
@@ -18,6 +18,7 @@ for (const [key, [length, changes]] of Object.entries(reference)) {
     assert.deepEqual(trace.frames.flatMap(({gear}, i, all) => i && gear !== all[i-1].gear ? [i] : []), changes);
     assert.ok(trace.frames.every(f => f.hz > 0 && f.load >= 0 && f.load <= 1));
     const data = render(key);
+    assert.equal(data.hud, undefined);
     const {engine, shifts, tires, rate} = data;
     assert.equal(engine.length, Math.round(length * rate));
     assert.equal(shifts.length, engine.length);
@@ -97,6 +98,50 @@ test("audition respects speed and tire inputs without generating tire events fro
   }
 });
 
+test("countdown gaps, timer and speed use the same 390 source frames", () => {
+  const clip = reviewClips.launch;
+  assert.equal(clip.count / clip.fps, 6.5);
+  for (const [first, last, label] of [[73, 131, "3"], [133, 191, "2"], [193, 250, "1"], [252, 310, "START"]]) {
+    assert.equal(StartSignal.state(clip, first - 1), null);
+    assert.equal(StartSignal.state(clip, first).label, label);
+    assert.equal(StartSignal.state(clip, last).label, label);
+    assert.equal(StartSignal.state(clip, last + 1), null);
+  }
+  assert.deepEqual([251, 252, 259, 260, 389].map(frame => launchReading(frame).milliseconds),
+    [0, 16, 133, 150, 2300]);
+  assert.deepEqual([251, 259, 260, 389].map(frame => launchReading(frame).mph), [0, 0, 1, 24]);
+});
+
+test("only the four measured cues sound, with a delayed attack and longer START tail", () => {
+  const data = render("launch");
+  const {rate, engine, shifts, tires, hud} = data;
+  assert.equal(engine.length, rate * 6.5);
+  assert.ok(shifts.every(x => x === 0));
+  assert.ok(hud[0].some((v, i) => v !== hud[1][i]));
+  const bytes = wav(data, "hud");
+  for (const [ch, samples] of hud.entries()) {
+    assert.equal(samples.length, engine.length);
+    assert.ok(tires[ch].subarray(0, rate * 4.2).every(x => x === 0));
+    let end = 0;
+    for (const [frame, , label] of reviewClips.launch.cues) {
+      const high = label === "START";
+      const at = seconds => Math.round(rate * (frame / 60 + seconds));
+      assert.ok(samples.subarray(end, at(.085)).every(x => x === 0));
+      assert.ok(samples.subarray(at(.09), at(.14)).some(x => Math.abs(x) > .001));
+      assert.ok(samples.subarray(at(.22), at(.34)).some(x => Math.abs(x) > .045));
+      assert.ok(samples.subarray(at(.68), at(.75)).some(x => Math.abs(x) > (high ? .035 : .002)));
+      if (high) assert.ok(samples.subarray(at(1), at(1.1)).some(x => Math.abs(x) > .001));
+      end = at(high ? 1.37 : .96);
+    }
+    assert.ok(samples.subarray(end).every(x => x === 0));
+    assert.ok(samples.every((v, i) => Math.abs(v + engine[i] + tires[ch][i]) < 1));
+    assert.ok(samples.every((v, i) => bytes.readInt16LE(44 + i * 4 + ch * 2) === Math.round(32767 * v)));
+  }
+  for (const key of ["best", "slower", "fuel", "contact", "grid"]) {
+    assert.equal(drivingSound.trace(reviewClips[key]), null, key);
+  }
+});
+
 function audioHarness() {
   const starts = [], stops = [];
   const param = () => ({
@@ -121,6 +166,32 @@ function audioHarness() {
     "\nreturn HudSoundPlayer;", ["window", "drivingSound"])({AudioContext: Context}, drivingSound);
   return {starts, stops, player: new Player(() => assert.fail("audio failed"))};
 }
+
+test("launch keeps all four layers and the recording aligned through solo, mute and seek", () => {
+  const {player, starts, stops} = audioHarness();
+  const clip = reviewClips.launch;
+  player.references.set("launch", {duration: 20});
+  player.start(clip, 0);
+  assert.equal(starts.length, 5);
+  for (const args of starts) assert.deepEqual(args, [starts[0][0], 0, 6.5]);
+  const mix = {volume: .6, engine: false, shifts: false, tires: false, hud: true};
+  player.setMix(mix);
+  const gain = name => player.gains[name].gain.value;
+  assert.ok(gain("hud") > 0);
+  for (const name of ["engine", "shifts", "tires", "recording"]) assert.equal(gain(name), 0);
+  player.setMix({...mix, hud: false, engine: true});
+  assert.ok(gain("engine") > 0);
+  assert.equal(gain("hud"), 0);
+  player.setMix({...mix, recording: true});
+  assert.equal(gain("hud"), 0);
+  assert.ok(gain("recording") > 0);
+  player.setMix({...mix, volume: 0});
+  assert.ok(Object.keys(player.gains).every(name => gain(name) === 0));
+  player.start(clip, 252/60);
+  assert.equal(stops.length, 5);
+  assert.equal(starts.length, 10);
+  for (const args of starts.slice(5)) assert.deepEqual(args, [starts[5][0], 4.2, 2.3]);
+});
 
 test("A/B uses one clock and equal windows, switching in place, stopping all layers on seek", () => {
   const {player, starts, stops} = audioHarness();

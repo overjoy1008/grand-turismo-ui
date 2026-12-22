@@ -41,6 +41,25 @@ function red(mean, ...rect) {
   return mean(...rect, 0) - mean(...rect, 1);
 }
 
+const launch = crop("launch", 522, 338, 236, 44);
+assert.deepEqual(Array.from(reviewClips.launch.cues, cue => cue[0]), sources.find(s => s.preview === "launch").cueFrames);
+launch.forEach((mean, f) => {
+  // The white car fills the opening shot. Count highlights on the glyph
+  // and check the wide START separately, outside the countdown ring.
+  let center = 0, wide = 0;
+  for (let y = 0; y < 44; y++) {
+    for (let x = 0; x < 236; x++) {
+      if (mean(x, y, 1, 1, 1) <= 240) continue;
+      wide++;
+      if (x >= 92 && x < 144 && y >= 3 && y < 42) center++;
+    }
+  }
+  const cue = reviewClips.launch.cues.find(([a, b]) => a <= f && f < b);
+  assert.equal(center > 70, Boolean(cue), "countdown visibility F" + f);
+  assert.equal(wide > 750, cue?.[2] === "START", "START visibility F" + f);
+});
+console.log("launch", launch.length, "frames verified for countdown visibility, gaps and START");
+
 for (const key of ["tsukuba", "pad", "fuel", "contact"]) {
   const clip = reviewClips[key];
   const abs = crop(key, 602, 972, 24, 24);

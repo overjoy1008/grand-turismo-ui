@@ -61,6 +61,8 @@ const play = document.querySelector("#play");
 const surface = document.querySelector("#surface");
 const clipPicker = document.querySelector("#clip");
 const clipFrame = document.querySelector("#clip-frame");
+const startSignal = document.querySelector("#start-signal");
+const startContext = startSignal.getContext("2d");
 const panel = document.querySelector(".hud-panel");
 const originalSamples = Array.from(samples.children);
 const initialParams = new URLSearchParams(location.search);
@@ -75,7 +77,8 @@ const mute = document.querySelector("#mute");
 const soundLayers = {
   engine: document.querySelector("#engine-sound"),
   shifts: document.querySelector("#shift-sound"),
-  tires: document.querySelector("#tire-sound")
+  tires: document.querySelector("#tire-sound"),
+  hud: document.querySelector("#hud-sound")
 };
 const reference = document.querySelector("#reference");
 const audioSource = document.querySelector("#audio-source");
@@ -85,6 +88,7 @@ const player = new HudSoundPlayer(() => {
   document.querySelector("#audio-error").hidden = false;
 });
 const sources = {
+  launch: ["sEE1g3626BQ", 182],
   autumn: ["sEE1g3626BQ", 188.5], tsukuba: ["B_9yhtTD7cY", 77.8],
   dial: ["mYU4vJFsyQM", 60], pad: ["50KXcj9N6XU", 39.201]
 };
@@ -102,7 +106,7 @@ function updateMix() {
   volume.setAttribute("aria-valuetext", amount + "%");
   mute.setAttribute("aria-pressed", String(amount === 0));
   mute.title = amount ? "음소거" : "음소거 해제";
-  const layers = Object.fromEntries(Object.entries(soundLayers).map(([id, button]) => [id, pressed(button)]));
+  const layers = Object.fromEntries(Object.entries(soundLayers).map(([id, button]) => [id, !button.hidden && pressed(button)]));
   player.setMix({volume: amount / 100, ...layers, recording});
   compare.disabled = !comparing && (!amount || !Object.values(layers).some(Boolean));
 }
@@ -123,7 +127,9 @@ bindButtons("#audio-source", source => {
   }
 });
 
-const solo = initialParams.get("solo");
+const initialView = initialParams.get("view") ?? "both";
+const wantsStart = initialView === "start" || (initialView === "both" && initialParams.get("clip") === "launch");
+const solo = initialParams.get("solo") === "hud" && !wantsStart ? null : initialParams.get("solo");
 for (const [id, button] of Object.entries(soundLayers)) {
   if (Object.hasOwn(soundLayers, solo)) button.setAttribute("aria-pressed", String(solo === id));
   button.addEventListener("click", () => {
@@ -143,7 +149,15 @@ function updateSoundControls(frame) {
   const key = drivingSound.key(clip);
   soundControls.hidden = !key || player.disabled;
   if (sourceKey !== key) {
+    if (sourceKey === "launch" && key !== "launch" && pressed(soundLayers.hud) &&
+        ![soundLayers.engine, soundLayers.shifts, soundLayers.tires].some(pressed)) {
+      for (const button of Object.values(soundLayers)) button.setAttribute("aria-pressed", "true");
+    }
     sourceKey = key;
+    soundLayers.hud.hidden = !clip?.cues;
+    compare.textContent = clip?.cues ? "출발 비교" : "3초 비교";
+    compare.title = clip?.cues ? "출발 장면 전체를 원본 녹음과 구현음 순으로 재생" :
+      "현재 위치 부근의 3초를 원본 녹음과 구현음 순서로 재생";
     setSource(false);
     audioSource.hidden = compare.hidden = true;
     if (key) player.loadReference(key).then(available => {
@@ -354,7 +368,7 @@ function focusRival() {
   }
 }
 
-function showRace(frame) {
+function showRace(frame, clockMs) {
   const state = clip?.race ? reviewRace(clip, frame) : clip?.summary ?? raceSample(frame);
   const total = String(state.total ?? 12);
   if (racePosition.getAttribute("total") !== total) racePosition.setAttribute("total", total);
@@ -371,7 +385,7 @@ function showRace(frame) {
     if (timing[name] == null) lapTimer.removeAttribute(name);
     else if (lapTimer.getAttribute(name) !== String(timing[name])) lapTimer.setAttribute(name, timing[name]);
   }
-  lapTimer.setAttribute("milliseconds", timing.milliseconds);
+  lapTimer.setAttribute("milliseconds", clockMs ?? timing.milliseconds);
   lapTimer.toggleAttribute("final-notice", timing.notice > 0);
   if (timing.notice > 0) lapTimer.style.setProperty("--notice-strength", timing.notice);
   lapTimer.toggleAttribute("blink-off", Boolean(timing.blank));
@@ -379,9 +393,25 @@ function showRace(frame) {
   lapRecord.toggleAttribute("blink-off", !timing.visible);
 }
 
+function drawStart(frame) {
+  const label = StartSignal.draw(startContext, clip, frame, instruments.dataset.view === "start");
+  const gap = frame < clip.cues.at(-1)[1] ? "출발 대기" : "출발 완료";
+  startSignal.setAttribute("aria-label", label ? "출발 신호 " + label : gap);
+}
+
+function showLaunch(frame) {
+  drawStart(frame);
+  if (instruments.dataset.view === "start") return;
+  // Keep the opening grid as the map and standings reference. Only the
+  // measured start clock and centre readings advance during the lead-in.
+  showOriginal(0, launchReading(frame));
+}
+
 function showFrame(frame) {
   manualFrame = null;
-  if (clip?.dial) {
+  startSignal.hidden = !clip?.cues;
+  if (clip?.cues) showLaunch(frame);
+  else if (clip?.dial) {
     const {level, off, rpm} = clip.dial;
     const control = controls.find(({input}) => input.id === "revs");
     revBar.toggleAttribute("shift-off", off.includes(frame));
@@ -450,11 +480,11 @@ function showVehicle(state) {
   setLights(state.abs ? "active" : "ready", "none", state.assists);
 }
 
-function showOriginal(frame) {
+function showOriginal(frame, launch) {
   resetWind();
-  showRace(frame);
+  showRace(frame, launch?.milliseconds);
   refreshMap(frame);
-  const mph = speedChanges.findLast(([start]) => start <= frame)[1];
+  const mph = launch?.mph ?? speedChanges.findLast(([start]) => start <= frame)[1];
   const current = gearChanges.findLast(([start]) => start <= frame)[1];
   const reading = distanceChanges.findLast(([start]) => start <= frame)[1];
   const abs = absIntervals.some(([start, end]) => frame >= start && frame < end);
@@ -475,12 +505,13 @@ function showOriginal(frame) {
     if (input.value !== input.defaultValue) input.value = input.defaultValue;
     if (tires.getAttribute(input.id) !== input.value) tires.setAttribute(input.id, input.value);
   }
-  revBar.toggleAttribute("shift-off", shiftLightOff.some(([start, end]) => frame >= start && frame < end));
+  revBar.toggleAttribute("shift-off", launch?.off ?? shiftLightOff.some(([start, end]) => frame >= start && frame < end));
+  const inputs = launch && {steer: 0, revs: launch.revs, brake: launch.brake, throttle: 100};
   for (const control of controls) {
     const name = control.input.id;
     // All four tire bars and the fuel arc stay full throughout this clip.
-    const value = traces[name]?.[frame] ?? Number(control.input.defaultValue);
-    setInput(control, value, traces[name + "Red"]?.[frame]);
+    const value = inputs?.[name] ?? traces[name]?.[frame] ?? Number(control.input.defaultValue);
+    setInput(control, value, launch ? 0 : traces[name + "Red"]?.[frame]);
   }
 }
 
@@ -506,14 +537,15 @@ function startPlayback(firstFrame, pass = null) {
     compare.setAttribute("aria-pressed", "true");
     setSource(pass === "recording");
   }
-  const elapsedAudio = player.start(clip, firstFrame / fps, null, pass ? 3 : Infinity);
+  const windowSeconds = clip?.cues ? clip.count / fps : 3;
+  const elapsedAudio = player.start(clip, firstFrame / fps, null, pass ? windowSeconds : Infinity);
   const startTime = performance.now();
   play.classList.add("playing");
   play.title = "일시 정지";
   play.setAttribute("aria-label", play.title);
   function step(now) {
     const elapsed = elapsedAudio ? elapsedAudio() : Math.max(0, now - startTime) / 1000;
-    if (pass && elapsed >= 3) {
+    if (pass && elapsed >= windowSeconds) {
       if (pass === "recording") startPlayback(firstFrame, "synth");
       else seek(compareAnchor);
       return;
@@ -536,6 +568,7 @@ compare.addEventListener("click", () => {
   if (comparing) return pause();
   // Include the lead-in to the selected event, even at the ends of a clip.
   compareAnchor = frameSlider.valueAsNumber;
+  if (clip?.cues) return startPlayback(0, "recording");
   const start = Math.min(compareAnchor - Math.round(fps), lastFrame + 1 - Math.ceil(3 * fps));
   startPlayback(Math.max(0, start), "recording");
 });
@@ -559,7 +592,7 @@ function updateLocation() {
   const url = new URL(location.href);
   const view = instruments.dataset.view;
   if ((url.searchParams.get("clip") ?? "") !== clipPicker.value) url.searchParams.delete("frame");
-  const enabled = Object.keys(soundLayers).filter(id => pressed(soundLayers[id]));
+  const enabled = Object.keys(soundLayers).filter(id => !soundLayers[id].hidden && pressed(soundLayers[id]));
   if (enabled.length === 1) url.searchParams.set("solo", enabled[0]);
   else url.searchParams.delete("solo");
   if (view === "both") url.searchParams.delete("view");
@@ -572,6 +605,7 @@ function updateLocation() {
 function changeClip(next) {
   if (clip === next) {
     if (clip) updateSampleButtons();
+    if (clip?.cues) showFrame(frameSlider.valueAsNumber);
     return;
   }
   pause();
@@ -615,7 +649,9 @@ function updateSampleButtons() {
 function updateClipPicker(view, key = clipPicker.value) {
   const choices = Object.entries(reviewClips).filter(([, item]) => item.views.includes(view));
   document.querySelector("#clip-settings").hidden = !choices.length;
-  clipPicker.replaceChildren(new Option("오텀 링 · 출발", ""));
+  clipPicker.replaceChildren();
+  if (view === "start") key = "launch";
+  else clipPicker.add(new Option(view === "both" ? "오텀 링 · 첫 코너" : "오텀 링 · 출발", ""));
   for (const [id, item] of choices) clipPicker.add(new Option(item.label, id));
   const selected = choices.find(([id]) => id === key);
   clipPicker.value = selected?.[0] ?? "";
@@ -693,7 +729,7 @@ function showView(view, clipKey) {
       overviewSettings.querySelector(`[data-layer="${layer.dataset.layer}"]`).setAttribute("aria-pressed", "true");
     }
   }
-  refreshMap(frameSlider.valueAsNumber);
+  refreshMap(clip?.cues ? 0 : frameSlider.valueAsNumber);
   filterLights();
 }
 
@@ -779,7 +815,6 @@ bindButtons("#view", view => {
   updateLocation();
 });
 
-const initialView = initialParams.get("view");
 if (Array.from(document.querySelectorAll("#view button")).some(button => button.dataset.value === initialView)) {
   selectButton(document.querySelector("#view"), initialView);
   showView(initialView, initialParams.get("clip"));
@@ -899,3 +934,7 @@ const initialFrame = Number(initialParams.get("frame"));
 if (initialParams.has("frame") && Number.isInteger(initialFrame) && initialFrame >= 0 && initialFrame <= lastFrame) {
   showFrame(initialFrame);
 } else if (!clip) showFrame(frameSlider.valueAsNumber);
+
+document.fonts.load("70px Michroma").then(() => {
+  if (clip?.cues) drawStart(frameSlider.valueAsNumber);
+});

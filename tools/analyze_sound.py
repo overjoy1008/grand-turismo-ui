@@ -8,6 +8,7 @@ from functools import lru_cache
 from itertools import combinations
 import json
 from pathlib import Path
+import re
 import subprocess
 
 import numpy as np
@@ -30,6 +31,8 @@ WINDOWS = {
     "kart": (KART, 44, 50), "final": (KART, 234, 237),
     "grid": (GRID, 65, 73), "pit": (GRID, 518, 521),
     "fuel": ("RzjaJLdSHUM", 82, 90), "pad": ("50KXcj9N6XU", 39, 45),
+    "fuel-onset": ("RzjaJLdSHUM", 12, 22), "sardegna": ("d4xk9Td9Jg0", 38, 46),
+    "damage": (GRID, 439, 446), "redlap": ("ygZoqbzV3-s", 80, 86), "kartlap": (KART, 165, 174),
 }
 # Approximate time of the high start tone in each separate recording.
 STARTS = [("autumn", 186.3), ("kart", 48.0), ("grid", 68.96)]
@@ -148,16 +151,17 @@ def burst(t, levels, frame):
     return t[peak], levels[peak] - base
 
 
-def compare(figures=False):
-    """Measure the actual mixed PCM from the browser's synth, before volume adjustment."""
+def render(key, layer="mix"):
     from io import BytesIO
     from scipy.io import wavfile
 
-    def render(key):
-        data = subprocess.check_output(["node", "tools/render-sound.cjs", key], cwd=ROOT)
-        rate, pcm = wavfile.read(BytesIO(data))
-        return signal.resample_poly(pcm.astype(float) / 32768, RATE, rate, axis=0)
+    data = subprocess.check_output(["node", "tools/render-sound.cjs", key, "-", layer], cwd=ROOT)
+    rate, pcm = wavfile.read(BytesIO(data))
+    return signal.resample_poly(pcm.astype(float) / 32768, RATE, rate, axis=0)
 
+
+def compare(figures=False):
+    """Measure the actual mixed PCM from the browser's synth, before volume adjustment."""
     print("Source recording | HUD synthesis")
     source = excerpt("autumn", 188.5, 201.5)
     synth = render("autumn")
@@ -252,15 +256,19 @@ def driving(clip, pedals):
     return envelope(friction, 100), t + 77.8, levels
 
 
-def tones(key, go):
-    s = side(block(key))
-    f, t, spec = signal.stft(s, RATE, nperseg=1080, noverlap=960, nfft=2048)
-    t += WINDOWS[key][1]
+def tone_curves(stereo):
+    f, t, spec = signal.stft(side(stereo), RATE, nperseg=1080, noverlap=960, nfft=2048)
     def pair(lo, hi):
         return np.sqrt(np.sum(np.abs(spec[(f >= lo) & (f < hi)]) ** 2, axis=0))
     low = (pair(1390, 1450) + pair(1490, 1550)) / 2
     high = (pair(2790, 2860) + pair(3020, 3100)) / 2
     curves = [ndimage.uniform_filter1d(db(v), 5) for v in (low, high)]
+    return t, curves
+
+
+def tones(key, go):
+    t, curves = tone_curves(block(key))
+    t += WINDOWS[key][1]
     peaks = []
     for i in range(4):
         center = go - 3 + i
@@ -274,7 +282,7 @@ def tones(key, go):
     return t, curves, peaks
 
 
-def consistency():
+def consistency(extended=False):
     """Look for a common waveform, allowing timing jitter between recordings."""
     groups = {
         "countdown": [(name, go-i) for name, go in STARTS for i in [3, 2, 1]],
@@ -288,11 +296,20 @@ def consistency():
                         ("monza", 63.32), ("monza", 69.04), ("pedals", 78)],
         "fuel": [("fuel", 82.467 + i*.5005) for i in range(8)],
     }
+    if extended:
+        groups["timing"].extend([("redlap", 81.5 + 62/60), ("kartlap", 166 + 386*1001/60000)])
+        groups["best / split"] = [("best", 170.266), ("split", 290.333)]
+        groups["ABS"].append(("sardegna", 41 + 9/30))
+        groups["TCS"] = [("sardegna", 41 + f/30) for f in (5, 30)]
+        # Use separated flashes rather than comparing overlapping audio.
+        groups["ASM"] = [("sardegna", 41 + 26/30)] + [
+            ("damage", 441.033 + f*1001/60000) for f in (1, 62, 144)]
+        groups["fuel"].extend(("sardegna", 41.2 + i*.5) for i in range(6))
     for group, events in groups.items():
         signals = []
         for key, at in events:
             # Keep the fuel windows disjoint despite the short pulse period.
-            before, after = (.18, .28) if group == "fuel" else (.28, .58)
+            before, after = {"fuel": (.18, .28), "TCS": (.28, .55)}.get(group, (.28, .58))
             x = excerpt(key, at - before, at + after)
             channels = [band(y, 1350, 6800) for y in (x.mean(axis=1), side(x))]
             signals.append([y / max(np.linalg.norm(y), 1e-12) for y in channels])
@@ -305,11 +322,66 @@ def consistency():
         print(f"{group}  {len(events)} events  median={np.median(scores):.3f}  max={max(scores):.3f}")
 
 
+def integrated_loudness(stereo):
+    cmd = ["ffmpeg", "-nostdin", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0",
+           "-af", "ebur128=peak=true", "-f", "null", "-"]
+    out = subprocess.run(cmd, input=stereo.astype("<f4").tobytes(), stderr=subprocess.PIPE, check=True)
+    summary = out.stderr.decode(errors="replace").split("Summary:")[-1]
+    return float(re.search(r"I:\s+([-\d.]+) LUFS", summary)[1])
+
+
+def cue_peaks(stereo, start, high):
+    """Dominant frequencies in the two marker bands during the tone body."""
+    samples = side(stereo)[round((start+.19)*RATE):round((start+(.75 if high else .51))*RATE)]
+    spectrum = np.abs(np.fft.rfft(samples * np.hanning(len(samples)), n=RATE))
+    bands = [(2790, 2860), (3020, 3100)] if high else [(1390, 1450), (1490, 1550)]
+    return [lo + int(spectrum[lo:hi].argmax()) for lo, hi in bands]
+
+
+def hud_comparison(figures):
+    """Use one frame origin for the recording and the actual browser renderer."""
+    source, synth = excerpt("autumn", 182, 188.5), render("launch")
+    assert len(source) == len(synth)
+    metadata = json.loads((ROOT / "references" / "validation.json").read_text(encoding="utf8"))
+    launch = next(c for c in metadata["clips"] if c.get("preview") == "launch")
+    display = launch["cueFrames"]
+    runs = []
+    for name, stereo in [("reference", source), ("synth", synth)]:
+        print(f"{name} {integrated_loudness(stereo):.1f} LUFS")
+        t, curves = tone_curves(stereo)
+        runs.append((t, curves))
+        for frame in display:
+            high = frame == display[-1]
+            dt, y = t - frame/60, curves[int(high)]
+            window = (dt >= 0) & (dt < (1.42 if high else .9))
+            top = np.flatnonzero(window)[y[window].argmax()]
+            strong = dt[window & (y >= y[top]-10)]
+            tail = [.80, .95, 1.10] if high else [.55, .65, .75]
+            decay = np.interp(tail, dt, y) - y[top]
+            print(f"{name} F{frame} {cue_peaks(stereo, frame/60, high)}Hz  peak {dt[top]*1000:.0f}ms {y[top]:.1f}dB"
+                  f"  -10dB from {strong[0]*1000:.0f}ms for {np.ptp(strong)*1000:.0f}ms"
+                  f"  decay dB {decay.round(1)}")
+    if figures:
+        from plot_sound import hud_comparison_plot
+        hud_comparison_plot(runs, display)
+    for key, at in [("fuel-onset", 17.1378), ("damage", 441.033 + 10*1001/60000)]:
+        x = excerpt(key, at-.5, at+.5)
+        for label, channel in [("mid", x.mean(axis=1)), ("side", side(x))]:
+            mid = RATE // 2
+            y = band(channel, 1350, 6800)
+            print(f"{key} {at:.3f}s {label} 250ms before {level(y[mid//2:mid]):.1f}"
+                  f" after {level(y[mid:mid+mid//2]):.1f} dBFS")
+    consistency(extended=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compare", action="store_true", help="Compare the local recordings with synthesized audio")
+    parser.add_argument("--hud", action="store_true", help="Compare start tones and check other HUD events")
     parser.add_argument("--figures", action="store_true", help="Regenerate the report figures")
     args = parser.parse_args()
+    if args.hud:
+        return hud_comparison(args.figures)
     if args.compare:
         return compare(args.figures)
     inputs, pedals, rpm = traces()

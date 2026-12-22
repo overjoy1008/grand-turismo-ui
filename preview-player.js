@@ -1,10 +1,11 @@
-// One clock for the HUD, the three audio layers and an optional local comparison.
+// One clock for the HUD, the audio layers and an optional local comparison.
 // Render short traces once so frame drops, scrubbing and pausing cannot
 // queue extra shifts.
 class HudSoundPlayer {
   // Offset inside the private study window, then integrated loudness in
   // LUFS (stereo recording / stereo render). Never fetch a remote copy.
   static recordings = {
+    launch: ["autumn", 0, -13.7, -14.0],
     autumn: ["autumn", 6.5, -13.9, -12.8],
     tsukuba: ["pedals", .8, -11.8, -13.2],
     dial: ["monza", 1, -12.6, -11.4],
@@ -13,7 +14,7 @@ class HudSoundPlayer {
 
   constructor(unavailable) {
     this.unavailable = unavailable;
-    this.mix = {volume: .60, engine: true, shifts: true, tires: true};
+    this.mix = {volume: .60, engine: true, shifts: true, tires: true, hud: true};
     this.buffers = new Map();
     this.references = new Map();
     this.pending = new Map();
@@ -21,23 +22,24 @@ class HudSoundPlayer {
 
   async loadReference(id) {
     if (!["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) return false;
-    if (this.pending.has(id)) return this.pending.get(id);
     const [file] = HudSoundPlayer.recordings[id];
+    if (this.references.has(id)) return true;
     const load = async () => {
       try {
         const reply = await fetch("./references/video/sound-study/" + file + ".wav", {mode: "same-origin"});
         if (!reply.ok) return false;
         const decoder = new OfflineAudioContext(2, 1, 24000);
         const buffer = await decoder.decodeAudioData(await reply.arrayBuffer());
-        this.references.set(id, buffer);
-        return true;
+        return buffer;
       } catch {
         // A public checkout has no local study recordings. The synth still works.
         return false;
       }
     };
-    this.pending.set(id, load());
-    return this.pending.get(id);
+    if (!this.pending.has(file)) this.pending.set(file, load());
+    const buffer = await this.pending.get(file);
+    if (buffer) this.references.set(id, buffer);
+    return Boolean(buffer);
   }
 
   gainFor(name) {
@@ -63,7 +65,7 @@ class HudSoundPlayer {
       const Audio = window.AudioContext || window.webkitAudioContext;
       const ctx = new Audio({latencyHint: "interactive"});
       this.context = ctx;
-      this.gains = {engine: ctx.createGain(), shifts: ctx.createGain(), tires: ctx.createGain(), recording: ctx.createGain()};
+      this.gains = Object.fromEntries(["engine", "shifts", "tires", "hud", "recording"].map(name => [name, ctx.createGain()]));
       for (const [name, node] of Object.entries(this.gains)) {
         node.gain.value = this.gainFor(name);
         node.connect(ctx.destination);
@@ -82,8 +84,9 @@ class HudSoundPlayer {
   prepare(trace) {
     const sound = drivingSound.render(trace);
     const buffers = {};
-    for (const name of ["engine", "shifts", "tires"]) {
-      const channels = name === "tires" ? sound.tires : [sound[name]];
+    for (const name of ["engine", "shifts", "tires", "hud"]) {
+      if (!sound[name]) continue;
+      const channels = Array.isArray(sound[name]) ? sound[name] : [sound[name]];
       const buffer = this.context.createBuffer(channels.length, channels[0].length, sound.rate);
       channels.forEach((data, i) => buffer.getChannelData(i).set(data));
       buffers[name] = buffer;

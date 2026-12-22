@@ -52,7 +52,29 @@ const leadingGrid = [
 const northernFastest = {frame: 0, driver: {name: "J. Tsunoda", country: "JP"}, ms: 11438};
 const vehicleViews = ["left", "tires", "fuel", "lights"];
 
+// First visible frame and exclusive end. There is a one-frame gap between
+// cues. The 60 fps recording starts at 3:02.000 in the source.
+const startCues = [[73, 132, "3"], [133, 192, "2"], [193, 251, "1"], [252, 311, "START"]];
+const launchSpeeds = [0, 260, 266, 274, 280, 286, 292, 298, 304, 310, 315, 321,
+  326, 331, 336, 342, 347, 352, 357, 362, 367, 372, 377, 382, 387];
+const launchPitch = [[0, 339], [252, 342], [264, 345], [277, 339], [291, 323],
+  [300, 309], [318, 299], [338, 277], [354, 257], [375, 232], [389, 222]];
+function launchReading(frame) {
+  const mph = launchSpeeds.findLastIndex(f => f <= frame);
+  const hz = sampleAtFrame(launchPitch, frame)[0];
+  const on = frame < 158 ? frame % 6 >= 2 && frame % 6 < 5 :
+    frame < 225 ? (frame - 159 + 6) % 6 < 3 : (frame - 224) % 6 < 3;
+  const ticks = Math.max(0, frame - startCues[3][0] + 1);
+  return {mph, hz, revs: frame < 274 ? 100 : Math.max(0, Math.round(99 - (frame - 274) * 2.8)),
+    off: frame < 274 && !on, brake: Math.max(0, Math.round(10 - frame * .6)),
+    milliseconds: Math.floor(ticks * 1000 / 60)};
+}
+
 const reviewClips = {
+  launch: {
+    label: "오텀 링 · 출발 신호", views: ["both", "start"], fps: 60, count: 390, start: startCues[0][0],
+    cues: startCues, samples: startCues.map(([frame, , label]) => [frame, label])
+  },
   dial: {
     label: "몬자 · 원형 회전계 대조", views: ["revs"], fps: 60000 / 1001, count: 720,
     dial: measuredDial, start: 406,

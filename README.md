@@ -1,8 +1,8 @@
 # 주행 HUD 컴포넌트
 
-오텀 링 주행 영상에서 읽은 13초 분량의 표시값으로 **Original** 계기판을 재생한다. 어두운 배경과 흰 차체에서 같은 시점의 HUD를 비교할 수 있다. 랩 타이머와 랩 기록, 순위표, 중앙 계기판, 두 트랙 맵과 풍향·풍속은 각각 확대할 수 있다.
+오텀 링 영상에서 읽은 **출발 신호 6.5초**와 **첫 코너 13초**를 Original 계기판으로 재생한다. 어두운 배경과 흰 차체에서 같은 시점의 HUD를 비교할 수 있다. 출발 신호, 랩 타이머와 랩 기록, 순위표, 중앙 계기판, 두 트랙 맵과 풍향·풍속은 각각 확대할 수 있다.
 
-[마지막 랩과 추월](#마지막-랩과-추월) · [타이어 손상과 연료 경고](#좌측-계기) · [주행 보조등](#상태등) · [RPM과 페달](#rpm과-페달의-색-변화) · [검증 결과와 출처](references/validation.md)
+[출발 신호와 HUD 효과음](#출발-신호와-hud-효과음) · [마지막 랩과 추월](#마지막-랩과-추월) · [타이어 손상과 연료 경고](#좌측-계기) · [주행 보조등](#상태등) · [RPM과 페달](#rpm과-페달의-색-변화) · [검증 결과와 출처](references/validation.md)
 
 [![Original 전체 화면을 어두운 배경과 흰 차체에서 차례로 재생하는 16:9 미리보기](docs/media/original-tones.gif)](docs/media/original-tones.mp4?raw=1)
 
@@ -44,7 +44,19 @@ python -m http.server 4197 --bind 127.0.0.1
 
 **맞춤**은 16:9 화면 전체를 창 안에 맞춘다. **1×**는 1920×1080 원래 크기로 표시한다. 작은 창에서는 스크롤해 각 영역을 확인할 수 있다. **흰 차체** 버튼으로 재생 위치를 유지한 채 배경색을 바꿀 수 있다.
 
-단독 보기의 **영상 표본**에서 코스와 상황을 선택한다. 재생을 멈추고 프레임 슬라이더에서 방향키로 한 장씩 이동할 수 있다. 같은 표본에 속하는 랩 타이머와 랩 기록을 오갈 때는 프레임이 유지된다. 전체 화면으로 돌아오면 오텀 링의 이전 시점으로 복귀한다.
+**영상 표본**에서 코스와 상황을 선택한다. 재생을 멈추고 프레임 슬라이더에서 방향키로 한 장씩 이동할 수 있다. 같은 표본에 속하는 랩 타이머와 랩 기록을 오갈 때는 프레임이 유지된다. 전체 화면에서는 오텀 링 출발과 첫 코너를 선택할 수 있다.
+
+### 출발 신호와 HUD 효과음
+
+[![Original 출발 카운트다운과 랩 타이머를 두 배경에서 동시 재생](docs/media/start-signal.gif)](docs/media/start-signal.mp4?raw=1)
+
+**[HUD 효과음만 듣기 · MP4](docs/media/start-signal.mp4?raw=1)** · **[엔진음과 함께 듣기 · MP4](docs/media/start-mix.mp4?raw=1)** · [원본 영상 3분 2초](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s) · [주파수와 잔향 비교](references/sound-analysis.md#출발과-hud)
+
+[출발 신호 단독 보기](http://127.0.0.1:4197/?view=start&solo=hud#original)에서 **출발 비교**를 누르면 같은 390프레임을 원본 녹음과 구현음 순서로 듣고 선택한 시점으로 돌아온다. 원본에는 주변 차량과 해설도 섞여 있다. 비교 버튼은 로컬에 [분석용 녹음](references/sound-analysis.md#로컬에서-재현하기)이 있을 때 표시된다.
+
+[출발 장면 전체 화면](http://127.0.0.1:4197/?clip=launch#original)에서는 **HUD 효과음**을 재생 중에도 따로 켜고 끌 수 있다. **3 · 2 · 1 · START**를 눌러 해당 프레임으로 이동한다. 이 구간은 1단으로 유지되므로 변속음은 없다. 타이머는 START와 함께 `0:00.016`부터 진행한다. 지도와 순위표는 첫 코너 영상의 첫 프레임에 고정했다.
+
+세 경기에서 출발음이 반복됐다. 랩·베스트 기록, 순위 변동, 연료 경고와 상태등에서는 [독립적인 알림음을 확인하지 못해](references/sound-analysis.md#별도-효과음이-확인되지-않은-상황) 추가하지 않았다.
 
 ### 엔진음과 변속음, 타이어 마찰음
 
@@ -234,4 +246,4 @@ python -m http.server 4197 --bind 127.0.0.1
 
 [Super GT의 오텀 링 주행 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=188s)에서 읽은 값을 60fps에 맞춰 재생한다. RPM은 화면에 켜진 막대의 비율이며 조향과 페달도 영상에서 추정한 값이다. 원본 영상과 프레임은 로컬 분석용으로만 보관한다.
 
-[오텀 링 분석](references/ui-analysis.md) · [기본 영상 출처](references/source.json) · [다른 주행과 교차 검증](references/validation.md) · [추가 19구간의 출처와 프레임](references/validation.json) · [숫자 서체 생성 코드](tools/build_hud_font.py) · [Michroma 라이선스](components/fonts/OFL.txt)
+[오텀 링 분석](references/ui-analysis.md) · [기본 영상 출처](references/source.json) · [다른 주행과 교차 검증](references/validation.md) · [추가 20구간의 출처와 프레임](references/validation.json) · [숫자 서체 생성 코드](tools/build_hud_font.py) · [Michroma 라이선스](components/fonts/OFL.txt)

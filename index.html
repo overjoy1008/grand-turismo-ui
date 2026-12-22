@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./components/race.css?v=4">
   <link rel="stylesheet" href="./components/lap-timing.css?v=4">
   <link rel="stylesheet" href="./components/rival-tag.css?v=2">
-  <link rel="stylesheet" href="./preview.css?v=29">
+  <link rel="stylesheet" href="./preview.css?v=30">
   <script defer src="./components/speedometer.js"></script>
   <script defer src="./components/gear-indicator.js?v=2"></script>
   <script defer src="./components/steering.js?v=4"></script>
@@ -34,18 +34,21 @@
   <script defer src="./preview-rivals.js?v=2"></script>
   <script defer src="./preview-inputs.js?v=2"></script>
   <script defer src="./preview-dial.js"></script>
-  <script defer src="./preview-sessions.js?v=3"></script>
+  <script defer src="./preview-sessions.js?v=4"></script>
+  <script defer src="./components/start-signal.js?v=1"></script>
+  <script defer src="./components/hud-sound.js?v=1"></script>
   <script defer src="./components/powertrain.js?v=3"></script>
   <script defer src="./components/tire-friction.js?v=1"></script>
-  <script defer src="./preview-sound.js?v=4"></script>
-  <script defer src="./preview-player.js?v=4"></script>
-  <script defer src="./preview.js?v=22"></script>
+  <script defer src="./preview-sound.js?v=5"></script>
+  <script defer src="./preview-player.js?v=5"></script>
+  <script defer src="./preview.js?v=23"></script>
 </head>
 <body>
   <main>
     <header>
       <div class="switch" role="group" aria-label="표시할 컴포넌트" id="view">
         <button type="button" data-value="both" aria-pressed="true">전체 화면</button>
+        <button type="button" data-value="start" aria-pressed="false">출발 신호</button>
         <button type="button" data-value="center" aria-pressed="false">중앙 계기판</button>
         <button type="button" data-value="speed" aria-pressed="false">속도계</button>
         <button type="button" data-value="gear" aria-pressed="false">기어</button>
@@ -146,6 +149,7 @@
         </div>
         <hud-lap-timer data-part="timer"></hud-lap-timer>
         <hud-lap-record data-part="records" lap="1"></hud-lap-record>
+        <canvas id="start-signal" width="960" height="960" role="img" aria-label="출발 대기" hidden></canvas>
       </div>
     </section>
 
@@ -181,6 +185,7 @@
         <button type="button" id="engine-sound" aria-pressed="true">엔진음</button>
         <button type="button" id="shift-sound" aria-pressed="true">변속음</button>
         <button type="button" id="tire-sound" aria-pressed="true" title="노면을 구르는 소리와 코너에서 미끄러지는 소리">타이어 마찰음</button>
+        <button type="button" id="hud-sound" aria-pressed="true" title="3·2·1 및 START 신호음" hidden>HUD 효과음</button>
         <a id="reference" href="https://www.youtube.com/watch?v=sEE1g3626BQ&amp;t=188s" target="_blank" rel="noopener noreferrer" title="현재 시점의 원본 영상 열기">원본 영상 <span aria-hidden="true">↗</span></a>
       </div>
       <p id="audio-error" role="status" hidden>이 브라우저에서 주행 사운드를 재생할 수 없습니다.</p>

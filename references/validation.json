@@ -6,6 +6,7 @@
     "full": "references/frames/validation/{id}/frame-%04d.jpg"
   },
   "cropXYWH": {
+    "start": [[520, 268, 240, 184], [530, 150, 220, 50]],
     "vehicle": [[328, 938, 384, 132]],
     "field": [[32, 24, 392, 628]],
     "finalTiming": [[500, 134, 272, 64], [1144, 220, 136, 250]],
@@ -27,6 +28,20 @@
     ]
   },
   "clips": [
+    {
+      "id": "autumn-start",
+      "source": "Super GT · Autumn Ring",
+      "url": "https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s",
+      "approxStartSeconds": 182,
+      "resolution": "1280x720",
+      "fps": "60/1",
+      "frameCount": 390,
+      "area": "start",
+      "cueFrames": [73, 133, 193, 252],
+      "fullFrames": [0, 72, 73, 132, 133, 192, 193, 251, 252, 310, 311, 389],
+      "preview": "launch",
+      "notes": "sound-study/autstart.mp4의 F180~569. 기존 13초 구간은 다음 프레임인 F570부터 시작한다."
+    },
     {
       "id": "tsukuba-pedals",
       "source": "Club-Version · Pedal Cam! + Time Attack - Tsukuba Test Footage",

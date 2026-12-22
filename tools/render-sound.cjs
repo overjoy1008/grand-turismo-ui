@@ -4,9 +4,10 @@ const {join} = require("node:path");
 const {compileFunction} = require("node:vm");
 
 const scripts = ["preview-traces.js", "preview-inputs.js", "preview-dial.js", "preview-race.js",
-  "preview-sessions.js", "preview-sound.js", "components/powertrain.js", "components/tire-friction.js"];
+  "preview-sessions.js", "preview-sound.js", "components/powertrain.js", "components/tire-friction.js",
+  "components/start-signal.js", "components/hud-sound.js"];
 const model = compileFunction(scripts.map(file => readFileSync(join(__dirname, "..", file), "utf8")).join("\n")
-  + "\nreturn {drivingSound, Powertrain, reviewClips};")();
+  + "\nreturn {drivingSound, Powertrain, reviewClips, StartSignal, launchReading};")();
 
 function render(key) {
   const clip = key === "autumn" ? null : model.reviewClips[key];
@@ -14,8 +15,8 @@ function render(key) {
   return model.drivingSound.render(model.drivingSound.trace(clip));
 }
 
-function wav({rate, engine, shifts, tires}, layer = "mix") {
-  if (!["mix", "engine", "shifts", "tires"].includes(layer)) throw new Error("Unknown audio layer: " + layer);
+function wav({rate, engine, shifts, tires, hud}, layer = "mix") {
+  if (!["mix", "engine", "shifts", "tires", "hud"].includes(layer)) throw new Error("Unknown audio layer: " + layer);
   const data = Buffer.alloc(44 + engine.length * 4);
   data.write("RIFF", 0);
   data.writeUInt32LE(data.length - 8, 4);
@@ -34,7 +35,9 @@ function wav({rate, engine, shifts, tires}, layer = "mix") {
     const motor = (layer === "mix" || layer === "engine" ? engine[i] : 0) +
       (layer === "mix" || layer === "shifts" ? shifts[i] : 0);
     for (let ch = 0; ch < 2; ch++) {
-      const v = (motor + (layer === "mix" || layer === "tires" ? tires[ch][i] : 0)) * fade;
+      const noise = layer === "mix" || layer === "tires" ? tires[ch][i] : 0;
+      const cue = hud && (layer === "mix" || layer === "hud") ? hud[ch][i] : 0;
+      const v = (motor + noise + cue) * fade;
       data.writeInt16LE(Math.round(32767 * Math.max(-1, Math.min(1, v))), 44 + i * 4 + ch * 2);
     }
   }

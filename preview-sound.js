@@ -25,6 +25,7 @@ const drivingSound = (() => {
 
   function key(clip) {
     if (!clip) return "autumn";
+    if (clip.cues) return "launch";
     if (clip.dial) return "dial";
     if (clip.inputs) return clip === reviewClips.tsukuba ? "tsukuba" : "pad";
     return null; // Timing/standings-only clips have no powertrain trace.
@@ -46,9 +47,16 @@ const drivingSound = (() => {
   function trace(clip) {
     const id = key(clip);
     if (!id) return null;
-    const profile = profiles[id];
+    const profile = profiles[id === "launch" ? "autumn" : id];
     const fps = clip?.fps ?? 60;
     const frames = [];
+    if (clip?.cues) {
+      for (let f = 0; f < clip.count; f++) {
+        const {mph, hz, brake} = launchReading(f);
+        frames.push({hz, gear: 1, load: 1, kmh: mph * 1.609344, brake: brake / 100});
+      }
+      return {frames, profile, fps, clip};
+    }
     for (let f = 0; f < (clip?.count ?? 780); f++) {
       if (clip?.dial) {
         frames.push(dialFrame(clip.dial, f));
@@ -86,7 +94,7 @@ const drivingSound = (() => {
   // A short audition for the existing editable controls. Zero ribbon is
   // ambiguous, so retain the speed/gear estimate up to the ribbon threshold.
   function audition(id, state, previous) {
-    const profile = profiles[id];
+    const profile = profiles[id === "launch" ? "autumn" : id];
     const ratio = profile.ratios?.[state.gear] ?? (12 / (1 + state.gear * .56));
     // Monza's dial-only view has no speed input to use below the ribbon.
     const threshold = profile.reference * .85;
@@ -110,7 +118,14 @@ const drivingSound = (() => {
   }
   function render(input) {
     const motor = Powertrain.render(input);
-    return {...motor, tires: TireFriction.render(input, motor.rate)};
+    // Stationary launch has less engine energy under the cue than the
+    // full-load driving excerpt. Keep this trim off the HUD channel.
+    if (input.clip?.cues) {
+      for (let i = 0; i < motor.engine.length; i++) motor.engine[i] *= .68;
+    }
+    const sound = {...motor, tires: TireFriction.render(input, motor.rate)};
+    if (input.clip?.cues) sound.hud = HudSound.render(input.clip, motor.rate, motor.engine.length);
+    return sound;
   }
 
   return {key, trace, audition, render};

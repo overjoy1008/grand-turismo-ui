@@ -132,6 +132,23 @@ def signals(countdown):
     save(fig, "start", "세로축은 좌우 차이 신호의 상대 레벨(dB)이다. 주파수 범위는 분석에 사용한 필터 대역이다.")
 
 
+def hud_comparison_plot(runs, display):
+    configure_font()
+    rows = [(2.08, 1.91, "3 · 2 · 1      세 신호의 중앙값", "1.4 + 1.5 kHz"),
+            (5.08, 1.91, "START", "2.8 + 3.05 kHz")]
+    fig, axes = sheet("AUTUMN RING     /     60 FPS", "출발 표시가 뜬 뒤 소리가 커지는 시점",
+                      "첫 표시를 0 ms로 맞춘 좌우 차이 신호  ·  대역 레벨 (dB)", rows, 8.28)
+    for index, ax in enumerate(axes):
+        frames = display[-1:] if index else display[:-1]
+        ms = np.arange(0, 1201 if index else 901, 5)
+        for (t, curves), name, color, style in zip(runs, ["원본 녹음", "구현음"], [GOLD, MINT], ["-", "--"]):
+            lines = [np.interp(ms/1000 + f/60, t, curves[index]) for f in frames]
+            ax.plot(ms, np.median(lines, axis=0), style, c=color, lw=2.1, label=name)
+        ax.set(xlim=(0, ms[-1]), ylim=(-70, -20), xticks=np.arange(0, ms[-1]+1, 200 if index else 150))
+        ax.legend(loc="upper right", ncol=2, fontsize=11, frameon=False, labelcolor="linecolor")
+    save(fig, "cues", "가로축은 표시 후 경과 시간 (ms)   ·   녹음의 뒷부분에는 주변 차량과 노면음도 섞인다.")
+
+
 def configure_font():
     installed = {font.name for font in font_manager.fontManager.ttflist}
     fonts = ["Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "NanumGothic"]
