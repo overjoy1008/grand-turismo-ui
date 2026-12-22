@@ -1,3 +1,10 @@
+// Keep F0 as the first corner clip's origin. The countdown precedes it,
+// so all existing map, race and driving events keep their frame numbers.
+const autumnLead = 390;
+function autumnFrame(clip, frame) {
+  return clip?.cues ? frame - autumnLead : frame;
+}
+
 // Readouts sampled from the 60 fps clip in references/source.json.
 // Each pair records the first frame that shows the new speed in mph.
 const speedChanges = [

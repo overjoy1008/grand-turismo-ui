@@ -665,6 +665,12 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 .samples span::before { content: "· "; }
+@media (min-width: 701px) {
+  #samples[data-opening] { display: flex; }
+  #samples[data-opening] button { flex: 1 1 0; padding-inline: 2px; }
+  #samples[data-opening] span { display: block; font-size: 11px; margin-top: 2px; color: var(--muted); }
+  #samples[data-opening] span::before { content: none; }
+}
 .fields, .inputs {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);

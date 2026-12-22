@@ -9,7 +9,7 @@ const vm = require("node:vm");
 const root = join(__dirname, "..");
 const sources = require("../references/validation.json").clips;
 const context = vm.createContext({});
-for (const file of ["preview-traces.js", "preview-race.js", "preview-inputs.js", "preview-dial.js", "preview-sessions.js"]) {
+for (const file of ["preview-traces.js", "preview-map.js", "preview-race.js", "preview-inputs.js", "preview-dial.js", "preview-sessions.js"]) {
   vm.runInContext(readFileSync(join(root, file), "utf8"), context, {filename: file});
 }
 const {reviewClips, reviewRace, reviewTiming, vehicleSample, isFrameIn} =
@@ -18,8 +18,9 @@ const {reviewClips, reviewRace, reviewTiming, vehicleSample, isFrameIn} =
 // Read only the rectangle in question, in source frame order. Colors and
 // thresholds are specific to the captures, not modeled game thresholds.
 function crop(key, x, y, width, height) {
-  const src = sources.find(s => s.preview === key || s.id === key);
-  const path = join(root, "references", "video", "validation", src.id + ".mp4");
+  const src = key === "corner" ? {id: key, frameCount: 780} : sources.find(s => s.preview === key || s.id === key);
+  const path = key === "corner" ? join(root, "references", require("../references/source.json").video) :
+    join(root, "references", "video", "validation", src.id + ".mp4");
   const size = width * height * 3;
   const data = execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-threads", "4", "-i", path,
     "-an", "-vf", `crop=${width}:${height}:${x}:${y}`, "-fps_mode", "passthrough",
@@ -59,6 +60,87 @@ launch.forEach((mean, f) => {
   assert.equal(wide > 750, cue?.[2] === "START", "START visibility F" + f);
 });
 console.log("launch", launch.length, "frames verified for countdown visibility, gaps and START");
+
+const {autumnFrame, mapCamera, sampleAtFrame, raceSample, timingSample, launchReading} =
+  vm.runInContext("({autumnFrame, mapCamera, sampleAtFrame, raceSample, timingSample, launchReading})", context);
+const roadFrame = f => autumnFrame(reviewClips.opening, f);
+
+// The camera cuts from a white car to a dark grille, then to the circuit.
+// Compare the horizontal edges of each nickname, not the changing backdrop.
+function nameEdges(mean, center) {
+  const edges = [];
+  for (let y = center - 6; y < center + 6; y++) {
+    for (let x = 1; x < 72; x++) edges.push(mean(x, y, 1, 1, 1) - mean(x - 1, y, 1, 1, 1));
+  }
+  return edges;
+}
+const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+const names = crop("launch", 60, 116, 72, 248);
+for (const [index, center] of [12, 39, 66, 111, 156, 183, 209, 236].entries()) {
+  const base = nameEdges(names[0], center);
+  const driver = raceSample(roadFrame(0)).entries[index];
+  names.forEach((mean, f) => {
+    const edges = nameEdges(mean, center);
+    const correlation = dot(base, edges) / Math.sqrt(dot(base, base) * dot(edges, edges));
+    assert.ok(correlation > .8, "grid row " + (index + 1) + " changed at F" + f);
+    assert.equal(raceSample(roadFrame(f)).entries[index], driver);
+  });
+}
+// Switzerland's first-place flag has a stronger red-blue difference than
+// the UK flag. The player's red gap plate moves from the fourth to third row.
+const leader = crop("corner", 242, 182, 28, 18);
+const plate = crop("corner", 282, 274, 60, 78);
+leader.forEach((mean, f) => {
+  const state = raceSample(f);
+  const swiss = mean(0, 0, 28, 18, 0) - mean(0, 0, 28, 18, 2) > 95;
+  assert.equal(state.entries[0].country, swiss ? "CH" : "GB", "leader at corner F" + f);
+  const row = red(plate[f], 0, 0, 60, 28) > red(plate[f], 0, 50, 60, 28) ? 3 : 4;
+  assert.equal(state.position, row, "player at corner F" + f);
+});
+console.log("opening grid, first-place flag and player rank verified across both clips");
+
+const dashes = crop("launch", 1188, 232, 46, 12);
+function contrast(mean) {
+  const avg = mean(0, 0, 46, 12, 1);
+  return Array.from({length: 46 * 12}, (_, i) => mean(i % 46, Math.floor(i / 46), 1, 1, 1) - avg);
+}
+const blank = contrast(dashes[15]);
+const shape = contrast(dashes[0]).map((v, i) => v - blank[i]);
+const launchAbs = crop("launch", 400, 648, 18, 18);
+dashes.forEach((mean, f) => {
+  const visible = dot(contrast(mean), shape) / dot(shape, shape) > .5;
+  assert.equal(timingSample(roadFrame(f)).visible, visible, "opening dashes F" + f);
+  assert.equal(launchReading(f).abs, red(launchAbs[f], 0, 0, 18, 18) > 30, "opening ABS F" + f);
+});
+
+// Align the two source resolutions. The red triangle's brightness centroid
+// is offset from its nominal centre, so compare displacement, not its tip.
+const overview = crop("launch", 1100, 148, 30, 18);
+function redCenter(mean) {
+  let mass = 0, moment = 0;
+  for (let y = 0; y < 18; y++) {
+    for (let x = 0; x < 30; x++) {
+      const value = c => mean(x, y, 1, 1, c);
+      const weight = Math.max(0, value(0) - Math.max(value(1), value(2)) - 40);
+      mass += weight;
+      moment += weight * x;
+    }
+  }
+  return moment / mass;
+}
+const nearMap = crop("launch", 1198, 626, 26, 46);
+function rearRoad(mean) {
+  const profile = Array.from({length: 22}, (_, i) => mean(0, i + 14, 26, 1, 1));
+  return profile.indexOf(Math.max(...profile)) + 14;
+}
+const gridFrame = 252;
+const playerX = f => sampleAtFrame(mapCamera, roadFrame(f))[0];
+for (const f of [252, 280, 300, 320, 340, 360, 380, 389]) {
+  const movement = 1.5 * (redCenter(overview[gridFrame]) - redCenter(overview[f]));
+  assert.ok(Math.abs(movement - (playerX(gridFrame) - playerX(f))) < 1.15, "overhead movement F" + f);
+}
+assert.ok(rearRoad(nearMap[389]) - rearRoad(nearMap[gridFrame]) >= 6);
+console.log("opening dashes, ABS, overhead arrow and local rear straight verified");
 
 for (const key of ["tsukuba", "pad", "fuel", "contact"]) {
   const clip = reviewClips[key];

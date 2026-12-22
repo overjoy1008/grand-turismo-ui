@@ -193,6 +193,49 @@ test("launch keeps all four layers and the recording aligned through solo, mute 
   for (const args of starts.slice(5)) assert.deepEqual(args, [starts[5][0], 4.2, 2.3]);
 });
 
+test("opening is synthesized in one pass, with no fade, restart or extra shift at 6.5 s", () => {
+  const clip = reviewClips.opening;
+  const {frames, fps} = drivingSound.trace(clip);
+  assert.equal(frames.length, 1170);
+  assert.deepEqual(frames[389], frames[390]);
+  assert.deepEqual(frames.slice(390), drivingSound.trace(null).frames);
+  assert.deepEqual(frames.flatMap((row, n) => n && row.gear !== frames[n - 1].gear ? [n] : []), [504, 845, 1113]);
+  const audio = render("opening");
+  const {engine, rate, tires, hud, shifts} = audio;
+  const at = rate * clip.cornerAt / fps;
+  const step = Math.round(rate / 100);
+  assert.equal(engine.length, 19.5 * rate);
+  for (const track of [engine, ...tires, ...hud, shifts]) assert.equal(track.length, engine.length);
+  for (const track of [shifts, ...hud]) assert.ok(track.subarray(at - step, at + step).every(x => x === 0));
+  for (const track of [engine, ...tires]) {
+    const before = rms(track.subarray(at - 10 * step, at));
+    const after = rms(track.subarray(at, at + 10 * step));
+    assert.ok(before > .001 && after > .001);
+    assert.ok(rms(track.subarray(at - step / 2, at + step / 2)) > .6 * Math.min(before, after));
+  }
+  for (const ch of [0, 1]) {
+    assert.ok(hud[ch].subarray(at).every(x => x === 0));
+    assert.ok(engine.every((v, i) => Math.abs(v + shifts[i] + tires[ch][i] + hud[ch][i]) < 1));
+  }
+});
+
+test("the full recording and four generated layers start once and seek through the join together", () => {
+  const {player, starts, stops} = audioHarness();
+  player.references.set("opening", {duration: 20});
+  const elapsed = player.start(reviewClips.opening, 0);
+  assert.equal(starts.length, 5);
+  for (const args of starts) assert.deepEqual(args, [starts[0][0], 0, 19.5]);
+  for (const frame of [389, 390, 391, 694, 1169]) {
+    player.context.currentTime = starts[0][0] + (frame + .25) / 60;
+    assert.equal(Math.floor(elapsed() * 60), frame);
+  }
+  assert.equal(stops.length, 0);
+  player.start(reviewClips.opening, 6.5);
+  assert.equal(stops.length, 5);
+  assert.equal(starts.length, 10);
+  for (const args of starts.slice(-5)) assert.deepEqual(args, [starts[5][0], 6.5, 13]);
+});
+
 test("A/B uses one clock and equal windows, switching in place, stopping all layers on seek", () => {
   const {player, starts, stops} = audioHarness();
   player.references.set("autumn", {duration: 20});

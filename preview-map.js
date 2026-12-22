@@ -14,7 +14,13 @@ const mapCourse = {
 };
 
 // Frame, viewer x/y, heading in degrees. Heading lags the steering input.
+// Negative frames are measured from the preceding 720p grid shot. Follow
+// the red arrow on the overhead map and the back straight in the local map.
+// The TV camera changes several times while the cars are still stationary.
 const mapCamera = [
+  [-autumnLead, 138.5, 232, 0], [-138, 138.5, 232, 0], [-110, 138.2, 232, 0],
+  [-90, 137.7, 232.1, -.1], [-70, 136.9, 232.2, -.2], [-50, 135.8, 232.3, -.3],
+  [-30, 134.4, 232.4, -.4], [-15, 133.1, 232.4, -.4],
   [0, 131.6, 232.4, -.4], [60, 124, 232.3, -.4], [120, 113, 232.5, -.7],
   [150, 108, 232.6, -1.2], [180, 102, 233, -1.8], [210, 95, 233.7, -2.7],
   [240, 88, 234.2, -2.1], [270, 81, 234.3, -1.1], [300, 73.3, 234.4, -.8],
@@ -34,6 +40,11 @@ const mapCamera = [
 // Screen offsets from the reticle, not vehicle telemetry. Each rival occupies
 // one x, y, direction triple. Overlapping markers are estimates.
 const mapTraffic = [
+  [-autumnLead, -2.6,-8,0, -2.5,9,0, -2.5,17,0, -2.8,27,0, -3,38.5,0],
+  [-138, -2.6,-8,0, -2.5,9,0, -2.5,17,0, -2.8,27,0, -3,38.5,0],
+  [-90,  -2.5,-8,0, -2.4,9,0, -2.5,16.5,0, -2.8,27,0, -3.1,38.5,0],
+  [-52,  -2.4,-8.5,0, -2.2,8,0, -2.4,16,0, -3,26.5,0, -3.4,38,0],
+  [-20,  -2.2,-9,0, -2.1,8,0, -2.1,15.5,0, -3,26,0, -3.6,38,0],
   [0,   -2,-9,0,   -2,8,0,    -2,15,0,  -3,26,0,   -4,38,0],
   [100, -2,-8,0,   -2,10,0,   -3,17,0,  -4,28,0,   -5,42,0],
   [180, -2,-7,0,   -3,12,1,   -4,19,0,  -5,30,1,   -6,46,1],

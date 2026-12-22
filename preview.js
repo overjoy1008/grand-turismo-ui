@@ -88,6 +88,7 @@ const player = new HudSoundPlayer(() => {
   document.querySelector("#audio-error").hidden = false;
 });
 const sources = {
+  opening: ["sEE1g3626BQ", 182],
   launch: ["sEE1g3626BQ", 182],
   autumn: ["sEE1g3626BQ", 188.5], tsukuba: ["B_9yhtTD7cY", 77.8],
   dial: ["mYU4vJFsyQM", 60], pad: ["50KXcj9N6XU", 39.201]
@@ -128,7 +129,10 @@ bindButtons("#audio-source", source => {
 });
 
 const initialView = initialParams.get("view") ?? "both";
-const wantsStart = initialView === "start" || (initialView === "both" && initialParams.get("clip") === "launch");
+// Unqualified frame links still refer to the original 13 s corner sample.
+const initialClip = initialParams.get("clip") ?? (initialView === "both" && !initialParams.has("frame") &&
+  (!initialParams.has("solo") || initialParams.get("solo") === "hud") ? "opening" : "");
+const wantsStart = initialView === "start" || initialClip === "opening" || initialClip === "launch";
 const solo = initialParams.get("solo") === "hud" && !wantsStart ? null : initialParams.get("solo");
 for (const [id, button] of Object.entries(soundLayers)) {
   if (Object.hasOwn(soundLayers, solo)) button.setAttribute("aria-pressed", String(solo === id));
@@ -149,14 +153,14 @@ function updateSoundControls(frame) {
   const key = drivingSound.key(clip);
   soundControls.hidden = !key || player.disabled;
   if (sourceKey !== key) {
-    if (sourceKey === "launch" && key !== "launch" && pressed(soundLayers.hud) &&
+    if (!soundLayers.hud.hidden && !clip?.cues && pressed(soundLayers.hud) &&
         ![soundLayers.engine, soundLayers.shifts, soundLayers.tires].some(pressed)) {
       for (const button of Object.values(soundLayers)) button.setAttribute("aria-pressed", "true");
     }
     sourceKey = key;
     soundLayers.hud.hidden = !clip?.cues;
-    compare.textContent = clip?.cues ? "출발 비교" : "3초 비교";
-    compare.title = clip?.cues ? "출발 장면 전체를 원본 녹음과 구현음 순으로 재생" :
+    compare.textContent = clip?.cornerAt ? "전체 비교" : clip?.cues ? "출발 비교" : "3초 비교";
+    compare.title = clip?.cues ? `${clip.count / clip.fps}초 전체를 원본 녹음과 구현음 순으로 재생` :
       "현재 위치 부근의 3초를 원본 녹음과 구현음 순서로 재생";
     setSource(false);
     audioSource.hidden = compare.hidden = true;
@@ -368,7 +372,7 @@ function focusRival() {
   }
 }
 
-function showRace(frame, clockMs) {
+function showRace(frame) {
   const state = clip?.race ? reviewRace(clip, frame) : clip?.summary ?? raceSample(frame);
   const total = String(state.total ?? 12);
   if (racePosition.getAttribute("total") !== total) racePosition.setAttribute("total", total);
@@ -385,7 +389,7 @@ function showRace(frame, clockMs) {
     if (timing[name] == null) lapTimer.removeAttribute(name);
     else if (lapTimer.getAttribute(name) !== String(timing[name])) lapTimer.setAttribute(name, timing[name]);
   }
-  lapTimer.setAttribute("milliseconds", clockMs ?? timing.milliseconds);
+  lapTimer.setAttribute("milliseconds", timing.milliseconds);
   lapTimer.toggleAttribute("final-notice", timing.notice > 0);
   if (timing.notice > 0) lapTimer.style.setProperty("--notice-strength", timing.notice);
   lapTimer.toggleAttribute("blink-off", Boolean(timing.blank));
@@ -399,19 +403,15 @@ function drawStart(frame) {
   startSignal.setAttribute("aria-label", label ? "출발 신호 " + label : gap);
 }
 
-function showLaunch(frame) {
-  drawStart(frame);
-  if (instruments.dataset.view === "start") return;
-  // Keep the opening grid as the map and standings reference. Only the
-  // measured start clock and centre readings advance during the lead-in.
-  showOriginal(0, launchReading(frame));
-}
-
 function showFrame(frame) {
   manualFrame = null;
-  startSignal.hidden = !clip?.cues;
-  if (clip?.cues) showLaunch(frame);
-  else if (clip?.dial) {
+  const view = instruments.dataset.view;
+  const overlay = view === "both" && clip?.cues && frame < clip.cues.at(-1)[1];
+  startSignal.hidden = view !== "start" && !overlay;
+  if (!startSignal.hidden) drawStart(frame);
+  if (clip?.cues) {
+    if (view !== "start") showOriginal(autumnFrame(clip, frame));
+  } else if (clip?.dial) {
     const {level, off, rpm} = clip.dial;
     const control = controls.find(({input}) => input.id === "revs");
     revBar.toggleAttribute("shift-off", off.includes(frame));
@@ -480,14 +480,18 @@ function showVehicle(state) {
   setLights(state.abs ? "active" : "ready", "none", state.assists);
 }
 
-function showOriginal(frame, launch) {
+function showOriginal(roadFrame) {
+  // The maps, standings and lap clock span both source ranges. The
+  // original speed and input traces still start at the first corner frame.
+  const launch = roadFrame < 0 ? launchReading(roadFrame + autumnLead) : null;
+  const frame = Math.max(0, roadFrame);
   resetWind();
-  showRace(frame, launch?.milliseconds);
-  refreshMap(frame);
+  showRace(roadFrame);
+  refreshMap(roadFrame);
   const mph = launch?.mph ?? speedChanges.findLast(([start]) => start <= frame)[1];
   const current = gearChanges.findLast(([start]) => start <= frame)[1];
   const reading = distanceChanges.findLast(([start]) => start <= frame)[1];
-  const abs = absIntervals.some(([start, end]) => frame >= start && frame < end);
+  const abs = launch?.abs ?? absIntervals.some(([start, end]) => frame >= start && frame < end);
   const side = sideIntervals.find(([start, end]) => frame >= start && frame < end);
   setLights(abs ? "active" : "ready", side?.[2] ?? "none");
   showReadouts(mph * 1.609344, current, autumnAdvice, frame);
@@ -506,7 +510,7 @@ function showOriginal(frame, launch) {
     if (tires.getAttribute(input.id) !== input.value) tires.setAttribute(input.id, input.value);
   }
   revBar.toggleAttribute("shift-off", launch?.off ?? shiftLightOff.some(([start, end]) => frame >= start && frame < end));
-  const inputs = launch && {steer: 0, revs: launch.revs, brake: launch.brake, throttle: 100};
+  const inputs = launch && {steer: launch.steer, revs: launch.revs, brake: launch.brake, throttle: 100};
   for (const control of controls) {
     const name = control.input.id;
     // All four tire bars and the fuel arc stay full throughout this clip.
@@ -598,6 +602,7 @@ function updateLocation() {
   if (view === "both") url.searchParams.delete("view");
   else url.searchParams.set("view", view);
   if (clip) url.searchParams.set("clip", clipPicker.value);
+  else if (view === "both") url.searchParams.set("clip", "corner");
   else url.searchParams.delete("clip");
   history.replaceState(null, "", url);
 }
@@ -615,21 +620,22 @@ function changeClip(next) {
   lastFrame = (clip?.count ?? 780) - 1;
   frameSlider.max = lastFrame;
   document.querySelector("#duration").textContent = ((lastFrame + 1) / fps).toFixed(2);
-  instruments.toggleAttribute("data-comparison", !!clip);
+  instruments.toggleAttribute("data-comparison", !!clip && !clip.cornerAt);
   instruments.style.setProperty("--record-height", Math.min(10, (clip?.after ?? clip?.before ?? []).length + 1) * 34 + 36);
   panel.removeAttribute("data-warning");
   unit.value = clip?.unit ?? "mph";
   speedometer.unit = unit.value;
   speed.max = unit.value === "mph" ? "999" : "1608";
   indicator.mode = mode.value = "MT";
-  currentLap.readOnly = totalLaps.readOnly = !!clip;
-  totalLaps.parentElement.hidden = !!clip && !clip.total;
+  currentLap.readOnly = totalLaps.readOnly = !!clip && !clip.cornerAt;
+  totalLaps.parentElement.hidden = !!clip && !clip.total && !clip.cornerAt;
   updateSampleButtons();
   showFrame(clip?.start ?? originalFrame);
   centerInstruments();
 }
 
 function updateSampleButtons() {
+  samples.toggleAttribute("data-opening", !!clip?.cornerAt);
   if (clip) {
     const view = instruments.dataset.view;
     const special = view === "lights" ? clip.lightSamples :
@@ -651,7 +657,10 @@ function updateClipPicker(view, key = clipPicker.value) {
   document.querySelector("#clip-settings").hidden = !choices.length;
   clipPicker.replaceChildren();
   if (view === "start") key = "launch";
-  else clipPicker.add(new Option(view === "both" ? "오텀 링 · 첫 코너" : "오텀 링 · 출발", ""));
+  else {
+    if (key === "launch") key = "opening";
+    clipPicker.add(new Option("오텀 링 · 첫 코너", ""));
+  }
   for (const [id, item] of choices) clipPicker.add(new Option(item.label, id));
   const selected = choices.find(([id]) => id === key);
   clipPicker.value = selected?.[0] ?? "";
@@ -729,7 +738,7 @@ function showView(view, clipKey) {
       overviewSettings.querySelector(`[data-layer="${layer.dataset.layer}"]`).setAttribute("aria-pressed", "true");
     }
   }
-  refreshMap(clip?.cues ? 0 : frameSlider.valueAsNumber);
+  refreshMap(autumnFrame(clip, frameSlider.valueAsNumber));
   filterLights();
 }
 
@@ -750,7 +759,7 @@ function bindLayers(settings, root, onChange) {
   });
 }
 
-const syncMapLayers = () => refreshMap(frameSlider.valueAsNumber);
+const syncMapLayers = () => refreshMap(autumnFrame(clip, frameSlider.valueAsNumber));
 mapPages.addEventListener("change", () => mapFooter.setAttribute("pages", mapPages.value));
 bindLayers(mapSettings, trackMap, syncMapLayers);
 bindLayers(overviewSettings, document.querySelector(".course-group"), syncMapLayers);
@@ -817,7 +826,7 @@ bindButtons("#view", view => {
 
 if (Array.from(document.querySelectorAll("#view button")).some(button => button.dataset.value === initialView)) {
   selectButton(document.querySelector("#view"), initialView);
-  showView(initialView, initialParams.get("clip"));
+  showView(initialView, initialClip);
 }
 
 function applyLayout() {
@@ -936,5 +945,5 @@ if (initialParams.has("frame") && Number.isInteger(initialFrame) && initialFrame
 } else if (!clip) showFrame(frameSlider.valueAsNumber);
 
 document.fonts.load("70px Michroma").then(() => {
-  if (clip?.cues) drawStart(frameSlider.valueAsNumber);
+  if (clip?.cues && !startSignal.hidden) drawStart(frameSlider.valueAsNumber);
 });

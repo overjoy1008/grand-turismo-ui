@@ -20,7 +20,8 @@ class Attributes extends Map {
 const context = vm.createContext({HTMLElement: Attributes, customElements: {define() {}}});
 for (const file of ["components/rev-bar.js", "components/pedals.js", "components/lap-timing.js",
                     "components/gear-indicator.js", "components/fuel.js", "components/standings.js", "components/race-summary.js",
-                    "preview-traces.js", "preview-race.js", "preview-inputs.js", "preview-dial.js", "preview-sessions.js"]) {
+                    "preview-traces.js", "preview-map.js", "components/track-map.js", "preview-race.js",
+                    "preview-inputs.js", "preview-dial.js", "preview-sessions.js"]) {
   vm.runInContext(read(file), context, {filename: file});
 }
 const {HudRevBar, HudPedals, HudLapRecord, reviewClips: clips, reviewRace, reviewTiming, timingSample,
@@ -69,6 +70,12 @@ test("pedal cut, release, missing signal and automatic blip", () => {
 
 test("source index and replay ranges agree for every frame", () => {
   const sources = JSON.parse(read("references/validation.json")).clips;
+  const grid = sources.find(item => item.preview === "launch");
+  const turn = JSON.parse(read("references/source.json"));
+  assert.equal(grid.approxStartSeconds + grid.frameCount / 60, turn.original_excerpt_seconds_approx[0]);
+  assert.equal(clips.opening.cornerAt, grid.frameCount);
+  sources.push({preview: "opening", fps: grid.fps,
+    frameCount: grid.frameCount + turn.frames_per_second * turn.duration_seconds});
   assert.equal(sources.filter(item => item.preview).length, Object.keys(clips).length);
   for (const [key, clip] of Object.entries(clips)) {
     const src = sources.find(item => item.preview === key);
@@ -114,6 +121,39 @@ test("source index and replay ranges agree for every frame", () => {
       }
     }
   }
+});
+
+test("both maps, grid and clock follow one continuous source timeline, including reverse seeks", () => {
+  const {autumnFrame, raceSample, mapCamera, mapTraffic, HudTrackRoute} = vm.runInContext(
+    "({autumnFrame, raceSample, mapCamera, mapTraffic, HudTrackRoute})", context);
+  const f = frame => autumnFrame(clips.opening, frame);
+  const camera = frame => sampleAtFrame(mapCamera, f(frame));
+  const traffic = frame => sampleAtFrame(mapTraffic, f(frame));
+  const race = frame => raceSample(f(frame));
+  assert.equal(f(390), 0);
+  assert.equal(f(1169), 779);
+  assert.deepEqual(camera(0), camera(252));
+  assert.deepEqual(traffic(0), traffic(252));
+  assert.notDeepEqual(traffic(252), traffic(389));
+  assert.equal(camera(390)[0], 131.6);
+  for (let frame = 253; frame <= 391; frame++) {
+    const step = camera(frame - 1)[0] - camera(frame)[0];
+    assert.ok(step > 0 && step < .15);
+    const cars = HudTrackRoute.toCourse(camera(frame), traffic(frame));
+    assert.ok(cars.length === 15 && cars.every(Number.isFinite));
+  }
+  for (const [frame, rank, leader] of [[0, 4, "MeX0235"], [392, 4, "MeX0235"], [393, 4, "brentnall75"],
+    [693, 4, "brentnall75"], [694, 3, "brentnall75"], [251, 4, "MeX0235"]]) {
+    assert.equal(race(frame).position, rank);
+    assert.equal(race(frame).entries[0].name, leader);
+    assert.equal(race(frame).total, 12);
+  }
+  assert.equal(race(626).leader, null);
+  assert.equal(race(627).leader, 951);
+  assert.deepEqual([251, 252, 389, 390, 391, 1169].map(n => timingSample(f(n)).milliseconds),
+    [0, 16, 2300, 2316, 2333, 15300]);
+  assert.deepEqual([11, 12, 371, 372, 389, 390, 401, 402].map(n => timingSample(f(n)).visible),
+    [true, false, true, false, false, false, false, true]);
 });
 
 test("the final notice outlives the result and fades independently of the lap label", () => {

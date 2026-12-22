@@ -25,6 +25,7 @@ const drivingSound = (() => {
 
   function key(clip) {
     if (!clip) return "autumn";
+    if (clip?.cornerAt) return "opening";
     if (clip.cues) return "launch";
     if (clip.dial) return "dial";
     if (clip.inputs) return clip === reviewClips.tsukuba ? "tsukuba" : "pad";
@@ -47,14 +48,17 @@ const drivingSound = (() => {
   function trace(clip) {
     const id = key(clip);
     if (!id) return null;
-    const profile = profiles[id === "launch" ? "autumn" : id];
+    const profile = profiles[clip?.cues ? "autumn" : id];
     const fps = clip?.fps ?? 60;
     const frames = [];
     if (clip?.cues) {
-      for (let f = 0; f < clip.count; f++) {
-        const {mph, hz, brake} = launchReading(f);
-        frames.push({hz, gear: 1, load: 1, kmh: mph * 1.609344, brake: brake / 100});
+      for (let f = 0; f < autumnLead; f++) {
+        const {mph, hz, brake, steer} = launchReading(f);
+        frames.push({hz, gear: 1, load: 1, kmh: mph * 1.609344, brake: brake / 100, steer: steer / 100});
       }
+      // Join the measurements before synthesis so phase, filters, tire
+      // noise and the shift detector all run uninterrupted through F390.
+      if (clip.cornerAt) frames.push(...trace(null).frames);
       return {frames, profile, fps, clip};
     }
     for (let f = 0; f < (clip?.count ?? 780); f++) {
@@ -94,7 +98,7 @@ const drivingSound = (() => {
   // A short audition for the existing editable controls. Zero ribbon is
   // ambiguous, so retain the speed/gear estimate up to the ribbon threshold.
   function audition(id, state, previous) {
-    const profile = profiles[id === "launch" ? "autumn" : id];
+    const profile = profiles[id === "launch" || id === "opening" ? "autumn" : id];
     const ratio = profile.ratios?.[state.gear] ?? (12 / (1 + state.gear * .56));
     // Monza's dial-only view has no speed input to use below the ribbon.
     const threshold = profile.reference * .85;
@@ -121,7 +125,13 @@ const drivingSound = (() => {
     // Stationary launch has less engine energy under the cue than the
     // full-load driving excerpt. Keep this trim off the HUD channel.
     if (input.clip?.cues) {
-      for (let i = 0; i < motor.engine.length; i++) motor.engine[i] *= .68;
+      const end = input.clip.cornerAt == null ? Infinity : input.clip.cornerAt / input.fps;
+      // Blend the launch and driving levels over one second, without
+      // crossfading two engines or attenuating the shared audio bus.
+      for (let i = 0; i < motor.engine.length; i++) {
+        const p = clamp(i / motor.rate - end + .5, 0, 1);
+        motor.engine[i] *= .68 + .32 * p * p * (3 - 2 * p);
+      }
     }
     const sound = {...motor, tires: TireFriction.render(input, motor.rate)};
     if (input.clip?.cues) sound.hud = HudSound.render(input.clip, motor.rate, motor.engine.length);

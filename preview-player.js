@@ -5,6 +5,7 @@ class HudSoundPlayer {
   // Offset inside the private study window, then integrated loudness in
   // LUFS (stereo recording / stereo render). Never fetch a remote copy.
   static recordings = {
+    opening: ["autumn", 0, -13.7, -13.1],
     launch: ["autumn", 0, -13.7, -14.0],
     autumn: ["autumn", 6.5, -13.9, -12.8],
     tsukuba: ["pedals", .8, -11.8, -13.2],

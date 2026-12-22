@@ -12,7 +12,8 @@ const raceDrivers = {
 };
 
 const raceOrder = [
-  [0,   "MBGFOLDA"], [3,   "BMGFOLDA"], [104, "BMGFOLAD"],
+  // All eight visible names hold their grid order until opening F393.
+  [-autumnLead, "MBGFOLDA"], [3, "BMGFOLDA"], [104, "BMGFOLAD"],
   [206, "BGMFOLAD"], [234, "BGMFLOAD"], [263, "BGMFLAOD"],
   [299, "BGMFLADO"], [304, "BGFMLADO"], [338, "BGFMALDO"],
   [412, "BGFMADLO"], [498, "BGFMALDO"], [694, "BGFMLADO"],
@@ -37,6 +38,7 @@ function raceSample(frame) {
   return {
     entries: order.entries,
     position: order.position,
+    total: 12,
     leader: at(raceGaps.leader),
     ahead: at(raceGaps.ahead),
     behind: at(raceGaps.behind),
@@ -46,7 +48,7 @@ function raceSample(frame) {
   };
 }
 
-// The timer starts 139 ticks into lap one. At these points the displayed
+// The corner clip starts 139 ticks into lap one. At these points the displayed
 // time is one 60 Hz tick ahead of the clip. End frames are exclusive.
 const timerAdvance = [
   [445, 446], [448, 449], [451, 452], [454, 455], [457, 458], [460, 461],
@@ -58,13 +60,15 @@ const timerAdvance = [
 
 // Only the dashes and punctuation blink. The index and strip stay visible.
 const recordVisible = [
+  ...[[0, 12], [42, 72], [102, 132], [163, 192], [223, 252], [282, 312], [342, 372]]
+    .map(([start, end]) => [start - autumnLead, end - autumnLead]),
   [12, 42], [72, 101], [131, 161], [191, 221], [251, 281], [311, 341],
   [371, 401], [431, 461], [491, 521], [551, 582], [612, 642], [672, 702], [732, 762]
 ];
 
 function timingSample(frame) {
   const contains = ([start, end]) => start <= frame && frame < end;
-  const ticks = frame + 139 + Number(timerAdvance.some(contains));
+  const ticks = Math.max(0, frame + 139 + Number(timerAdvance.some(contains)));
   return {
     milliseconds: Math.floor(ticks * 1000 / 60),
     visible: recordVisible.some(contains)

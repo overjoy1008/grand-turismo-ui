@@ -59,20 +59,35 @@ const launchSpeeds = [0, 260, 266, 274, 280, 286, 292, 298, 304, 310, 315, 321,
   326, 331, 336, 342, 347, 352, 357, 362, 367, 372, 377, 382, 387];
 const launchPitch = [[0, 339], [252, 342], [264, 345], [277, 339], [291, 323],
   [300, 309], [318, 299], [338, 277], [354, 257], [375, 232], [389, 222]];
+const launchRevs = [[0, 100], [273, 100], [274, 95], [278, 89], [286, 74], [288, 65],
+  [292, 65], [296, 57], [302, 45], [310, 29], [314, 19], [316, 19], [318, 10], [322, 2], [323, 0]];
+const launchBrake = [[0, 12], [1, 11], [3, 9], [7, 7], [10, 5], [17, 4], [21, 2], [25, 0]];
+const launchSteer = [[0, 3.5], [20, 4.3], [33, 3], [42, -.7], [58, .4], [68, 2.5], [94, -.5],
+  [145, 0], [192, 1.2], [238, .5], [264, -2.4], [281, .4], [295, .5], [310, -3.1],
+  [320, -.5], [334, .5], [350, -.5], [389, -.4]];
 function launchReading(frame) {
   const mph = launchSpeeds.findLastIndex(f => f <= frame);
   const hz = sampleAtFrame(launchPitch, frame)[0];
   const on = frame < 158 ? frame % 6 >= 2 && frame % 6 < 5 :
-    frame < 225 ? (frame - 159 + 6) % 6 < 3 : (frame - 224) % 6 < 3;
-  const ticks = Math.max(0, frame - startCues[3][0] + 1);
-  return {mph, hz, revs: frame < 274 ? 100 : Math.max(0, Math.round(99 - (frame - 274) * 2.8)),
-    off: frame < 274 && !on, brake: Math.max(0, Math.round(10 - frame * .6)),
-    milliseconds: Math.floor(ticks * 1000 / 60)};
+    frame < 225 ? frame >= 162 && frame % 6 < 3 : frame >= 227 && (frame - 227) % 6 < 3;
+  return {mph, hz, revs: Math.round(sampleAtFrame(launchRevs, frame)[0]), off: frame < 274 && !on,
+    brake: heldReading(launchBrake, frame), abs: frame === 0 || frame === 15 || frame === 19,
+    steer: Math.round(sampleAtFrame(launchSteer, frame)[0] * 10) / 10,
+    milliseconds: timingSample(frame - autumnLead).milliseconds};
 }
 
 const reviewClips = {
+  opening: {
+    label: "오텀 링 · 출발부터 첫 코너까지", fps: 60, count: autumnLead + 780, start: 0,
+    views: ["both", "map", "overview", ...raceViews, ...centerViews, "left", "fuel", "tires"],
+    cues: startCues, cornerAt: autumnLead,
+    samples: [[73, "3·2·1"], [252, "START"], [393, "선두 교체"], [504, "2단"], [694, "3위 진입"],
+      [845, "1단"], [972, "코너 탈출"]],
+    raceSamples: [[0, "출발 순서"], [252, "START"], [393, "선두 교체"], [627, "첫 격차"],
+      [694, "3위 진입"], [749, "뒤차 격차"]]
+  },
   launch: {
-    label: "오텀 링 · 출발 신호", views: ["both", "start"], fps: 60, count: 390, start: startCues[0][0],
+    label: "오텀 링 · 출발 신호", views: ["start"], fps: 60, count: autumnLead, start: startCues[0][0],
     cues: startCues, samples: startCues.map(([frame, , label]) => [frame, label])
   },
   dial: {
