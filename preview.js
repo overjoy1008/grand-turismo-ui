@@ -99,6 +99,35 @@ const sources = {
   dial: ["mYU4vJFsyQM", 60], pad: ["50KXcj9N6XU", 39.201]
 };
 const pressed = button => button.getAttribute("aria-pressed") === "true";
+const sceneOptions = document.querySelector("#scene");
+const scenery = document.querySelector("#track");
+const bodywork = document.querySelector("#bonnet");
+const sceneButtons = [...sceneOptions.querySelectorAll("button")];
+let driveFrames, drawTrack, drawBonnet;
+for (const button of sceneButtons) {
+  const layers = initialParams.get("scene")?.split(",");
+  button.setAttribute("aria-pressed", String(layers?.includes(button.dataset.scene) ?? false));
+  button.addEventListener("click", () => {
+    button.setAttribute("aria-pressed", String(!pressed(button)));
+    updateScene();
+    updateLocation();
+  });
+}
+
+function updateScene() {
+  sceneOptions.hidden = instruments.dataset.view !== "both" || !!(clip && !clip.cornerAt);
+  scenery.hidden = sceneOptions.hidden || !pressed(sceneButtons[0]);
+  bodywork.hidden = sceneOptions.hidden || !pressed(sceneButtons[1]);
+  surface.hidden = !scenery.hidden;
+  drawScene(autumnFrame(clip, frameSlider.valueAsNumber) + autumnLead);
+}
+
+function drawScene(frame) {
+  if (scenery.hidden && bodywork.hidden) return;
+  driveFrames ??= DrivePath.timeline(drivingSound.trace(reviewClips.lap2).frames, 3598, 6590);
+  if (!scenery.hidden) (drawTrack ??= createTrack(scenery, reviewClips.lap2.cues))(driveFrames[frame]);
+  if (!bodywork.hidden) (drawBonnet ??= createBonnet(bodywork))(driveFrames[frame]);
+}
 let lastVolume = volume.valueAsNumber;
 let sourceKey = null;
 let recording = false;
@@ -531,6 +560,7 @@ function showVehicle(state) {
 
 function showOriginal(roadFrame) {
   const fullFrame = roadFrame + autumnLead;
+  drawScene(fullFrame);
   const launch = roadFrame < 0 ? launchReading(fullFrame) : null;
   const lap = clip?.fullLap && fullFrame >= firstLap.start ? firstLap.read(fullFrame) : null;
   const frame = Math.max(0, roadFrame);
@@ -648,6 +678,9 @@ samples.addEventListener("click", event => {
 function updateLocation() {
   if (location.protocol === "file:") return;
   const url = new URL(location.href);
+  const layers = sceneButtons.filter(pressed).map(button => button.dataset.scene);
+  if (layers.length) url.searchParams.set("scene", layers.join(","));
+  else url.searchParams.delete("scene");
   const view = instruments.dataset.view;
   if ((url.searchParams.get("clip") ?? "") !== clipPicker.value) url.searchParams.delete("frame");
   const enabled = Object.keys(soundLayers).filter(id => !soundLayers[id].hidden && pressed(soundLayers[id]));
@@ -723,6 +756,7 @@ function updateClipPicker(view, key = clipPicker.value) {
 
 clipPicker.addEventListener("change", () => {
   changeClip(reviewClips[clipPicker.value] ?? null);
+  updateScene();
   updateLocation();
 });
 
@@ -771,6 +805,7 @@ function showView(view, clipKey) {
   rivalSettings.hidden = view !== "rivals";
   rivalTags.hidden = view !== "rivals";
   updateClipPicker(view, clipKey);
+  updateScene();
   if (!rivalTags.hidden) {
     const frame = frameSlider.valueAsNumber;
     showRivals(frame, raceSample(frame).entries);

@@ -1,5 +1,19 @@
 # 주행 HUD 컴포넌트
 
+## 주행 환경 미리보기
+
+[보닛 시점으로 출발](http://127.0.0.1:4197/?clip=lap2&scene=track,bonnet#original) · [트랙만](http://127.0.0.1:4197/?clip=lap2&scene=track#original) · [보닛만](http://127.0.0.1:4197/?clip=lap2&scene=bonnet#original)
+
+| [출발 그리드 · F230](http://127.0.0.1:4197/?clip=lap2&scene=track,bonnet&frame=230#original) | [1랩 좌회전 · F1530](http://127.0.0.1:4197/?clip=lap2&scene=track,bonnet&frame=1530#original) |
+| --- | --- |
+| ![출발등과 흰 보닛](docs/media/drive-grid.jpg) | ![단풍과 연석이 보이는 좌회전](docs/media/drive-bend.jpg) |
+
+전체 화면에서 **트랙**과 **보닛**을 따로 켜고 끌 수 있다. 노면과 주변 풍경은 두 바퀴의 속도와 진행 방향에 따라 움직인다. 보닛과 원형 미러는 같은 시점에 고정했다. 출발 전 외부 카메라 전환과 상대 차량은 생략했다. 도로와 건물, 반사광은 영상 구도를 참고해 그린 근사치다.
+
+[원본의 흰색 240ZG 경기](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s)는 총 6랩이다. [4랩에서 6랩으로 넘어가는 편집](https://www.youtube.com/watch?v=sEE1g3626BQ&t=338s) 뒤 [오른쪽 기록표](https://www.youtube.com/watch?v=sEE1g3626BQ&t=343s)에 5랩 기록 0:47.213이 나온다. [경기 결과](https://www.youtube.com/watch?v=sEE1g3626BQ&t=369s)에서 4위를 확인할 수 있다.
+
+## HUD와 사운드
+
 **[출발부터 2랩 완주까지 재생](http://127.0.0.1:4197/?clip=lap2#original)** · [엔진음만 듣기](http://127.0.0.1:4197/?clip=lap2&solo=engine#original) · [2랩 진입](http://127.0.0.1:4197/?clip=lap2&frame=3598#original) · [원본 대조](references/validation.md#오텀-링-2랩)
 
 오텀 링 두 바퀴를 **112.85초, 1920×1080, 60fps**로 이어서 재생한다. 2랩 기록은 **0:49.863**으로 1랩보다 **5.907초** 빠르다. 두 번째 구간만 놓고 보면 0.279초 느렸지만 누적 기록은 여전히 앞섰다.
