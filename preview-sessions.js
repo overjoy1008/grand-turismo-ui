@@ -77,6 +77,15 @@ function launchReading(frame) {
 }
 
 const reviewClips = {
+  lap1: {
+    label: "오텀 링 · 출발부터 1랩 완주", fps: 60, count: 3624, start: 0,
+    views: ["both", "map", "overview", ...raceViews, ...centerViews, "left", "fuel", "tires"],
+    cues: startCues, cornerAt: autumnLead, fullLap: true, total: 6,
+    samples: [[73, "3·2·1"], [252, "START"], [1170, "첫 코너 이후"], [1651, "구간 1"],
+      [2477, "레이더"], [2899, "구간 2"], [3383, "3단"], [3605, "랩 기록"]],
+    raceSamples: [[252, "START"], [694, "3위"], [1548, "4위"], [2011, "3위"],
+      [2141, "2위"], [2481, "3위"], [3538, "2위"], [3598, "2랩 진입"]]
+  },
   opening: {
     label: "오텀 링 · 출발부터 첫 코너까지", fps: 60, count: autumnLead + 780, start: 0,
     views: ["both", "map", "overview", ...raceViews, ...centerViews, "left", "fuel", "tires"],

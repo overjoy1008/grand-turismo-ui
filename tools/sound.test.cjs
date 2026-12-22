@@ -2,7 +2,7 @@ const {test} = require("node:test");
 const assert = require("node:assert/strict");
 const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
-const {compileFunction} = require("node:vm");
+const {compileFunction, createContext, runInContext} = require("node:vm");
 const {drivingSound, Powertrain, reviewClips, render, wav, StartSignal, launchReading} = require("./render-sound.cjs");
 
 const reference = {
@@ -217,6 +217,89 @@ test("opening is synthesized in one pass, with no fade, restart or extra shift a
     assert.ok(hud[ch].subarray(at).every(x => x === 0));
     assert.ok(engine.every((v, i) => Math.abs(v + shifts[i] + tires[ch][i] + hud[ch][i]) < 1));
   }
+});
+
+test("lap one keeps the same motor and contact sounds through both joins, splits and radar switch", () => {
+  const clip = reviewClips.lap1;
+  const input = drivingSound.trace(clip);
+  const {frames} = input;
+  assert.equal(frames.length, clip.count);
+  assert.deepEqual(frames.slice(0, 1170), drivingSound.trace(reviewClips.opening).frames);
+  assert.equal(frames[1170].hz, frames[1169].hz);
+  assert.equal(frames[1170].kmh, frames[1169].kmh);
+  assert.deepEqual(frames.flatMap((row, i) => i && row.gear !== frames[i - 1].gear ? [i] : []),
+    [504, 845, 1113, 3383]);
+  assert.ok(frames.every(x => Number.isFinite(x.hz) && x.hz > 0 && x.load >= 0 && x.load <= 1));
+  assert.equal(frames[3383].hz, 323);
+  assert.equal(frames[3420].hz, 220);
+  assert.ok(frames[3598].hz > 250 && frames[3598].hz < 260);
+  const {engine, shifts, tires, hud, rate} = drivingSound.render(input);
+  assert.equal(engine.length, rate * 60.4);
+  for (const layer of [shifts, ...tires, ...hud]) assert.equal(layer.length, engine.length);
+  for (const f of [390, 1170, 1645, 2476, 2893, 3538, 3598]) {
+    const at = Math.round(rate * f / 60);
+    const step = rate / 100;
+    for (const channel of [engine, ...tires]) {
+      const window = off => rms(channel.subarray(at + off - step, at + off + step));
+      assert.ok(window(0) > .001 && window(0) > .4 * Math.min(window(-2 * step), window(2 * step)));
+    }
+    assert.ok(shifts.subarray(at - step, at + step).every(x => x === 0));
+  }
+  assert.ok(shifts.subarray(rate * 20, Math.floor(rate * 3383 / 60)).every(x => x === 0));
+  assert.ok(shifts.subarray(Math.ceil(rate * 3383 / 60)).some(x => Math.abs(x) > .01));
+  for (const ch of [0, 1]) {
+    assert.ok(hud[ch].subarray(rate * 6).every(v => v === 0));
+    assert.ok(engine.every((v, i) => Math.abs(v + shifts[i] + tires[ch][i] + hud[ch][i]) < 1));
+  }
+});
+
+test("the browser worker returns all six PCM channels without modifying the audio clock", () => {
+  const read = file => readFileSync(join(__dirname, "..", file.split("?")[0]), "utf8");
+  const player = audioHarness().player;
+  const worker = createContext({
+    importScripts(...files) {
+      for (const file of files) runInContext(read(file), worker);
+    },
+    self: {
+      postMessage(sound, buffers) {
+        assert.equal(buffers.length, 6);
+        const transferred = structuredClone(sound, {transfer: buffers});
+        assert.ok(buffers.every(buffer => !buffer.byteLength));
+        player.preparedLap = transferred;
+      },
+      close() {}
+    }
+  });
+  runInContext(read("preview-render-worker.js"), worker);
+  const clip = reviewClips.lap1;
+  worker.self.onmessage({data: structuredClone(drivingSound.trace(clip))});
+  const prepared = player.preparedLap;
+  assert.equal(prepared.engine.length, 60.4 * prepared.rate);
+  player.start(clip, 19.5);
+  assert.equal(player.preparedLap, undefined);
+  const audio = player.buffers.get("lap1");
+  for (const layer of ["engine", "shifts", "tires", "hud"]) {
+    assert.equal(audio[layer].duration, 60.4);
+    const samples = prepared[layer];
+    const channels = Array.isArray(samples) ? samples : [samples];
+    for (const [i, channel] of channels.entries()) assert.deepEqual(audio[layer].getChannelData(i), channel);
+  }
+});
+
+test("the 60.4 s reference and all four synthesized layers share a single clock on seeks", () => {
+  const {player, starts, stops} = audioHarness();
+  player.references.set("lap1", {duration: 60.4});
+  const elapsed = player.start(reviewClips.lap1, 0);
+  assert.equal(starts.length, 5);
+  for (const args of starts) assert.deepEqual(args, [starts[0][0], 0, 60.4]);
+  for (const frame of [389, 390, 1169, 1170, 2476, 3383, 3598, 3623]) {
+    player.context.currentTime = starts[0][0] + (frame + .25) / 60;
+    assert.equal(Math.floor(elapsed() * 60), frame);
+  }
+  assert.equal(stops.length, 0);
+  player.start(reviewClips.lap1, 19.5);
+  assert.equal(stops.length, 5);
+  for (const args of starts.slice(-5)) assert.deepEqual(args, [starts[5][0], 19.5, 40.9]);
 });
 
 test("the full recording and four generated layers start once and seek through the join together", () => {

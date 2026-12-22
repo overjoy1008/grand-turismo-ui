@@ -29,6 +29,19 @@
   },
   "clips": [
     {
+      "id": "autumn-first",
+      "source": "Super GT · Autumn Ring",
+      "url": "https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s",
+      "approxStartSeconds": 182,
+      "resolution": "1920x1080",
+      "fps": "60/1",
+      "frameCount": 3624,
+      "area": "full",
+      "fullFrames": [0, 1169, 1170, 1548, 1651, 2011, 2141, 2476, 2481, 2899, 3383, 3538, 3569, 3598, 3605, 3623],
+      "preview": "lap1",
+      "notes": "62초 연속 녹화 중 60.4초 사용. F1170부터 새 계기판 측정값을 적용하며 F3540이 autumn-lap F0이다."
+    },
+    {
       "id": "autumn-start",
       "source": "Super GT · Autumn Ring",
       "url": "https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s",

@@ -91,7 +91,7 @@ class HudTrackMarker extends HTMLElement {
       </svg>`;
   }
 
-  static placeGroup(group, positions, overhead = false) {
+  static placeGroup(group, positions, overhead = false, radar = false) {
     while (group.childElementCount > positions.length / 3) group.lastElementChild.remove();
     for (let i = 0; i < positions.length; i += 3) {
       let marker = group.children[i / 3];
@@ -99,7 +99,13 @@ class HudTrackMarker extends HTMLElement {
         marker = document.createElement("hud-track-marker");
         group.append(marker);
       }
-      marker.place(positions[i], positions[i + 1], positions[i + 2], overhead);
+      const [x, y, direction] = positions.slice(i, i + 3);
+      marker.place(x, y, direction, overhead || radar);
+      if (radar) {
+        const radius = Math.hypot(x, y);
+        const opacity = Math.min(.96, (139 - radius) / 40, (45 + y) / 19);
+        marker.style.opacity = Math.max(0, opacity);
+      } else if (marker.style.opacity) marker.style.removeProperty("opacity");
     }
   }
 
@@ -160,11 +166,20 @@ class HudTrackMap extends HTMLElement {
       <hud-map-footer page="1"></hud-map-footer>`;
     this.route = this.querySelector("hud-track-route");
     this.traffic = this.querySelector(".map-traffic");
+    this.footer = this.querySelector("hud-map-footer");
   }
 
-  setScene(camera, rivals) {
-    if (!this.route.hidden) this.route.project(camera);
-    if (!this.traffic.hidden) HudTrackMarker.placeGroup(this.traffic, rivals);
+  setScene(camera, rivals, radar = false, switching = false) {
+    this.toggleAttribute("switching", switching);
+    if (this.hasAttribute("radar") !== radar) {
+      this.toggleAttribute("radar", radar);
+      this.setAttribute("aria-label", radar ? "주변 차량 레이더" : "주변 트랙 맵");
+      this.footer.querySelector(".map-title").textContent = radar ? "Radar" : "Track Map";
+    }
+    const page = radar && !switching ? "2" : "1";
+    if (this.footer.getAttribute("page") !== page) this.footer.setAttribute("page", page);
+    if (!radar && !this.route.hidden) this.route.project(camera);
+    if (!this.traffic.hidden) HudTrackMarker.placeGroup(this.traffic, rivals, false, radar);
   }
 }
 

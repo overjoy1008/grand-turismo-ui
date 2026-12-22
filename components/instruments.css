@@ -333,6 +333,10 @@ hud-side-signal {
 
 hud-side-signal[side="right"] { transform: scaleX(-1); }
 hud-side-signal[active] { color: rgb(218 0 16 / 36%); }
+hud-side-signal[active][level="2"] { color: rgb(209 0 20 / 66%); }
+hud-side-signal[active][level="3"] { color: rgb(211 0 17 / 93%); }
+hud-side-signal[active][level="2"] .inner,
+hud-side-signal[active][level="3"] :is(.inner, .outer) { stroke: currentColor; }
 hud-status-light svg,
 hud-side-signal svg {
   display: block;

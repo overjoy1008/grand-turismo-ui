@@ -1,5 +1,30 @@
 # 주행 HUD 컴포넌트
 
+**[카운트다운부터 1랩 완주까지 재생](http://127.0.0.1:4197/?clip=lap1#original)** · [첫 코너 이후부터](http://127.0.0.1:4197/?clip=lap1&frame=1170#original) · [원본 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s)
+
+오텀 링 1랩을 **60.4초, 1920×1080, 60fps**로 재생한다. 12대 중 4위에서 출발해 2위로 결승선을 넘는다. 마지막 화면에 1랩 기록 **0:55.770**과 새 랩 번호가 남는다.
+
+| 어두운 배경 · 1랩 | 흰 차체 · 1랩 |
+| --- | --- |
+| [![어두운 배경에서 1랩 통과](docs/media/lap1-dark.jpg)](docs/media/lap1-dark.mp4?raw=1) | [![흰 차체에서 1랩 통과](docs/media/lap1-light.jpg)](docs/media/lap1-light.mp4?raw=1) |
+| [소리와 함께 보기](docs/media/lap1-dark.mp4?raw=1) | [소리와 함께 보기](docs/media/lap1-light.mp4?raw=1) |
+
+**재생**은 선택한 프레임부터 이어진다. **전체 비교**는 원본 녹음과 구현음을 60.4초씩 들려준 뒤 선택한 위치로 돌아온다. 재생 중에도 원본과 구현음을 전환할 수 있다. 원본 비교는 분석용 녹음이 있는 로컬 서버에서 지원한다.
+
+| 시각 | 원본에서 확인한 변화 |
+| --- | --- |
+| [19.50초](http://127.0.0.1:4197/?clip=lap1&frame=1170#original) | 첫 코너 직후 50mph, 2단에서 가속한다. |
+| [27.52초](http://127.0.0.1:4197/?clip=lap1&frame=1651#original) | 4위로 내려간 뒤 첫 구간 기록 `0:23.203`이 표시된다. |
+| [35.68초](http://127.0.0.1:4197/?clip=lap1&frame=2141#original) | 3위에서 2위로 올라간다. |
+| [41.28초](http://127.0.0.1:4197/?clip=lap1&frame=2477#original) | 주변 지도가 레이더로 바뀐다. 곧 오른쪽 차가 앞선다. |
+| [48.32초](http://127.0.0.1:4197/?clip=lap1&frame=2899#original) | 두 번째 구간 기록 `0:44.021`이 표시된다. |
+| [56.38초](http://127.0.0.1:4197/?clip=lap1&frame=3383#original) | 2단에서 3단으로 변속한다. |
+| [58.97초](http://127.0.0.1:4197/?clip=lap1&frame=3538#original) | 2위를 되찾고 왼쪽 측면 경고가 켜진 채로 결승선을 통과한다. |
+
+[지도와 레이더](http://127.0.0.1:4197/?view=map&clip=lap1&frame=2477#original) · [순위표](http://127.0.0.1:4197/?view=standings&clip=lap1&frame=3538#original) · [중앙 계기판](http://127.0.0.1:4197/?view=center&clip=lap1&frame=3383#original) · [원본 대조](references/validation.md#오텀-링-1랩) · [소리 분석](references/sound-analysis.md#오텀-링-1랩)
+
+## 출발부터 첫 코너까지
+
 오텀 링의 출발 카운트다운부터 첫 코너 탈출까지 **19.5초를 한 번에 재생**한다. Original 계기판의 두 트랙 맵, 순위표, 랩 타이머, 페달과 엔진음·변속음·타이어 마찰음·HUD 효과음이 같은 60fps 타임라인을 따른다.
 
 **[연속 재생 열기](http://127.0.0.1:4197/?clip=opening#original)** · [어두운 배경 영상](docs/media/opening-dark.mp4?raw=1) · [흰 차체 영상](docs/media/opening-light.mp4?raw=1) · [원본 3분 2초](https://www.youtube.com/watch?v=sEE1g3626BQ&t=182s)
@@ -253,7 +278,7 @@ python -m http.server 4197 --bind 127.0.0.1
 
 | 컴포넌트 | 역할 |
 | --- | --- |
-| [`hud-track-map`](components/track-map.js) | 십자선을 기준으로 코스와 차량을 겹쳐 표시한다. |
+| [`hud-track-map`](components/track-map.js) | 코스와 주변 차량을 표시하고, 레이더 페이지에서 동심원과 차량의 상대 위치를 보여 준다. |
 | `hud-track-route` | 본선과 분기선을 시점에 맞춰 회전하고 거리에 따라 선 폭을 바꾼다. |
 | `hud-track-marker` | 내 차와 주변 차량의 위치, 방향, 크기를 표시한다. |
 | `hud-map-footer` | Track Map 제목과 양쪽 화살표를 표시한다. **MFD 페이지 수**에서 해당 주행에 보인 점 5개, 6개, 7개를 비교할 수 있다. |
@@ -266,4 +291,4 @@ python -m http.server 4197 --bind 127.0.0.1
 
 [Super GT의 오텀 링 주행 영상](https://www.youtube.com/watch?v=sEE1g3626BQ&t=188s)에서 읽은 값을 60fps에 맞춰 재생한다. RPM은 화면에 켜진 막대의 비율이며 조향과 페달도 영상에서 추정한 값이다. 원본 영상과 프레임은 로컬 분석용으로만 보관한다.
 
-[오텀 링 분석](references/ui-analysis.md) · [기본 영상 출처](references/source.json) · [다른 주행과 교차 검증](references/validation.md) · [추가 20구간의 출처와 프레임](references/validation.json) · [숫자 서체 생성 코드](tools/build_hud_font.py) · [Michroma 라이선스](components/fonts/OFL.txt)
+[오텀 링 분석](references/ui-analysis.md) · [기본 영상 출처](references/source.json) · [다른 주행과 교차 검증](references/validation.md) · [추가 21구간의 출처와 프레임](references/validation.json) · [숫자 서체 생성 코드](tools/build_hud_font.py) · [Michroma 라이선스](components/fonts/OFL.txt)

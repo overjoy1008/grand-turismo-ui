@@ -161,3 +161,30 @@ hud-map-footer {
   height: 9em;
   background: rgb(244 242 238 / 77%);
 }
+
+/* The title and page dots stay anchored as the radar moves the origin up. */
+hud-track-map[switching] .map-window { visibility: hidden; }
+hud-track-map[radar] .map-window {
+  top: -81em;
+  height: 280em;
+  margin-bottom: -84em;
+}
+hud-track-map[radar] hud-track-route {
+  height: 100%;
+  background: radial-gradient(circle closest-side, transparent 49.35em, currentColor 50em,
+    transparent 50.65em 89.35em, currentColor 90em, transparent 90.65em 129.35em,
+    currentColor 130em, transparent 130.65em);
+  mask-image: linear-gradient(transparent 31%, black 49% 78%, transparent 100%);
+  opacity: .66;
+}
+hud-track-map[radar] hud-track-route svg { display: none; }
+hud-track-map[radar] .map-reticle::before { top: 139.4em; height: 1.2em; }
+hud-track-map[radar] .map-reticle::after { top: 103em; height: 178em; }
+hud-track-map[radar] hud-track-marker {
+  width: 13em;
+  height: 17em;
+  left: calc(50% - 6.5em);
+  top: calc(50% - 8.5em);
+}
+hud-track-map[radar] hud-track-marker svg { transform: scaleY(1.48); }
+hud-track-map[radar] .map-traffic hud-track-marker { --map-base: rgb(35 70 100 / 22%); }

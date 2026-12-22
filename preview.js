@@ -88,6 +88,7 @@ const player = new HudSoundPlayer(() => {
   document.querySelector("#audio-error").hidden = false;
 });
 const sources = {
+  lap1: ["sEE1g3626BQ", 182],
   opening: ["sEE1g3626BQ", 182],
   launch: ["sEE1g3626BQ", 182],
   autumn: ["sEE1g3626BQ", 188.5], tsukuba: ["B_9yhtTD7cY", 77.8],
@@ -131,8 +132,8 @@ bindButtons("#audio-source", source => {
 const initialView = initialParams.get("view") ?? "both";
 // Unqualified frame links still refer to the original 13 s corner sample.
 const initialClip = initialParams.get("clip") ?? (initialView === "both" && !initialParams.has("frame") &&
-  (!initialParams.has("solo") || initialParams.get("solo") === "hud") ? "opening" : "");
-const wantsStart = initialView === "start" || initialClip === "opening" || initialClip === "launch";
+  (!initialParams.has("solo") || initialParams.get("solo") === "hud") ? "lap1" : "");
+const wantsStart = initialView === "start" || reviewClips[initialClip]?.cues;
 const solo = initialParams.get("solo") === "hud" && !wantsStart ? null : initialParams.get("solo");
 for (const [id, button] of Object.entries(soundLayers)) {
   if (Object.hasOwn(soundLayers, solo)) button.setAttribute("aria-pressed", String(solo === id));
@@ -158,6 +159,7 @@ function updateSoundControls(frame) {
       for (const button of Object.values(soundLayers)) button.setAttribute("aria-pressed", "true");
     }
     sourceKey = key;
+    player.warmLap(clip);
     soundLayers.hud.hidden = !clip?.cues;
     compare.textContent = clip?.cornerAt ? "전체 비교" : clip?.cues ? "출발 비교" : "3초 비교";
     compare.title = clip?.cues ? `${clip.count / clip.fps}초 전체를 원본 녹음과 구현음 순으로 재생` :
@@ -260,30 +262,36 @@ function selectedLamp() {
   return lamps[lightSelect.value === "all" ? "abs" : lightSelect.value];
 }
 
-function setSide(side) {
+function setSide(side, level = 1) {
   for (const signal of signals) {
-    signal.toggleAttribute("active", side === "both" || signal.getAttribute("side") === side);
+    const active = side === "both" || signal.getAttribute("side") === side;
+    signal.toggleAttribute("active", active);
+    if (active && level > 1) {
+      if (signal.getAttribute("level") !== String(level)) signal.setAttribute("level", level);
+    } else signal.removeAttribute("level");
   }
   if (sideState.value !== side) sideState.value = side;
 }
 
-function setLights(abs, side, assists = {}) {
+function setLights(abs, side, assists = {}, level = 1) {
   for (const [kind, lamp] of Object.entries(lamps)) {
     const state = kind === "abs" ? abs : assists[kind] ?? "off";
     if (lamp.getAttribute("state") !== state) lamp.setAttribute("state", state);
   }
   lampState.value = selectedLamp()?.getAttribute("state") ?? "off";
-  setSide(side);
+  setSide(side, level);
 }
 
 function refreshMap(frame) {
   if (trackMap.hidden && courseMap.hidden) return;
-  const camera = sampleAtFrame(mapCamera, frame);
-  const rivals = sampleAtFrame(mapTraffic, frame);
-  if (!trackMap.hidden) trackMap.setScene(camera, rivals);
+  const fullFrame = frame + autumnLead;
+  const scene = clip?.fullLap && fullFrame >= firstLap.start ? lapScene(fullFrame) : null;
+  const camera = scene?.camera ?? sampleAtFrame(mapCamera, frame);
+  const rivals = scene?.rivals ?? sampleAtFrame(mapTraffic, frame);
+  if (!trackMap.hidden) trackMap.setScene(camera, rivals, scene?.radar, scene?.switching);
   if (!courseMap.hidden) {
     const [x, y, degrees] = camera;
-    courseMap.setScene([x, y, degrees - 90], HudTrackRoute.toCourse(camera, rivals));
+    courseMap.setScene([x, y, degrees - 90], scene?.overhead ?? HudTrackRoute.toCourse(camera, rivals));
   }
 }
 
@@ -317,7 +325,9 @@ function updateLaps() {
 }
 
 function resetLaps() {
-  const timing = clip?.lap ? reviewTiming(clip, frameSlider.valueAsNumber) : null;
+  const frame = frameSlider.valueAsNumber;
+  const timing = clip?.fullLap && frame >= firstLap.start ? firstLap.timing(frame) :
+    clip?.lap ? reviewTiming(clip, frame) : null;
   setLapSample(timing);
 }
 
@@ -373,7 +383,10 @@ function focusRival() {
 }
 
 function showRace(frame) {
-  const state = clip?.race ? reviewRace(clip, frame) : clip?.summary ?? raceSample(frame);
+  const fullFrame = frame + autumnLead;
+  const extended = clip?.fullLap && fullFrame >= firstLap.start;
+  const state = extended ? firstLap.race(fullFrame) :
+    clip?.race ? reviewRace(clip, frame) : clip?.summary ?? raceSample(frame);
   const total = String(state.total ?? 12);
   if (racePosition.getAttribute("total") !== total) racePosition.setAttribute("total", total);
   if (racePosition.getAttribute("position") !== String(state.position)) {
@@ -382,7 +395,8 @@ function showRace(frame) {
   racePosition.highlight(state.changeAge);
   if (state.entries) standings.setRace(state);
   if (!rivalTags.hidden) showRivals(frame, state.entries);
-  const timing = clip?.lap ? reviewTiming(clip, frame) : timingSample(frame);
+  const timing = extended ? firstLap.timing(fullFrame) :
+    clip?.lap ? reviewTiming(clip, frame) : timingSample(frame);
   setLapSample(timing);
   if (timing.milliseconds == null) return;
   for (const name of ["best", "delta"]) {
@@ -481,20 +495,20 @@ function showVehicle(state) {
 }
 
 function showOriginal(roadFrame) {
-  // The maps, standings and lap clock span both source ranges. The
-  // original speed and input traces still start at the first corner frame.
-  const launch = roadFrame < 0 ? launchReading(roadFrame + autumnLead) : null;
+  const fullFrame = roadFrame + autumnLead;
+  const launch = roadFrame < 0 ? launchReading(fullFrame) : null;
+  const lap = clip?.fullLap && fullFrame >= firstLap.start ? firstLap.read(fullFrame) : null;
   const frame = Math.max(0, roadFrame);
   resetWind();
   showRace(roadFrame);
   refreshMap(roadFrame);
-  const mph = launch?.mph ?? speedChanges.findLast(([start]) => start <= frame)[1];
-  const current = gearChanges.findLast(([start]) => start <= frame)[1];
-  const reading = distanceChanges.findLast(([start]) => start <= frame)[1];
-  const abs = launch?.abs ?? absIntervals.some(([start, end]) => frame >= start && frame < end);
+  const mph = lap?.mph ?? launch?.mph ?? heldReading(speedChanges, frame);
+  const current = lap?.gear ?? heldReading(gearChanges, frame);
+  const reading = lap?.distance ?? heldReading(distanceChanges, frame);
+  const abs = lap?.abs ?? launch?.abs ?? isFrameIn(absIntervals, frame);
   const side = sideIntervals.find(([start, end]) => frame >= start && frame < end);
-  setLights(abs ? "active" : "ready", side?.[2] ?? "none");
-  showReadouts(mph * 1.609344, current, autumnAdvice, frame);
+  setLights(abs ? "active" : "ready", lap?.side ?? side?.[2] ?? "none", {}, lap?.strength);
+  showReadouts(mph * 1.609344, current, lap ? firstLapTrace : autumnAdvice, lap ? fullFrame : frame);
   if (fuel.hasAttribute("low")) fuel.setWarning(false);
   if (tires.hasAttribute("damage")) tires.setDamage([]);
   if (heatSetting.value !== "none") {
@@ -509,13 +523,13 @@ function showOriginal(roadFrame) {
     if (input.value !== input.defaultValue) input.value = input.defaultValue;
     if (tires.getAttribute(input.id) !== input.value) tires.setAttribute(input.id, input.value);
   }
-  revBar.toggleAttribute("shift-off", launch?.off ?? shiftLightOff.some(([start, end]) => frame >= start && frame < end));
-  const inputs = launch && {steer: launch.steer, revs: launch.revs, brake: launch.brake, throttle: 100};
+  revBar.toggleAttribute("shift-off", lap?.off ?? launch?.off ?? isFrameIn(shiftLightOff, frame));
+  const inputs = launch ? {...launch, throttle: 100} : lap;
+  const read = key => inputs ? inputs[key] : traces[key]?.[frame];
   for (const control of controls) {
     const name = control.input.id;
     // All four tire bars and the fuel arc stay full throughout this clip.
-    const value = inputs?.[name] ?? traces[name]?.[frame] ?? Number(control.input.defaultValue);
-    setInput(control, value, launch ? 0 : traces[name + "Red"]?.[frame]);
+    setInput(control, read(name) ?? Number(control.input.defaultValue), read(name + "Red"));
   }
 }
 
@@ -658,7 +672,7 @@ function updateClipPicker(view, key = clipPicker.value) {
   clipPicker.replaceChildren();
   if (view === "start") key = "launch";
   else {
-    if (key === "launch") key = "opening";
+    if (key === "launch") key = "lap1";
     clipPicker.add(new Option("오텀 링 · 첫 코너", ""));
   }
   for (const [id, item] of choices) clipPicker.add(new Option(item.label, id));

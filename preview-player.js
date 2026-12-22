@@ -5,6 +5,7 @@ class HudSoundPlayer {
   // Offset inside the private study window, then integrated loudness in
   // LUFS (stereo recording / stereo render). Never fetch a remote copy.
   static recordings = {
+    lap1: ["lap1", 0, -14.1, -12.7],
     opening: ["autumn", 0, -13.7, -13.1],
     launch: ["autumn", 0, -13.7, -14.0],
     autumn: ["autumn", 6.5, -13.9, -12.8],
@@ -82,8 +83,27 @@ class HudSoundPlayer {
     this.unavailable();
   }
 
-  prepare(trace) {
-    const sound = drivingSound.render(trace);
+  warmLap(clip) {
+    if (!clip?.fullLap || this.buffers.has("lap1") || this.lapWorker || this.preparedLap ||
+        typeof Worker === "undefined" || location.protocol === "file:") return;
+    try {
+      const worker = new Worker("./preview-render-worker.js?v=2");
+      this.lapWorker = worker;
+      worker.onmessage = ({data}) => {
+        if (this.lapWorker !== worker) return;
+        this.preparedLap = data;
+        this.lapWorker = null;
+      };
+      worker.onerror = () => { this.lapWorker = null; };
+      worker.postMessage(drivingSound.trace(clip));
+    } catch {
+      // Worker creation can be blocked by the host. Render on demand instead.
+      this.lapWorker?.terminate();
+      this.lapWorker = null;
+    }
+  }
+
+  toBuffers(sound) {
     const buffers = {};
     for (const name of ["engine", "shifts", "tires", "hud"]) {
       if (!sound[name]) continue;
@@ -103,8 +123,17 @@ class HudSoundPlayer {
       this.id = id;
       if (!this.unlock()) return null;
       this.setMix(this.mix);
-      if (!manual && !this.buffers.has(id)) this.buffers.set(id, this.prepare(drivingSound.trace(clip)));
-      const layers = {...(manual ? this.prepare(manual) : this.buffers.get(id))};
+      if (!manual && !this.buffers.has(id)) {
+        const prepared = clip?.fullLap ? this.preparedLap : undefined;
+        if (clip?.fullLap) {
+          this.lapWorker?.terminate();
+          this.lapWorker = null;
+          this.preparedLap = undefined;
+        }
+        const sound = prepared ?? drivingSound.render(drivingSound.trace(clip));
+        this.buffers.set(id, this.toBuffers(sound));
+      }
+      const layers = manual ? this.toBuffers(drivingSound.render(manual)) : {...this.buffers.get(id)};
       const ctx = this.context;
       const when = ctx.currentTime + .012;
       const span = Math.min(duration, layers.engine.duration - offset);

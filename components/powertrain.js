@@ -91,12 +91,15 @@ const Powertrain = (() => {
       const start = Math.round(rate * f / fps);
       const end = Math.round(rate * (f + 1) / fps);
       const pitchStep = (b.hz - a.hz) / (end - start);
+      // A measured pitch curve already includes the engine's response.
+      // Interpolate between readings without filtering the shift a second time.
+      const response = a.measuredPitch ? 1 : follow;
       const gasStep = (b.load - a.load) / (end - start);
       const mesh = 3.2 + .46 * Math.max(0, a.gear);
       for (let i = start; i < end; i++) {
         const gas = a.load + gasStep * (i - start);
         load += (gas - load) * (gas > load ? open : shut);
-        hz += (a.hz + pitchStep * (i - start) - hz) * follow;
+        hz += (a.hz + pitchStep * (i - start) - hz) * response;
         const air = rand();
         rough += .047 * (air - rough);
         fluctuation += .002 * (rand() - fluctuation);

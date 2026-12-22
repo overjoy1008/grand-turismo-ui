@@ -21,7 +21,8 @@ const context = vm.createContext({HTMLElement: Attributes, customElements: {defi
 for (const file of ["components/rev-bar.js", "components/pedals.js", "components/lap-timing.js",
                     "components/gear-indicator.js", "components/fuel.js", "components/standings.js", "components/race-summary.js",
                     "preview-traces.js", "preview-map.js", "components/track-map.js", "preview-race.js",
-                    "preview-inputs.js", "preview-dial.js", "preview-sessions.js"]) {
+                    "preview-inputs.js", "preview-dial.js", "preview-sessions.js",
+                    "preview-lap-traces.js", "preview-lap.js"]) {
   vm.runInContext(read(file), context, {filename: file});
 }
 const {HudRevBar, HudPedals, HudLapRecord, reviewClips: clips, reviewRace, reviewTiming, timingSample,
@@ -121,6 +122,83 @@ test("source index and replay ranges agree for every frame", () => {
       }
     }
   }
+});
+
+test("the first lap follows the speed, input and two map pages through the finish", () => {
+  const {firstLap, lapScene, firstLapTrace, mapCamera, mapTraffic, HudTrackRoute} = vm.runInContext(
+    "({firstLap, lapScene, firstLapTrace, mapCamera, mapTraffic, HudTrackRoute})", context);
+  assert.equal(firstLap.start, clips.opening.count);
+  assert.equal(clips.lap1.count, 3624);
+  const initial = firstLap.read(1170);
+  assert.deepEqual([initial.mph, initial.gear, initial.throttle, initial.brake], [50, 2, 100, 0]);
+  assert.ok(Math.abs(initial.steer - inputTraces.steer.at(-1)[1]) < 1);
+  let camera = sampleAtFrame(mapCamera, 779);
+  assert.deepEqual(lapScene(1170).rivals, sampleAtFrame(mapTraffic, 779));
+  for (let f = firstLap.start; f < clips.lap1.count; f++) {
+    const scene = lapScene(f);
+    const reading = firstLap.read(f);
+    assert.equal(reading.gear, f < 3383 ? 2 : 3);
+    assert.ok(reading.mph >= 30 && reading.mph <= 76);
+    assert.ok(Math.abs(reading.steer) <= 100 && reading.revs >= 0 && reading.revs <= 100);
+    if (reading.off) assert.equal(reading.revs, 100);
+    for (const pedal of ["brake", "throttle"]) {
+      const tip = reading[pedal + "Red"];
+      assert.ok(tip >= 0 && tip <= reading[pedal] && reading[pedal] <= 100);
+    }
+    assert.equal(Boolean(scene.radar), f >= 2476);
+    assert.equal(Boolean(scene.switching), f === 2476);
+    assert.ok(scene.rivals.length % 3 === 0 && scene.rivals.every(Number.isFinite));
+    assert.equal((scene.overhead ?? scene.rivals).length, 15);
+    assert.ok(Math.hypot(scene.camera[0] - camera[0], scene.camera[1] - camera[1]) < .5, "F" + f);
+    assert.ok(Math.abs(scene.camera[2] - camera[2]) < 2, "heading F" + f);
+    camera = scene.camera;
+  }
+  assert.equal(firstLap.read(2483).strength, 1);
+  assert.equal(firstLap.read(2484).strength, 2);
+  assert.equal(firstLap.read(2507).strength, 3);
+  assert.equal(firstLap.read(3500).side, "left");
+  assert.equal(heldReading(firstLapTrace.suggested, 2510), 2);
+  assert.equal(isFrameIn(firstLapTrace.blinkOff, 2510), true);
+  assert.equal(firstLap.read(3623).distance, 1.5);
+  // Changing the lower page must not remove the distant upper marker.
+  const before = lapScene(2475);
+  const pack = HudTrackRoute.toCourse(before.camera, before.rivals);
+  const next = lapScene(2476).overhead;
+  for (let i = 0; i < pack.length; i += 3) {
+    const matches = next.some((x, j) => j % 3 === 0 && Math.hypot(x - pack[i], next[j+1] - pack[i+1]) < 1.5);
+    assert.ok(matches, "missing marker at radar switch");
+  }
+});
+
+test("lap splits, swaps, fastest lap and finish can be revisited in any order", () => {
+  const {firstLap} = vm.runInContext("({firstLap})", context);
+  const events = [];
+  let previous = 3;
+  for (let f = firstLap.start; f < clips.lap1.count; f++) {
+    const race = firstLap.race(f);
+    assert.equal(new Set(race.entries).size, 8);
+    assert.equal(race.entries[race.position - 1].name, "F4H_Super_GT");
+    if (race.position !== previous) events.push([f, race.position]);
+    previous = race.position;
+    assert.equal(Boolean(race.fastest), f >= 3569);
+    const clock = firstLap.timing(f);
+    assert.equal(clock.lap, f >= 3598 ? 2 : 1);
+    if (f >= 3540) assert.deepEqual(clock, reviewTiming(clips.race, f - 3540));
+  }
+  assert.deepEqual(events, [[1548, 4], [2011, 3], [2141, 2], [2481, 3], [3538, 2]]);
+  for (const [f, ms, blank] of [[3605, 55770, false], [1170, 15316, false], [3599, 55770, true],
+    [1651, 23203, false], [1824, 23203, true], [1825, 26233, false], [2899, 44021, false],
+    [3073, 44021, true], [3074, 47050, false], [1645, 23203, true]]) {
+    const timer = firstLap.timing(f);
+    assert.equal(timer.milliseconds, ms);
+    assert.equal(timer.blank, blank);
+  }
+  assert.equal(firstLap.race(2481).ahead, null);
+  assert.equal(firstLap.race(2482).ahead, 1);
+  assert.equal(firstLap.race(3598).leader, 557);
+  assert.equal(firstLap.race(3598).ahead, 715);
+  assert.equal(firstLap.race(3599).ahead, 557);
+  assert.equal(firstLap.race(3605).behind, -112);
 });
 
 test("both maps, grid and clock follow one continuous source timeline, including reverse seeks", () => {

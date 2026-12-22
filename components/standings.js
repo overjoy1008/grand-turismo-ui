@@ -1,6 +1,7 @@
 class HudCountryFlag extends HTMLElement {
   static observedAttributes = ["country"];
   static countries = {
+    SE: ["스웨덴", '<path fill="#006aa7" d="M0 0H27V18H0Z"/><path stroke="#fecc02" stroke-width="3.4" d="M0 9H27M10 0V18"/>'],
     DK: ["덴마크", '<path fill="#c8102e" d="M0 0H27V18H0Z"/><path stroke="white" stroke-width="2.5" d="M0 9H27M9 0V18"/>'],
     BE: ["벨기에", '<path d="M0 0H9V18H0Z"/><path fill="#fdda24" d="M9 0H18V18H9Z"/><path fill="#ef3340" d="M18 0H27V18H18Z"/>'],
     NL: ["네덜란드", '<path fill="#ae1c28" d="M0 0H27V6H0Z"/><path fill="white" d="M0 6H27V12H0Z"/><path fill="#21468b" d="M0 12H27V18H0Z"/>'],

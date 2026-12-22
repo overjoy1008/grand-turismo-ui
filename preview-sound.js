@@ -5,7 +5,7 @@ const drivingSound = (() => {
   const profiles = {
     // Broad adjustments to the engine bands. Leave room for the other cars
     // and speech in the recordings, particularly at Autumn Ring.
-    autumn: {reference: 333, ratios: [0, 7.60, 5.02], response: .074, cut: .48, voice: "road",
+    autumn: {reference: 333, ratios: [0, 7.60, 5.02, 3.45], response: .074, cut: .48, voice: "road",
       tire: {roll: .032, scrub: .055, pitch: 1},
       tone: {bass: 1.5, mid: 4.2, presence: 5, rolloff: .53, trim: .76}},
     tsukuba: {reference: 384, ratios: [0, 5.28, 3.93, 3.33, 2.83], response: .024, cut: .085, voice: "race",
@@ -25,6 +25,7 @@ const drivingSound = (() => {
 
   function key(clip) {
     if (!clip) return "autumn";
+    if (clip.fullLap) return "lap1";
     if (clip?.cornerAt) return "opening";
     if (clip.cues) return "launch";
     if (clip.dial) return "dial";
@@ -45,6 +46,35 @@ const drivingSound = (() => {
     return {gear, hz, load: change && age < .18 ? .12 : 1};
   }
 
+  // The recorded 2→3 shift runs past the visible ribbon. Track the falling
+  // engine band until the new speed/gear ratio is stable in third.
+  const thirdShift = [[3374, 329], [3383, 323], [3390, 318], [3400, 302],
+    [3410, 266], [3416, 235], [3420, 220], [3450, 222]];
+
+  // Broad corrections in dB to the estimated scrub, relative to the two
+  // straights. The side signal in the recording also contains other cars,
+  // so cap the correction and never use it to trigger a new sound.
+  const scrubTrim = [
+    [1170, 0], [1305, 0], [1335, 7], [1425, 6.5], [1485, 2.5], [1515, -4],
+    [1545, -4], [1605, 4.5], [1665, -4], [1725, -3], [1785, 1], [1815, 4],
+    [1845, -2], [1935, 6], [1965, 0], [2055, 7], [2115, 0], [2235, 0],
+    [2295, 7], [2355, 1], [2385, -4], [2445, 4.5], [2475, 8], [2535, 8],
+    [2625, 6], [2685, 3], [2745, -4], [2805, 0], [2865, 4.5], [2925, 2],
+    [3015, 5], [3045, 0], [3105, -3], [3165, 1.5], [3255, 2], [3285, 6],
+    [3315, -4], [3375, 6], [3405, 6], [3465, 0]
+  ];
+
+  function lapFrame(f, profile) {
+    const {mph, gear, throttle, throttleRed, revs, steer, brake} = firstLap.read(f);
+    let hz = revs ? profile.reference * (.85 + .14 * revs / 100) :
+      Math.min(profile.reference * .85, mph * profile.ratios[gear]);
+    const measuredPitch = f >= thirdShift[0][0] && f <= thirdShift.at(-1)[0];
+    if (measuredPitch) hz = sampleAtFrame(thirdShift, f)[0];
+    const scrubGain = 10 ** (sampleAtFrame(scrubTrim, f)[0] / 20);
+    return {gear, hz, measuredPitch, scrubGain, load: (throttle - throttleRed) / 100, kmh: mph * 1.609344,
+      brake: brake / 100, steer: steer / 100};
+  }
+
   function trace(clip) {
     const id = key(clip);
     if (!id) return null;
@@ -59,6 +89,9 @@ const drivingSound = (() => {
       // Join the measurements before synthesis so phase, filters, tire
       // noise and the shift detector all run uninterrupted through F390.
       if (clip.cornerAt) frames.push(...trace(null).frames);
+      if (clip.fullLap) {
+        for (let f = firstLap.start; f < clip.count; f++) frames.push(lapFrame(f, profile));
+      }
       return {frames, profile, fps, clip};
     }
     for (let f = 0; f < (clip?.count ?? 780); f++) {
@@ -98,7 +131,7 @@ const drivingSound = (() => {
   // A short audition for the existing editable controls. Zero ribbon is
   // ambiguous, so retain the speed/gear estimate up to the ribbon threshold.
   function audition(id, state, previous) {
-    const profile = profiles[id === "launch" || id === "opening" ? "autumn" : id];
+    const profile = profiles[["launch", "opening", "lap1"].includes(id) ? "autumn" : id];
     const ratio = profile.ratios?.[state.gear] ?? (12 / (1 + state.gear * .56));
     // Monza's dial-only view has no speed input to use below the ribbon.
     const threshold = profile.reference * .85;

@@ -60,7 +60,7 @@ const TireFriction = (() => {
     const left = new Float32Array(length), right = new Float32Array(length);
     const l = contact(rate, 4903), r = contact(rate, 62117);
     const {roll, scrub, pitch} = profile.tire;
-    let stress = 0, slide = 0, rolling = 0;
+    let stress = 0, slide = 0, rolling = 0, scrubGain = 1;
     for (let f = 0; f < frames.length; f++) {
       const {kmh, steer = 0, brake = 0, load} = frames[f];
       // The Monza dial gives no speed or steering. Keep only a quiet,
@@ -91,7 +91,8 @@ const TireFriction = (() => {
         r.tune(speed, stress, slide, pitch);
         // A brief rise as power breaks traction, before the sustained slide.
         const onset = limit((power - slide) * 5) * limit((power - .55) * 4);
-        const gain = scrub * stress * (1 + .26 * onset);
+        scrubGain = follow(scrubGain, frames[f].scrubGain ?? 1, .04, dt);
+        const gain = scrub * scrubGain * stress * (1 + .26 * onset);
         for (; i < stop; i++) {
           const a = l.sample(rolling, gain, slide);
           const b = r.sample(rolling, gain, slide);
