@@ -1,7 +1,7 @@
 // Loaded only under -DriveVerify. The reference path is the normal preview
 // frame selector. The second path drives the instrument adapter with the
 // corresponding observations, including states absent from solo practice.
-function installChecks({paint, send, reset}) {
+function installChecks({paint, send, reset, read, locate}) {
   const parts = [
     ".hud-panel","hud-speedometer","hud-gear",".gear-current",".gear-mode",".gear-target",
     "hud-steering","hud-rev-bar","hud-pedals",".pedal.brake",".pedal.throttle",
@@ -51,6 +51,14 @@ function installChecks({paint, send, reset}) {
   }
   window.verifyComponents = () => {
     try {
+      reset();
+      const reverse = [-37,-45].map(station=>{
+        const {s}=read([360,station,0,0,15,3000,0,1,1,0,0,0,0,10,100,0,0,0,15,0]);
+        return {s,x:locate(s,0,0).camera[0]};
+      });
+      if(reverse[0].s!==1203 || reverse[1].s!==1195 || reverse[0].x===reverse[1].x)
+        throw new Error("Reverse motion stopped at grid");
+      report.reverse=reverse;
       for(const f of [100,265,1278,2490,3499,3764,4630,5895,6598,1800]) {
         // Radar hides the route SVG and keeps its last path. Both passes
         // must enter radar from the same final non-radar observation.

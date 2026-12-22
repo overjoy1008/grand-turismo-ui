@@ -109,7 +109,9 @@
   function read([f,station,offset,yaw,kmh,rpm,gear,auto,gas,brake,steer,cut,abs,metres,fuel,slip,invalid,radar,layers,hand]) {
     if (!f) reset();
     const timing=timeAt(f,station,invalid);
-    const s=station < 0 ? Math.max(DrivePath.grid,station) : station%1240;
+    // Past the back of the starting grid, continue onto the previous
+    // straight. Keep the signed station for lap and sector crossings.
+    const s=station>=DrivePath.grid && station<0 ? station : station-1240*Math.floor(station/1240);
     let hz=Math.max(60,rpm*road.reference/8000);
     let combustion=1, measuredPitch=false, grid;
     manualLaunch ||= gas>0 || brake>0;
@@ -168,7 +170,7 @@
   };
   if (window.auditMode) {
     showFrame(1800);
-    installChecks({paint,send,reset});
+    installChecks({paint,send,reset,read,locate});
     await new Promise(resolve=>setTimeout(resolve,1800));
   } else {
     // Allow the initial scene and web fonts to reach the Slate texture.
