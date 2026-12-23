@@ -177,7 +177,13 @@ function createTrack(canvas, cues, zones) {
   }
   return (state,options)=>{
     horizon=Asphalt.horizon(state);
-    sky(state);
+    if(state.rear){
+      c.save();
+      c.translate(1920,0);
+      c.scale(-1,1);
+      sky({yaw:state.yaw+Math.PI});
+      c.restore();
+    } else sky(state);
     surface.prepare(state,horizon);
     const rows=DrivePath.sections(state);
     for(let i=rows.length-2;i>=0;i--) {

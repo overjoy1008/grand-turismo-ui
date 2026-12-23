@@ -89,4 +89,72 @@ function installChecks({paint, send, reset, read, locate}) {
     }
     send(-2,JSON.stringify(report,null,2));
   };
+  // A single video of the three component studies. The captions are outside
+  // the instrument panel and are never installed in the driving views.
+  let caption, clock;
+  window.gaugeFrame = async n => {
+    try {
+      const index=n-1;
+      const [id,label,f]=index<600 ? ["laguna","Laguna Seca   /   Gr.3",index] :
+        index<1200 ? ["gardens","Dragon Trail Gardens   /   Gr.4",index-600] :
+        ["dial","Monza   /   Gr.3",index-1200];
+      if(index===0){
+        window.nativeTrack=false;
+        stage.classList.remove("bonnet");
+        setDriveCluster("bumper");
+        caption=document.createElement("div");
+        caption.style.cssText="position:fixed;bottom:5%;width:100%;text-align:center;font:500 2.55vh/1.3 'Segoe UI',sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#bbc2c8;white-space:pre";
+        document.body.appendChild(caption);
+        // CEF can acknowledge a frame before Slate receives its texture.
+        // This tiny counter is checked and removed by SaveGaugeFrame.
+        const stamp=document.createElement("canvas");
+        stamp.width=52; stamp.height=4;
+        stamp.style.cssText="position:fixed;top:0;left:0;width:52px;height:4px;z-index:10000";
+        document.body.appendChild(stamp);
+        clock=stamp.getContext("2d",{alpha:false});
+      }
+      if(!f) showView("center",id);
+      showFrame(f);
+      caption.textContent=label+"     ·     F"+String(f).padStart(3,"0")+"     ·     "+currentRun.rpm+" rpm";
+      for(let bit=0;bit<13;bit++) {
+        clock.fillStyle=((4096+n)>>bit)&1?"white":"black";
+        clock.fillRect(bit*4,0,4,4);
+      }
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    } catch(e) {console.error("Gauge fail "+e.stack);}
+    send(n,"");
+  };
+  window.previewStudy = i => {
+    try {
+      const [view,id,f]=[["center","laguna",210],["center","gardens",420],["center","dial",406],
+        ["both","lap2",1850],["speed","laguna",120],["revs","gardens",420]][i];
+      window.nativeTrack=false;
+      stage.classList.remove("bonnet");
+      setDriveCluster("bumper");
+      const visible=el=>el.getBoundingClientRect().width>0;
+      if(i===0 || i===2){
+        showView("mfd",id);
+        if(visible(speedDial) || visible(tachometer) ||
+          visible(balancePage)!==(i===0) || visible(sectorPage)!==(i===2))
+          throw new Error("Individual display "+id);
+      }
+      showView(view,id);
+      showFrame(f);
+      const run=reviewClips[id];
+      if(run.run){
+        const a=bumperReading(run,f);
+        if(speedometer.displaySpeed!==a.speed || indicator.gear!==String(a.gear) ||
+            tachometer.getAttribute("aria-label")!==a.rpm+" rpm" ||
+            speedDial.getAttribute("aria-label")!==a.speed+" "+run.unit)
+          throw new Error("Gauge reading "+id);
+      }
+      if(clip!==run || frameSlider.valueAsNumber!==f || !bumperActive() ||
+        visible(speedDial)!==(view!=="revs") || visible(tachometer)!==(view!=="speed") ||
+        visible(rearView)!==(view==="both") || visible(pressureDial)!==(i===0||i===2) ||
+        visible(balancePage)!==(i===0||i===1) || visible(sectorPage)!==(i===2))
+        throw new Error("Unexpected layout "+i);
+      console.log("Gauge rendered "+i);
+    } catch(e) {console.error("Gauge fail "+e.stack);}
+  };
 }

@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
 #include "Circuit.h"
 #include "Bodywork.h"
 #include "DrivingMode.generated.h"
@@ -23,6 +24,15 @@ struct FDriveSession
 };
 
 UCLASS()
+class ARearViewHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void DrawHUD() override;
+    UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> RearImage;
+};
+
+UCLASS()
 class ADrivingMode : public AGameModeBase
 {
     GENERATED_BODY()
@@ -40,9 +50,14 @@ private:
     FDriveSession Session;
     FCircuit Track;
     FBodywork Body;
-    bool Survey=false, Tour=false, BodyStudy=false;
+    bool Bumper=false;
+    UPROPERTY() TObjectPtr<class USceneCaptureComponent2D> Rear;
+    void SelectView(bool UseBumper);
+    void FollowVehicle();
+    bool Survey=false, Tour=false, BodyStudy=false, GaugeTour=false;
     TArray<FString> TourFrames;
     void InspectTrack();
+    void SaveGaugeFrame(int32 Width,int32 Height,const TArray<FColor>& Pixels);
     double Elapsed=0, Waiting=0;
     TArray<double> Path;
     TArray<uint8> Samples;

@@ -1,0 +1,104 @@
+/* The bumper view uses the same 1920 x 1080 coordinate system as the
+   bonnet view. The main readout always stays on the optical centreline. */
+:where(hud-tachometer,hud-speed-dial,hud-boost,hud-brake-balance,hud-session-best,#rear-view) {display:none}
+#instruments:is([data-cluster="bumper"],[data-view="mfd"]) {
+  --dial-ink: #f5f5f6;
+  --dial-shadow: drop-shadow(0 1em 1.5em rgb(0 0 0 / 32%));
+  --dial-x: 322em;
+}
+#instruments[data-cluster="bumper"]:is([data-view="both"],[data-view="center"]) {
+  grid-template-rows:12em 28em 49em 246em;
+  padding-bottom:37em;
+}
+#instruments[data-cluster="bumper"][data-view="center"] {
+  --hud-scale:min(2.6px,(100cqw - 20px)/930, 100cqh/401);
+  width:930em;
+  padding-block: 15em 25em;
+}
+#instruments[data-cluster="bumper"]:is([data-view="both"],[data-view="center"]) :is(hud-speed-dial,hud-tachometer,hud-brake-balance:not([hidden]),hud-session-best:not([hidden])) {
+  display:block;
+  position:absolute;
+  grid-area:1 / 1 / 2 / 2;
+  place-self:start center;
+}
+#instruments:is([data-cluster="bumper"],[data-view="mfd"]) :is(hud-speed-dial,hud-tachometer,hud-brake-balance,hud-session-best) {
+  color:var(--dial-ink);
+  font:400 var(--hud-scale)/1 Arial,sans-serif;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+  filter:var(--dial-shadow);
+}
+:is(hud-speed-dial,hud-tachometer) {width:256em;height:256em;position:relative}
+:is(hud-speed-dial,hud-tachometer,hud-brake-balance) svg {display:block;width:100%;height:auto}
+:is(hud-speed-dial,hud-tachometer,hud-brake-balance) text {
+  font:600 12px Arial,sans-serif;
+  text-anchor:middle;
+  dominant-baseline:central;
+  stroke:none;
+  fill:currentColor;
+}
+.round-face .dial-unit {font-size:13px;font-weight:500}
+hud-tachometer hud-boost:not([hidden]) {display:block;width:120em;position:absolute;left:68em;top:88em}
+hud-boost .pressure-unit {font-size:10px}
+#instruments[data-cluster="bumper"]:is([data-view="both"],[data-view="center"]) hud-speed-dial {transform:translate(calc(-1 * var(--dial-x)),81em)}
+#instruments[data-cluster="bumper"]:is([data-view="both"],[data-view="center"]) hud-tachometer {transform:translate(var(--dial-x),81em)}
+#instruments[data-cluster="bumper"][data-view="speed"] hud-speed-dial,
+#instruments[data-cluster="bumper"][data-view="revs"] hud-tachometer {display:block}
+#instruments[data-cluster="bumper"]:is([data-view="speed"],[data-view="revs"]) {
+  --hud-scale:min(2.5px,(100vw - 36px)/410,max(.85px,(100svh - 355px)/365));
+}
+#instruments[data-cluster="bumper"] :is(hud-brake-balance,hud-session-best) {width:270em;transform:translateY(126em)}
+#instruments[data-view="mfd"] {
+  --hud-scale:min(3px,(100vw - 32px)/310,max(.9px,(100svh - 350px)/225));
+}
+#instruments[data-view="mfd"] :is(hud-brake-balance,hud-session-best):not([hidden]) {
+  display:block;width:270em;transform:none;
+}
+.mfd-heading {display:flex;justify-content:space-between;align-items:center;font-size:18em;padding:0 .6em;margin-bottom:.6em;letter-spacing:.015em}
+.mfd-heading::before,.mfd-heading::after {content:"";border:.29em solid transparent;border-right:.43em solid currentColor}
+.mfd-heading::after {transform:rotate(180deg)}
+hud-brake-balance text.bias-value {font:40px "HUD Wide",Michroma,sans-serif}
+.sector-list {display:grid;gap:.14em;font-size:16em;line-height:1.56}
+.sector-list>div {display:grid;grid-template-columns:23% 44% 33%;background:rgb(0 0 0 / 35%)}
+.sector-list span:first-child {background:rgb(255 255 255 / 75%);color:#15191b;font-size:.92em}
+.sector-list .best {color:#62fca4}
+.sector-list .best span:first-child {background:#62fca4}
+.sector-list .ahead {background:#0b82be}
+.sector-list .behind {background:#bf1d40}
+#instruments[data-cluster="bumper"]:is([data-view="both"],[data-view="center"]) .readouts + hud-pedals[layout="vertical"] {
+  --hud-pedal-span:382em;
+  transform:translateY(138em);
+}
+#instruments[data-cluster="bumper"][data-view="both"] .hud-panel:not([hidden]) ~ hud-track-map {
+  transform:translateY(105em) scale(.80);
+  transform-origin:50% 0;
+}
+#instruments[data-cluster="bumper"]:is([data-view="both"],[data-view="center"]) .vehicle-status {display:contents}
+#instruments[data-cluster="bumper"]:is([data-view="both"],[data-view="center"]) :is(.left-bank,.right-bank,hud-tires,.fuel-stack,.side-signals) {
+  position:absolute;
+  grid-area:1 / 1 / 2 / 2;
+  place-self:start center;
+  margin:0;
+}
+#instruments[data-cluster="bumper"][data-view="both"] .light-bank:not([hidden]) {grid-template-columns:repeat(4,32em);gap:7em}
+#instruments[data-cluster="bumper"][data-view="both"] .left-bank {transform:translate(-322em,340em)}
+#instruments[data-cluster="bumper"][data-view="both"] .right-bank {transform:translate(322em,340em)}
+#instruments[data-cluster="bumper"][data-view="both"] hud-tires {transform:translate(-541em,257em)}
+#instruments[data-cluster="bumper"]:is([data-view="both"],[data-view="center"]) .fuel-stack:not([hidden]) {
+  transform:translate(-322em,187em);z-index:1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #instruments[data-cluster="bumper"] hud-gear[blink-off] .gear-target {
+    color:rgb(20 0 0 / 14%);background:rgb(185 5 8 / 25%);
+  }
+}
+#instruments[data-cluster="bumper"][data-view="both"] .side-signals {transform:translateY(81em)}
+#instruments[data-cluster="bumper"][data-view="both"] #rear-view:not([hidden]) {
+  display:block;position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:802em;height:134em;box-shadow:0 2em 8em #0005;
+}
+#layout,#view {flex-wrap:wrap}
+@media (max-width:560px) {
+  #layout button {padding-inline:6px;font-size:12px;gap:4px}
+  #layout button svg {display:none}
+}

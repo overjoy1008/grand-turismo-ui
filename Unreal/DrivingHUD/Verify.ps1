@@ -1,7 +1,7 @@
 param([switch]$Capture, [switch]$LiveAudio, [switch]$FullHD, [switch]$TrackSurvey, [switch]$TrackTour,
-    [switch]$BodySurvey, [switch]$BodyTour)
+    [switch]$BodySurvey, [switch]$BodyTour, [switch]$Bumper, [switch]$GaugeSurvey, [switch]$GaugeTour)
 $ErrorActionPreference = 'Stop'
-$pass = @('Capture','LiveAudio','TrackSurvey','TrackTour','BodySurvey','BodyTour') | Where-Object { $PSBoundParameters[$_] }
+$pass = @('Capture','LiveAudio','TrackSurvey','TrackTour','BodySurvey','BodyTour','GaugeSurvey','GaugeTour') | Where-Object { $PSBoundParameters[$_] }
 if (@($pass).Count -gt 1 -and $pass) {
     throw 'Choose one capture or verification mode at a time.'
 }
@@ -23,6 +23,12 @@ elseif ($study) {
 }
 else { $flags += @('-DriveVerify','-NoSound') }
 if ($Capture) { $flags += '-DriveCapture' }
+if ($GaugeSurvey) { $flags += '-GaugeSurvey' }
+if ($GaugeTour) { $flags += '-GaugeTour' }
+if ($Bumper) {
+    if ($study -or $GaugeSurvey -or $GaugeTour) { throw 'Bumper is a driving view. Choose a live or drive capture pass.' }
+    $flags += '-Bumper'
+}
 $flags += '-ForceRes'
 if ($FullHD) { $flags = $flags -replace 'ResX=1280','ResX=1920' -replace 'ResY=720','ResY=1080' }
 $start = Get-Date
@@ -37,8 +43,30 @@ foreach ($mesh in 'HoodWingsAndCowl','TrimAndHousings','LeftGlass','RightGlass')
     $found = $text -match "Circuit $mesh [1-9][0-9]* triangles"
     if ($found -ne (-not ($TrackTour -or $TrackSurvey))) { throw "Unexpected mesh state for $mesh in $log" }
 }
+if (($Bumper -or $LiveAudio) -and !$text.Contains("DrivingHUD view bumper mirror 1")) { throw "Missing rear camera in $log" }
+if ($GaugeTour) {
+    $views = Get-ChildItem "$saved\dial-????.png" | Where-Object LastWriteTime -ge $start
+    if ($views.Count -ne 1920 -or !$text.Contains("Gauge tour complete") -or $text.Contains("Gauge fail")) { throw "Incomplete gauge tour in $log" }
+    foreach ($clip in 'laguna','gardens','dial') {
+        & node "$PSScriptRoot\..\..\tools\render-sound.cjs" $clip "$saved\$clip.wav"
+        if ($LASTEXITCODE) { throw "Could not render $clip audio." }
+    }
+    & ffmpeg -hide_banner -loglevel error -y -framerate 60000/1001 -i "$saved\dial-%04d.png" -i "$saved\laguna.wav" -i "$saved\gardens.wav" -i "$saved\dial.wav" -filter_complex "[1:a][2:a][3:a]concat=n=3:v=0:a=1[a]" -map 0:v -map "[a]" -c:v libx264 -pix_fmt yuv420p -crf 15 -movflags +faststart -c:a aac -b:a 192k "$saved\gauges.mp4"
+    if ($LASTEXITCODE) { throw 'Instrument tour encode failed.' }
+    return
+}
+if ($GaugeSurvey) {
+    $views = Get-ChildItem "$saved\gauges-?.png" | Where-Object LastWriteTime -ge $start
+    if ($views.Count -ne 6 -or !$text.Contains("Gauge views complete") -or $text.Contains("Gauge fail") -or
+        ([regex]::Matches($text,"Gauge rendered [0-5]")).Count -ne 6) { throw "Incomplete instrument capture in $log" }
+    Write-Output "Verified three sample clips, combined view and both individual gauges."
+    return
+}
 if ($LiveAudio) {
     $text.Split([char]10) | Select-String 'DriveCheck '
+    $switches=([regex]::Matches($text,"DrivingHUD view (bumper|bonnet) mirror [01]") | ForEach-Object { $_.Groups[1].Value }) -join ','
+    $expected=if ($Bumper) { 'bumper,bonnet,bumper' } else { 'bumper,bonnet' }
+    if ($switches -ne $expected) { throw "Unexpected view sequence $switches in $log" }
     foreach ($state in 'audio1','G2 AT0','brake1.00','radar1','sound11','paused1','G0','DriveCheck 15.0') {
         if (!$text.Contains($state)) { throw "Missing state $state" }
     }

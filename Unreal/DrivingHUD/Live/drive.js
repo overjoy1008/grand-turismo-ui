@@ -92,15 +92,17 @@
     const {s,offset,yaw,kmh,brake,load,f}=a;
     // No camera motion on the grid. Redraw only on a change of signal
     // or position so audio does not compete with identical canvas work.
-    const key = kmh ? null : [s,offset,yaw,f<cue.cues[0][0],f<go,f<630].join();
+    const key = kmh ? null : [s,offset,yaw,f<cue.cues[0][0],f<go,f<630,bumperActive()].join();
     if (key && key===parked) return;
     parked=key;
     const motion=Math.min(1,kmh/60);
     const state={s,offset,yaw:yaw+DrivePath.heading(s),frame:f,kmh,
       turn:DrivePath.heading(s+12)-DrivePath.heading(s-12),
       bump:motion*(Math.sin(s*2)+Math.sin(s*3.4)*.4),pitch:motion*(brake*12-load*4)};
+    livePose=state;
     drawTrack(state,sceneLayers);
-    drawBonnet(state,sceneLayers);
+    if(bumperActive()) paintRear(state);
+    else drawBonnet(state,sceneLayers);
   }
   function paint(a) {
     if (a.pose) {drawTrack(a.pose,sceneLayers);drawBonnet(a.pose,sceneLayers);}
@@ -116,6 +118,7 @@
     const hintFrame=a.adviceFrame??(j>=firstLap.start?j:Math.max(0,j-autumnLead));
     indicator.setRecommendation(heldReading(suggestion.suggested,hintFrame)||null,isFrameIn(suggestion.blinkOff,hintFrame));
     revBar.setRPM(a.rpm,8000,a.f*1000/60);
+    updateRound(a.f,a.rpm);
     if (a.grid) {revBar.level=a.grid.revs; revBar.toggleAttribute('shift-off',a.grid.off);}
     steering.position=Math.round(a.steer*1000)/10;
     pedals.setInput("throttle",round(a.gas),a.gasRed??round(a.gas*a.cut));

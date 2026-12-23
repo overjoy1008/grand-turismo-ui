@@ -85,6 +85,7 @@ const Powertrain = (() => {
     const open = smooth(.017), shut = smooth(.011);
     const delay = new Float32Array(1024);
     let phase = 0, shaft = 0, rotor = 0, rough = 0, fluctuation = 0, pulse = 1;
+    let cycle = 0;
     let hz = initial.hz, load = initial.load, damping = 0, muffled = 0;
     return (a, b, start, end, engine, origin = 0) => {
       const pitchStep = (b.hz - a.hz) / (end - start);
@@ -113,7 +114,16 @@ const Powertrain = (() => {
         rotor += 13 / rate;
         shaft += pitch * mesh / rate;
         const index = (phase * (N / 6)) | 0;
-        const charge = closed[index] + (opened[index] - closed[index]) * load;
+        let charge = closed[index] + (opened[index] - closed[index]) * load;
+        if (profile.orders) {
+          // Phase is continuous across gear changes. The 1.5 order needs a
+          // full two-revolution cycle, independent of the pressure wavetable.
+          cycle = (cycle + pitch / (4*rate)) % 1;
+          const [one,half,two,three,four,six] = profile.orders;
+          const harmonics = one*wave(2*cycle)+half*wave(3*cycle)+two*wave(4*cycle)+
+            three*wave(6*cycle)+four*wave(8*cycle)+six*wave(12*cycle);
+          charge = .32*charge + (1.12 + .38*load)*harmonics;
+        }
         const energy = firing + firingStep * (i - start);
         const exhaust = charge * pulse * energy + rough * .52 + air * (.03 + .035 * load);
         const resonance = body(exhaust) * .72 + pipe(exhaust) * .46;

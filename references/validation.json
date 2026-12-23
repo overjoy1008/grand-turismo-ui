@@ -96,6 +96,18 @@
       "notes": "권장 기어, 중앙 패널 점멸, 가속 해제와 실제 제동의 시간차"
     },
     {
+      "id": "laguna-gr3", "preview": "laguna", "source": "Laguna Seca Gr.3 · Daily Race C",
+      "url": "https://www.youtube.com/watch?v=BcEVGSQMg2Y&t=78s", "approxStartSeconds": 78.008,
+      "resolution": "1920x1072", "fps": "60000/1001", "frameCount": 600, "firstLocalFrame": 480,
+      "notes": "4→3→2단 제동, 무가속 2→3단, 브레이크 밸런스 3과 과급압"
+    },
+    {
+      "id": "gardens-gr4", "preview": "gardens", "source": "Dragon Trail Gardens · Cayman Gr.4",
+      "url": "https://www.youtube.com/watch?v=vMT2NKEnl8g&t=37s", "approxStartSeconds": 37.007,
+      "resolution": "1920x1072", "fps": "60000/1001", "frameCount": 600, "firstLocalFrame": 420,
+      "notes": "과급압계가 없는 원형계, 브레이크 밸런스 0, 변속 시 가속 차단"
+    },
+    {
       "id": "monza-rpm",
       "source": "ProdigyRacing · Monza Gr.3 - Daily Race Hot Lap",
       "url": "https://www.youtube.com/watch?v=mYU4vJFsyQM&t=60s",

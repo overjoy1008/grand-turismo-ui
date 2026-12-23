@@ -1,4 +1,8 @@
 #include "DrivingMode.h"
+#include "Camera/CameraActor.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Engine/Canvas.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Components/AudioComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -11,6 +15,7 @@
 #include "Sound/SoundWaveProcedural.h"
 #include "UnrealClient.h"
 #include "InputKeyEventArgs.h"
+#include "ImageUtils.h"
 
 void UDrivePort::Receive(int32 Sequence,const FString& Data)
 {
@@ -22,13 +27,62 @@ ADrivingMode::ADrivingMode()
     PrimaryActorTick.bCanEverTick=true;
     PrimaryActorTick.bStartWithTickEnabled=true;
     DefaultPawnClass=nullptr;
-    HUDClass=nullptr;
+    HUDClass=ARearViewHUD::StaticClass();
+}
+
+void ARearViewHUD::DrawHUD()
+{
+    if (!Canvas || !RearImage) return;
+    const float Scale=FMath::Min(Canvas->SizeX/1920.f,Canvas->SizeY/1080.f);
+    // Flip the rear camera once. Its left edge is the driver's right.
+    DrawTexture(RearImage,(Canvas->SizeX-802*Scale)*.5f,(Canvas->SizeY-1080*Scale)*.5f,
+        802*Scale,134*Scale,1,0,-1,1,FLinearColor::White,BLEND_Opaque);
+}
+
+void ADrivingMode::SelectView(bool UseBumper)
+{
+    Bumper=UseBumper;
+    Body.Car->SetActorHiddenInGame(Bumper);
+    if (Bumper && !Rear)
+    {
+        Rear=NewObject<USceneCaptureComponent2D>(Track.Camera.Get(),TEXT("BumperRear"));
+        Rear->SetupAttachment(Track.Camera->GetRootComponent());
+        Rear->SetRelativeLocationAndRotation(FVector(-190,0,4),FRotator(-2.8,180,0));
+        Rear->FOVAngle=80.f;
+        Rear->bCaptureOnMovement=false;
+        Rear->bCaptureEveryFrame=false;
+        Rear->ShowFlags.SetMotionBlur(false);
+        Rear->HiddenActors.Add(Body.Car.Get());
+        Rear->CaptureSource=SCS_FinalColorLDR;
+        auto* Target=NewObject<UTextureRenderTarget2D>(Rear);
+        Target->InitCustomFormat(960,160,PF_B8G8R8A8,false);
+        Target->UpdateResourceImmediate(true);
+        Rear->TextureTarget=Target;
+        Rear->RegisterComponent();
+    }
+    auto* HUD=Cast<ARearViewHUD>(GetWorld()->GetFirstPlayerController()->GetHUD());
+    if (HUD) HUD->RearImage=Bumper?Rear->TextureTarget.Get():nullptr;
+    Browser->ExecuteJavascript(Bumper?TEXT("setDriveCluster('bumper')"):TEXT("setDriveCluster('original')"));
+    UE_LOG(LogTemp,Display,TEXT("DrivingHUD view %s mirror %d"),Bumper?TEXT("bumper"):TEXT("bonnet"),HUD && HUD->RearImage);
+}
+
+void ADrivingMode::FollowVehicle()
+{
+    Track.Follow(Session);
+    if (Bumper)
+    {
+        Track.Camera->AddActorWorldOffset(FVector(0,0,-38));
+        Rear->CaptureSceneDeferred();
+    }
+    else Body.Update(Track,Session);
 }
 
 void ADrivingMode::BeginPlay()
 {
     Super::BeginPlay();
     Audit=FParse::Param(FCommandLine::Get(),TEXT("DriveVerify"));
+    GaugeTour=Audit && FParse::Param(FCommandLine::Get(),TEXT("GaugeTour"));
+    if (GaugeTour) UGameViewportClient::OnScreenshotCaptured().AddUObject(this,&ADrivingMode::SaveGaugeFrame);
     Capture=FParse::Param(FCommandLine::Get(),TEXT("DriveCapture"));
     Smoke=FParse::Param(FCommandLine::Get(),TEXT("DriveSmoke"));
     BodyStudy=FParse::Param(FCommandLine::Get(),TEXT("BodySurvey")) || FParse::Param(FCommandLine::Get(),TEXT("BodyTour"));
@@ -105,6 +159,7 @@ void ADrivingMode::Handle(int32 Sequence,const FString& Data)
         {
             Body.Create(GetWorld());
             Body.Update(Track,Session);
+            if (!Survey && (!Audit || Capture) && FParse::Param(FCommandLine::Get(),TEXT("Bumper"))) SelectView(true);
         }
         Ready=true;
         if (Survey)
@@ -143,6 +198,7 @@ void ADrivingMode::Handle(int32 Sequence,const FString& Data)
 
 void ADrivingMode::EndPlay(const EEndPlayReason::Type Reason)
 {
+    if (GaugeTour) UGameViewportClient::OnScreenshotCaptured().RemoveAll(this);
     if (Port) Port->OnPacket=nullptr;
     if (Output) Output->Stop();
     if (Browser)
@@ -158,11 +214,10 @@ void ADrivingMode::Tick(float Dt)
 {
     Super::Tick(Dt);
     Waiting+=Dt;
-    if ((Audit || Smoke || Survey) && Waiting>(Capture||Tour?480:90)) {FPlatformMisc::RequestExit(false);return;}
+    if ((Audit || Smoke || Survey) && Waiting>(Capture||Tour||GaugeTour?480:90)) {FPlatformMisc::RequestExit(false);return;}
     if (!Ready) return;
     if (Survey) {InspectTrack();return;}
-    Track.Follow(Session);
-    Body.Update(Track,Session);
+    FollowVehicle();
     if (Audit) {Inspect();return;}
     auto* PC=GetWorld()->GetFirstPlayerController();
     if (!PC) return;
@@ -181,6 +236,11 @@ void ADrivingMode::Tick(float Dt)
         Priming=true;
         Synth->ResetAudio();
     };
+    if (Press(EKeys::V))
+    {
+        SelectView(!Bumper);
+        FollowVehicle();
+    }
     if (Press(EKeys::Enter))
     {
         Session={};
@@ -261,10 +321,59 @@ void ADrivingMode::InspectTrack()
     }
 }
 
+// The offscreen browser and Unreal renderer have independent queues.
+// Retry the same frame until the pixels, JS and audio timeline agree.
+void ADrivingMode::SaveGaugeFrame(int32 Width,int32 Height,const TArray<FColor>& Pixels)
+{
+    if (Width<53 || Height<4 || Pixels.Num()!=Width*Height) return;
+    int32 Counter=0;
+    for (int32 Bit=0;Bit<13;Bit++)
+        if (Pixels[2*Width+4*Bit+2].R>127) Counter|=1<<Bit;
+    if (Counter!=4096+Sent || Sent!=Verify+1) return;
+    TArray<FColor> Colors=Pixels;
+    for (int32 Y=0;Y<4;Y++)
+        for (int32 X=0;X<52;X++) Colors[Y*Width+X]=Pixels[Y*Width+52];
+    TArray64<uint8> Png;
+    FImageUtils::PNGCompressImageArray(Width,Height,TArrayView64<const FColor>(Colors.GetData(),Colors.Num()),Png);
+    const FString File=FPaths::ProjectSavedDir()/FString::Printf(TEXT("dial-%04d.png"),Verify);
+    if (!FFileHelper::SaveArrayToFile(Png,*File)) {FPlatformMisc::RequestExit(false);return;}
+    if (++Verify%120==0) UE_LOG(LogTemp,Display,TEXT("Gauge saved %d"),Verify);
+}
+
 void ADrivingMode::Inspect()
 {
     auto* PC=GetWorld()->GetFirstPlayerController();
     if (!PC || Received!=Sent) return;
+    if (GaugeTour)
+    {
+        if (Verify>=1920)
+        {
+            UE_LOG(LogTemp,Display,TEXT("Gauge tour complete"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (Verify==Sent) Browser->ExecuteJavascript(FString::Printf(TEXT("gaugeFrame(%d)"),++Sent));
+        else FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("dial.png"),true,false);
+        return;
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("GaugeSurvey")))
+    {
+        constexpr int32 Hold=250; // Allow CEF to present the canvas after the scene change.
+        const int32 I=Verify/Hold;
+        if (I>=6)
+        {
+            UE_LOG(LogTemp,Display,TEXT("Gauge views complete"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (Verify%Hold==0) Browser->ExecuteJavascript(FString::Printf(TEXT("previewStudy(%d)"),I));
+        if (Verify%Hold==Hold-3) FScreenshotRequest::RequestScreenshot(
+            FPaths::ProjectSavedDir()/FString::Printf(TEXT("gauges-%d.png"),I),true,false);
+        ++Verify;
+        return;
+    }
+    // The reference pair always uses the base camera and its web HUD.
+    if (!Capture && Verify==180 && FParse::Param(FCommandLine::Get(),TEXT("Bumper"))) SelectView(true);
     if (!Capture && Verify<180)
     {
         if (Verify==60 || Verify==145)

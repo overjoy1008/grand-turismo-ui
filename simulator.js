@@ -24,6 +24,7 @@ if (webDriving) (() => {
           <div class="drive-layers">${["엔진","변속","타이어","출발음"].map((n,i)=>`<button data-layer-id="${i}" aria-pressed="true">${i+1} ${n}</button>`).join("")}</div>
         </details>
         <div class="drive-actions"><a href="./?clip=lap2&scene=track,bonnet#original">미리보기</a>
+          <button class="drive-view">V · 보닛</button>
           <button class="drive-restart" hidden>다시 시작</button>
           <button class="drive-start" disabled>준비 중…</button>
         </div>
@@ -86,6 +87,7 @@ if (webDriving) (() => {
     restart.hidden=false;
   }
   function action(code) {
+    if(code==="KeyV") return switchView();
     if(code==="Enter") return playDrive(true);
     if(code==="KeyP" || code==="Escape") return running?pauseDrive():playDrive();
     if(code.startsWith("Digit")) {
@@ -101,12 +103,26 @@ if (webDriving) (() => {
     if(code==="Tab") game.radar=!game.radar;
     if(code==="KeyT") game.recover();
   }
+  function viewLabel(){
+    pick("view").textContent="V · "+(bumperActive()?"범퍼":"보닛");
+    pick("view").title=bumperActive()?"보닛으로 전환":"범퍼로 전환";
+    shell.querySelector(".drive-actions a").hash=bumperActive()?"bumper":"original";
+  }
+  function switchView(){
+    const view=bumperActive()?"original":"bumper";
+    history.replaceState(null,"","#"+view);
+    setDriveCluster(view);
+    viewLabel();
+  }
+  pick("view").onclick=switchView;
+  viewLabel();
   start.onclick=()=>playDrive();
   restart.onclick=()=>playDrive(true);
   pauseButton.onclick=pauseDrive;
   layers.forEach((b,i)=>b.onclick=()=>action("Digit"+(i+1)));
   const aliases={ArrowUp:"KeyW",ArrowDown:"KeyS",ArrowLeft:"KeyA",ArrowRight:"KeyD"};
   const keys=new Set(["KeyW","KeyA","KeyS","KeyD","KeyR","Space","KeyE","KeyQ","KeyM","KeyT","KeyP","Escape","Tab","Enter","Digit1","Digit2","Digit3","Digit4"]);
+  keys.add("KeyV");
   window.addEventListener("keydown",e=>{
     const code=aliases[e.code]??e.code;
     if(e.ctrlKey || e.metaKey || e.altKey || !keys.has(code)) return;
@@ -168,7 +184,7 @@ if (webDriving) (() => {
     } else if(n>0) queue(data);
   }};
   const script=document.createElement("script");
-  script.src="./Unreal/DrivingHUD/Live/drive.js?v=2";
+  script.src="./Unreal/DrivingHUD/Live/drive.js?v=3";
   script.onerror=()=>{start.textContent="불러오기 실패";};
   document.head.append(script);
 })();

@@ -16,6 +16,8 @@ void ADrivingMode::Exercise(APlayerController* PC)
                 On?IE_Pressed:IE_Released,FPlatformTime::Cycles64()));
     };
     Hold(EKeys::W,3.9,10.5);
+    if (LiveTime<8) Hold(EKeys::V,4.5,4.68);
+    else Hold(EKeys::V,11.4,11.58);
     Hold(EKeys::S,10.5,12);
     Hold(EKeys::D,10.8,11.2);
     Hold(EKeys::E,6.3,6.45);

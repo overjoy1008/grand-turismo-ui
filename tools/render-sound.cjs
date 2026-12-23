@@ -3,7 +3,7 @@ const {readFileSync, writeFileSync} = require("node:fs");
 const {join} = require("node:path");
 const {compileFunction} = require("node:vm");
 
-const scripts = ["preview-traces.js", "preview-inputs.js", "preview-dial.js", "preview-race.js",
+const scripts = ["preview-traces.js", "preview-inputs.js", "preview-dial.js", "preview-bumper.js", "preview-race.js",
   "preview-sessions.js", "preview-lap-traces.js", "preview-lap2-traces.js", "preview-lap.js", "preview-sound.js",
   "components/powertrain.js", "components/tire-friction.js",
   "components/start-signal.js", "components/hud-sound.js"];

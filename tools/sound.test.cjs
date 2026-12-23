@@ -9,8 +9,22 @@ const reference = {
   autumn: [13, [114, 455, 723]],
   tsukuba: [8, [21, 59, 68, 85]],
   pad: [160 * 1001 / 30000, []],
+  laguna: [600 * 1001 / 60000, [196,249,366]],
+  gardens: [600 * 1001 / 60000, [202,416,573]],
   dial: [720 * 1001 / 60000, [39, 264, 608]]
 };
+
+test("measured downshift raises pitch under braking and a complete torque cut removes load", () => {
+  const laguna=drivingSound.trace(reviewClips.laguna).frames;
+  for(const [before,peak] of [[196,204],[248,257]]){
+    assert.ok(laguna[peak].brake>.8 && laguna[peak].load===1);
+    assert.ok(laguna[peak].kmh<laguna[before].kmh && laguna[peak].hz>laguna[before].hz);
+  }
+  const gardens=drivingSound.trace(reviewClips.gardens).frames;
+  assert.equal(gardens[420].load,.5);
+  assert.equal(gardens[574].load,0);
+  assert.equal(gardens[574].hz,250);
+});
 
 for (const [key, [length, changes]] of Object.entries(reference)) {
   test(key + " follows the HUD sample clock and actual gear, including silent shifts track in fixed gear", () => {

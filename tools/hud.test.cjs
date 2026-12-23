@@ -21,7 +21,7 @@ const context = vm.createContext({HTMLElement: Attributes, customElements: {defi
 for (const file of ["components/rev-bar.js", "components/pedals.js", "components/lap-timing.js",
                     "components/gear-indicator.js", "components/fuel.js", "components/standings.js", "components/race-summary.js",
                     "preview-traces.js", "preview-map.js", "components/track-map.js", "preview-race.js",
-                    "preview-inputs.js", "preview-dial.js", "preview-sessions.js",
+                    "components/round-instruments.js", "preview-inputs.js", "preview-dial.js", "preview-bumper.js", "preview-sessions.js",
                     "preview-lap-traces.js", "preview-lap2-traces.js", "preview-lap.js"]) {
   vm.runInContext(read(file), context, {filename: file});
 }
@@ -31,6 +31,44 @@ const {HudRevBar, HudPedals, HudLapRecord, reviewClips: clips, reviewRace, revie
   "heldReading, lapTimeText, absIntervals, inputTraces, sampleAtFrame})", context);
 const {HudFuel, HudStandings, HudGearIndicator, HudLapCounter, vehicleSample, isFrameIn, autumnAdvice} = vm.runInContext(
   "({HudFuel, HudStandings, HudGearIndicator, HudLapCounter, vehicleSample, isFrameIn, autumnAdvice})", context);
+
+const {bumperReading, RoundInstrument} = vm.runInContext("({bumperReading, RoundInstrument})", context);
+test("round instruments share speed units and keep turning when the shift strip disappears", () => {
+  for(const [name,bias,limit] of [["laguna",3,280],["gardens",0,280],["dial",undefined,200]]) {
+    const clip=clips[name];
+    assert.equal(clip.balance,bias);
+    let flashes=0;
+    for(let f=0; f<clip.count; f++){
+      const a=bumperReading(clip,f);
+      const face=RoundInstrument.speed(a.kmh,clip.unit);
+      assert.equal(Math.round(face.value),a.speed);
+      assert.equal(face.limit,limit);
+      assert.equal(a.kpa==null,name==="gardens");
+      assert.ok(a.cut<=a.gas && a.release<=a.brake);
+      assert.ok(a.rpm>0 && a.rpm<=8000);
+      if(a.off){
+        flashes++;
+        assert.equal(a.revs,100);
+        assert.ok(RoundInstrument.sweep(a.rpm,8000)>210);
+      }
+    }
+    assert.ok(flashes>0);
+  }
+  assert.equal(RoundInstrument.sweep(-100,8000),0);
+  assert.equal(RoundInstrument.sweep(8900,8000),270);
+  assert.equal(RoundInstrument.sweep(4000,8000),135);
+  assert.equal(RoundInstrument.tach(5100,7210).hot,0);
+  assert.equal(RoundInstrument.tach(6250,7770).hot,1);
+  assert.equal(heldReading(clips.laguna.odo,209),2.9);
+  assert.equal(heldReading(clips.laguna.odo,210),3);
+  assert.equal(heldReading(clips.gardens.odo,576),1.5);
+  assert.equal(heldReading(clips.gardens.odo,577),1.6);
+  const coast=bumperReading(clips.laguna,366);
+  assert.equal(coast.gear,3);
+  assert.equal(coast.revs,0);
+  assert.equal(coast.rpm,5340);
+  assert.ok(bumperReading(clips.laguna,210).advice<0);
+});
 
 test("lap two separates recorded purple deltas from cumulative personal improvements", () => {
   const {timing, splits} = vm.runInContext("firstLap", context);

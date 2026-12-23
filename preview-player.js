@@ -12,6 +12,8 @@ class HudSoundPlayer {
     autumn: ["autumn", 6.5, -13.9, -12.8],
     tsukuba: ["pedals", .8, -11.8, -13.2],
     dial: ["monza", 1, -12.6, -11.4],
+    laguna: ["laguna", 0, -13.7, -13.5],
+    gardens: ["gardens", 0, -14.6, -14],
     pad: ["pad", .201, -20.9, -12.2]
   };
 

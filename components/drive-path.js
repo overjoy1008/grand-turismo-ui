@@ -74,17 +74,21 @@ const DrivePath = (() => {
 
   // Integrate in camera space. Only the visible arc is needed, so tiny
   // closure errors in the measured headings never accumulate between laps.
-  function sections({s, yaw, offset}) {
+  function sections({s, yaw, offset, rear=false}) {
     const result = [];
     let x = -offset, z = 0, from = s;
-    for (let d = Math.floor(s / 4) * 4; d < s + 260; d += 4) {
+    // The reflected view keeps lateral offsets and reverses longitudinal
+    // distance. Carry signed stations across the finish in both directions.
+    const direction=rear?-1:1;
+    const first=(rear?Math.ceil(s/4):Math.floor(s/4))*4;
+    for (let d=first; direction*(d-s)<(rear?164:260); d+=direction*4) {
       const a = heading((from + d) * .5) - yaw;
       x += Math.sin(a) * (d - from);
-      z += Math.cos(a) * (d - from);
+      z += direction * Math.cos(a) * (d - from);
       from = d;
       const h = heading(d) - yaw;
       if (Math.abs(h) > Math.PI * .53) break;
-      result.push({x, z, sin: Math.sin(h), cos: Math.cos(h), d: wrap(d), station:d});
+      result.push({x, z, sin: direction*Math.sin(h), cos: Math.cos(h), d: wrap(d), station:d});
     }
     return result;
   }

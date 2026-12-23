@@ -4,6 +4,24 @@
 
 설치 없이 **주행 시작**을 누른 뒤 START에 맞춰 출발한다. 키보드는 W로 가속, S로 제동, A·D로 조향한다. 휴대폰은 가로 화면에서 양쪽 버튼을 함께 누를 수 있다. 일시정지 메뉴에서 엔진·변속·타이어·출발음을 따로 켜고 끈다.
 
+## 보닛형과 범퍼형
+
+**[범퍼형으로 운전](https://overjoy1008.github.io/grand-turismo-ui/?drive=1#bumper)** · [범퍼형 2랩 재생](https://overjoy1008.github.io/grand-turismo-ui/?clip=lap2&scene=track&frame=1850#bumper) · [UE 범퍼 시점 영상](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-bumper.mp4)
+
+웹과 UE에서 **V**를 누르면 **Original · 보닛**과 **Original · 범퍼**가 전환된다. 차의 위치, 랩 시계, 기어와 사운드는 이어진다. 범퍼형은 상단 미러와 좌우 원형 계기를 사용한다. UE의 미러에는 현재 3D 코스 뒤쪽이 비친다.
+
+[![범퍼 시점으로 첫 코너에 진입하는 UE 화면](docs/media/ue-bumper.jpg)](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-bumper.mp4)
+
+### 세 차량의 계기와 소리
+
+**[세 구간을 소리와 함께 보기 · 32초](https://overjoy1008.github.io/grand-turismo-ui/docs/media/bumper-clips.mp4)** · [원본 링크와 프레임별 분석](references/bumper.md)
+
+| [라구나 세카 · 4→3→2단](https://overjoy1008.github.io/grand-turismo-ui/?view=center&clip=laguna&frame=185#bumper) | [드래곤 트레일 · 페달 겹침](https://overjoy1008.github.io/grand-turismo-ui/?view=center&clip=gardens&frame=410#bumper) | [몬자 · 5→6단](https://overjoy1008.github.io/grand-turismo-ui/?view=center&clip=dial&frame=406#bumper) |
+| --- | --- | --- |
+| ![연속 감단 중 계기판과 과급압계](docs/media/bumper-laguna.png) | ![과급압계가 없는 회전계와 브레이크 밸런스 0](docs/media/bumper-gardens.png) | ![마일 속도계와 세션 베스트 및 첫 구간 시간 차이](docs/media/bumper-monza.png) |
+
+**중앙 계기판**에서 표본을 고르고 **처음부터 재생**을 누른다. [속도계](https://overjoy1008.github.io/grand-turismo-ui/?view=speed&clip=laguna#bumper), [회전계와 과급압](https://overjoy1008.github.io/grand-turismo-ui/?view=revs&clip=dial#bumper), [다기능 표시](https://overjoy1008.github.io/grand-turismo-ui/?view=mfd&clip=gardens#bumper), [페달](https://overjoy1008.github.io/grand-turismo-ui/?view=pedals&clip=gardens&frame=574#bumper)을 개별로 볼 수 있다. 세 표본은 영상에서 읽은 계기판 구간만 재생한다. 직접 운전과 전체 화면은 기존 오텀 링 코스를 쓴다.
+
 ## Unreal Engine 5.8 주행
 
 **[차체 1랩과 좌우 미러 확대](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html?body=1)** · [HUD와 사운드를 켠 14초 주행](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=body) · [3D 트랙만 보기](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html) · [설치와 키 설명](Unreal/DrivingHUD/README.md)
@@ -186,7 +204,7 @@ Windows에서 `Unreal/DrivingHUD/Drive.cmd`를 실행하면 UE가 1.24km 코스�
 | --- | --- |
 | [오텀 링 · 변속 직전](https://overjoy1008.github.io/grand-turismo-ui/?frame=105#original) | 1단에서 2단으로 올라가며 엔진음이 낮아진다. |
 | [쓰쿠바 · 중앙 계기판](https://overjoy1008.github.io/grand-turismo-ui/?view=center&clip=tsukuba#original) | **가속 반응**에서 제동 중 4→3→2→1단으로 내려가는 소리와 순간적인 가속 표시를 비교한다. |
-| [몬자 · RPM](https://overjoy1008.github.io/grand-turismo-ui/?view=revs&clip=dial#original) | **처음부터 재생**으로 세 번의 상향 변속을 듣는다. 기어가 바뀌고 잠시 뒤 음높이가 떨어진다. |
+| [몬자 · RPM](https://overjoy1008.github.io/grand-turismo-ui/?view=revs&clip=dial#bumper) | **처음부터 재생**으로 세 번의 상향 변속을 듣는다. 기어가 바뀌고 잠시 뒤 음높이가 떨어진다. |
 | [모션 패드 · 페달](https://overjoy1008.github.io/grand-turismo-ui/?view=pedals&clip=pad#original) | 4단을 유지한 채 가속에서 제동으로 넘어간다. 권장 기어만 바뀔 때는 변속음이 나지 않는다. |
 
 로컬 서버에 [분석용 녹음](references/sound-analysis.md#구현음과-원본-녹음-비교)이 있으면 **3초 비교**를 누른다. 선택 지점 약 1초 전부터 같은 3초를 **원본 녹음 → 구현음** 순으로 듣고 선택한 프레임으로 돌아온다. 일반 재생 중에는 두 소리를 바로 전환할 수도 있다. 원본에는 해설과 주변 차량 소리도 섞여 있다. 저장소의 MP4는 구현음만 담고 있다.

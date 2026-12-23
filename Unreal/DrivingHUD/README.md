@@ -2,6 +2,8 @@
 
 [키 입력 주행 영상과 스테레오 사운드](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-drive.mp4?v=body) · [차체와 좌우 미러 확대](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html?body=1) · [트랙 1랩 비교](https://overjoy1008.github.io/grand-turismo-ui/docs/circuit.html) · [설치 없이 웹에서 운전](https://overjoy1008.github.io/grand-turismo-ui/?drive=1)
 
+[범퍼 시점 주행 영상](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-bumper.mp4) · [계기판 세 가지 비교](https://overjoy1008.github.io/grand-turismo-ui/docs/media/bumper-clips.mp4) · [측정 방법](../../references/bumper.md)
+
 ## 실행과 첫 코너
 
 1. 전체 저장소를 받은 Windows PC에서 **Unreal → DrivingHUD → Drive.cmd**를 더블클릭한다. UE 5.8.4와 Visual Studio 2022 C++ 게임 개발 도구로 빌드를 확인했다. 엔진 설치 위치가 다르면 `UE58_ROOT`에 엔진의 `UE_5.8` 폴더를 지정한다.
@@ -17,7 +19,8 @@
 | M | 방향키 위 | AT와 MT 전환 |
 | Space | ○ 또는 B | 핸드브레이크, 미끄러짐과 해당 상태등 |
 | R 유지 | △ 또는 Y | 정지 부근에서 후진. 기어에 R 표시 |
-| Tab | 방향키 오른쪽 | 우측 하단 Track Map과 Radar 전환 |
+| V | — | 보닛과 범퍼 시점 전환. 범퍼형에서는 계기판 가운데에 Track Map 또는 Radar가 보인다. |
+| Tab | 방향키 오른쪽 | Track Map과 Radar 전환 |
 | 1 / 2 / 3 / 4 | — | 엔진음, 변속음, 타이어음, 출발 신호음을 각각 켜거나 끈다. 초기에는 모두 켜져 있다. |
 | P | Options 또는 Menu | 주행과 랩 시계, 소리를 멈추고 재개한다. |
 | T | 방향키 아래 | 현재 위치의 코스 중앙에서 정지한다. 진행 중인 랩은 무효로 기록한다. |
@@ -140,6 +143,10 @@ node --test tools/hud.test.cjs tools/drive.test.cjs tools/sound.test.cjs tools/s
 .\Unreal\DrivingHUD\Verify.ps1 -FullHD
 .\Unreal\DrivingHUD\Verify.ps1 -LiveAudio
 .\Unreal\DrivingHUD\Verify.ps1 -Capture
+.\Unreal\DrivingHUD\Verify.ps1 -Bumper -FullHD
+.\Unreal\DrivingHUD\Verify.ps1 -Bumper -Capture
+.\Unreal\DrivingHUD\Verify.ps1 -GaugeSurvey -FullHD
+.\Unreal\DrivingHUD\Verify.ps1 -GaugeTour
 .\Unreal\DrivingHUD\Verify.ps1 -TrackSurvey -FullHD
 .\Unreal\DrivingHUD\Verify.ps1 -TrackTour
 .\Unreal\DrivingHUD\Verify.ps1 -BodySurvey -FullHD
@@ -147,6 +154,10 @@ node --test tools/hud.test.cjs tools/drive.test.cjs tools/sound.test.cjs tools/s
 ```
 
 **14초 주행 영상**은 UE에서 W·S·A·D 키 이벤트를 보내 촬영했다. 60Hz 입력과 30fps 화면을 저장하고, 오디오 장치에 보내기 직전의 PCM을 결합했다. 실시간 동작은 별도로 15초 동안 확인했다. 로그의 empty는 새 오디오 데이터가 도착했을 때 재생 중인 버퍼가 비어 있던 횟수다.
+
+**범퍼 시점**은 보닛 시점보다 38cm 낮다. 3D 차체를 감추고 UE 후방 카메라의 960×160 출력을 좌우 반전해 화면 위에 표시한다. `-Bumper`는 주행 검사나 녹화를 이 시점에서 시작한다. `-LiveAudio`는 V를 두 번 눌러 시점 전환 순서도 검사한다.
+
+**계기판 비교**에서 `-GaugeSurvey`는 계기의 표시 조건과 숫자를 확인하고 6장을 저장한다. `-GaugeTour`는 세 표본의 1,920프레임과 기존 합성기의 출력을 `Saved/gauges.mp4`에 담는다. 원본 영상 파일 없이 Node.js와 FFmpeg로 재현할 수 있다.
 
 **트랙 및 차체 촬영**은 브라우저를 숨긴다. [카메라 입력 생성기](../../tools/track-tour.cjs)가 웹의 첫 랩 기록에서 주행 위치와 방향을 구하고 기존 음원 합성기로 사운드를 만든다. Node.js가 필요하다. `-TrackSurvey`는 트랙만 12장, `-BodySurvey`는 차체를 포함해 19장을 저장한다. `-TrackTour`와 `-BodyTour`는 각각 60초 동안 1,800장을 촬영해 `Saved/track-tour.mp4`와 `Saved/body-tour.mp4`로 저장한다. 직접 운전 모드에는 이 촬영용 경로를 불러오지 않는다.
 

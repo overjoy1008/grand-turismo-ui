@@ -97,6 +97,7 @@ const sources = {
   opening: ["sEE1g3626BQ", 182],
   launch: ["sEE1g3626BQ", 182],
   autumn: ["sEE1g3626BQ", 188.5], tsukuba: ["B_9yhtTD7cY", 77.8],
+  laguna: ["BcEVGSQMg2Y",78.008], gardens: ["vMT2NKEnl8g",37.007],
   dial: ["mYU4vJFsyQM", 60], pad: ["50KXcj9N6XU", 39.201]
 };
 const pressed = button => button.getAttribute("aria-pressed") === "true";
@@ -117,6 +118,80 @@ for (const button of document.querySelectorAll("[data-body], [data-road]")) {
   });
 }
 let driveFrames, shadeZones, drawTrack, drawBonnet;
+const speedDial=document.querySelector("hud-speed-dial");
+const tachometer=document.querySelector("hud-tachometer");
+const pressureDial=document.querySelector("hud-boost");
+const balancePage=document.querySelector("hud-brake-balance");
+const sectorPage=document.querySelector("hud-session-best");
+const rearView=document.querySelector("#rear-view");
+const monzaBest=[["1","0:35.171","-0.355"],["–","–:––.–––"],["–","–:––.–––"],
+  ["LAST","1:48.857"],["BEST","1:48.857"],["OPT.","–:––.–––"]];
+let drawRear, driveRPM, livePose, currentRun, motorTrace, traceOwner;
+function bumperActive() { return instruments.dataset.cluster==="bumper"; }
+
+function updateRound(frame,liveRPM) {
+  if (liveRPM!=null) driveRPM=liveRPM;
+  if(bumperActive() || instruments.dataset.view==="mfd"){
+    balancePage.update(clip?.balance);
+    sectorPage.update(clip?.dial?monzaBest:null);
+  }
+  if (!bumperActive()) return;
+  const reading=clip?.run ? currentRun : null;
+  const limit=clip?.shift??8000;
+  let rpm=liveRPM??reading?.rpm;
+  if(rpm==null){
+    if(traceOwner!==clip || !motorTrace) {
+      traceOwner=clip;
+      motorTrace=drivingSound.trace(clip);
+    }
+    const hz=motorTrace?.frames[frame]?.hz;
+    rpm=revBar.level ? limit*(.85+.14*revBar.level/100) :
+      hz ? limit*Math.min(.85,hz/motorTrace.profile.reference) : 0;
+  }
+  speedDial.update(speedometer.kmh,speedometer.unit);
+  tachometer.update(rpm,limit);
+  pressureDial.update(reading?.kpa);
+}
+function showRun(frame){
+  const a=currentRun=bumperReading(clip,frame);
+  speedometer.kmh=a.kmh;
+  speed.value=speedometer.displaySpeed;
+  indicator.gear=gear.value=String(a.gear);
+  indicator.setRecommendation(Math.abs(a.advice)||null,a.advice<0);
+  suggested.value=indicator.suggested??"";
+  suggested.disabled=false;
+  revBar.toggleAttribute("shift-off",a.off);
+  const percent=value=>Math.round(value/84*100);
+  const values={revs:a.revs,steer:a.steer,throttle:percent(a.gas),brake:percent(a.brake)};
+  const tips={throttle:percent(a.cut),brake:percent(a.release)};
+  for (const c of controls) {
+    const key=c.input.id;
+    if(key in values) setInput(c,values[key],tips[key]);
+    if(key==="revs") c.output.value=`${a.rpm.toLocaleString("en-US")} rpm · ${a.revs}%`;
+  }
+  const d=heldReading(clip.odo,frame);
+  if(odometer.value!==d) odometer.value=d;
+  fuel.level=100;
+  fuel.setWarning(false);
+  setLights(a.release?"active":"ready","none");
+}
+function paintRear(state){
+  if (!rearView.hidden) (drawRear??=createRearView(rearView))(state);
+}
+function setDriveCluster(layout) {
+  const bumper=layout==="bumper", alternate=layout==="alternate";
+  instruments.dataset.cluster=layout;
+  selectButton(document.querySelector("#layout"),layout);
+  steering.setAttribute("variant",alternate?"alternate":"original");
+  pedals.setAttribute("layout",alternate?"horizontal":"vertical");
+  const inCenter=instruments.dataset.view==="center";
+  if(inCenter) document.querySelector(".fuel-stack").hidden=!bumper;
+  document.querySelector(".drive-link").href="?drive=1"+(bumper?"#bumper":"");
+  if(!window.nativeTrack) updateScene();
+  if(bumper) updateRound(frameSlider.valueAsNumber,webDriving||window.nativeTrack?driveRPM:undefined);
+  centerInstruments();
+}
+
 for (const button of sceneButtons) {
   const layers = initialParams.get("scene")?.split(",");
   button.setAttribute("aria-pressed", String(layers?.includes(button.dataset.scene) ?? false));
@@ -130,7 +205,9 @@ for (const button of sceneButtons) {
 function updateScene() {
   sceneOptions.hidden = instruments.dataset.view !== "both" || !!(clip && !clip.cornerAt);
   scenery.hidden = sceneOptions.hidden || !pressed(sceneButtons[0]);
-  bodywork.hidden = sceneOptions.hidden || !pressed(sceneButtons[1]);
+  bodywork.hidden = bumperActive() || sceneOptions.hidden || !pressed(sceneButtons[1]);
+  sceneButtons[1].disabled=bumperActive();
+  rearView.hidden=!bumperActive() || scenery.hidden;
   bodyControls.hidden = bodywork.hidden;
   roadControls.hidden = scenery.hidden;
   instruments.classList.toggle("inspect-body", !bodywork.hidden && !sceneLayers.hud);
@@ -142,8 +219,10 @@ function drawScene(frame) {
   if (scenery.hidden && bodywork.hidden) return;
   driveFrames ??= DrivePath.timeline(drivingSound.trace(reviewClips.lap2).frames, 3598, 6590);
   shadeZones ??= BodyLight.build(driveFrames);
-  if (!scenery.hidden) (drawTrack ??= createTrack(scenery, reviewClips.lap2.cues, shadeZones))(driveFrames[frame],sceneLayers);
-  if (!bodywork.hidden) (drawBonnet ??= createBonnet(bodywork, shadeZones))(driveFrames[frame],sceneLayers);
+  const pose=livePose??driveFrames[frame];
+  if (!scenery.hidden) (drawTrack ??= createTrack(scenery, reviewClips.lap2.cues, shadeZones))(pose,sceneLayers);
+  paintRear(pose);
+  if (!bodywork.hidden) (drawBonnet ??= createBonnet(bodywork, shadeZones))(pose,sceneLayers);
 }
 let lastVolume = volume.valueAsNumber;
 let sourceKey = null;
@@ -179,11 +258,15 @@ bindButtons("#audio-source", source => {
   }
 });
 
-const initialView = initialParams.get("view") ?? "both";
+const initialView = initialParams.get("view") ?? (reviewClips[initialParams.get("clip")]?.run ? "center" : "both");
 // Unqualified frame links still refer to the original 13 s corner sample.
 const initialClip = initialParams.get("clip") ?? (initialView === "both" && !initialParams.has("frame") &&
   (!initialParams.has("solo") || initialParams.get("solo") === "hud") ? "lap2" : "");
 const wantsStart = initialView === "start" || reviewClips[initialClip]?.cues;
+if (reviewClips[initialClip]?.run || initialView==="mfd") {
+  stage.classList.remove("bonnet");
+  surface.setAttribute("aria-pressed","false");
+}
 const solo = initialParams.get("solo") === "hud" && !wantsStart ? null : initialParams.get("solo");
 for (const [id, button] of Object.entries(soundLayers)) {
   if (Object.hasOwn(soundLayers, solo)) button.setAttribute("aria-pressed", String(solo === id));
@@ -268,10 +351,10 @@ function audition(before) {
   if (!id) return;
   if (recording) setSource(false);
   const state = {
-    gear: clip?.dial ? before.gear : gear.value === "R" ? -1 : Number(gear.value) || 0,
+    gear: gear.value === "R" ? -1 : Number(gear.value) || 0,
     speed: speedometer.kmh / (clip?.unit === "km/h" ? 1 : 1.609344),
     steer: steering.position, brake: document.querySelector("#brake").valueAsNumber,
-    ribbon: revBar.level, throttle: clip?.dial ? before.load * 100 : document.querySelector("#throttle").valueAsNumber
+    ribbon: revBar.level, throttle: document.querySelector("#throttle").valueAsNumber
   };
   const sample = drivingSound.audition(id, state, before);
   manualFrame = sample.frames.at(-1);
@@ -515,17 +598,13 @@ function showFrame(frame) {
   if (!startSignal.hidden) drawStart(frame);
   if (clip?.cues) {
     if (view !== "start") showOriginal(autumnFrame(clip, frame));
-  } else if (clip?.dial) {
-    const {level, off, rpm} = clip.dial;
-    const control = controls.find(({input}) => input.id === "revs");
-    revBar.toggleAttribute("shift-off", off.includes(frame));
-    setInput(control, level[frame]);
-    if (rpm[frame] != null) control.output.value = `원형계 약 ${rpm[frame]} rpm · ${level[frame]}%`;
-  } else if (clip?.inputs) showMeasuredInputs(frame);
+  } else if (clip?.run) showRun(frame);
+  else if (clip?.inputs) showMeasuredInputs(frame);
   else if (clip) {
     if (clip.vehicle) showVehicle(vehicleSample(clip, frame));
     if (clip.lap) showRace(frame);
   } else showOriginal(frame);
+  updateRound(frame);
   frameSlider.value = frame;
   frameSlider.style.setProperty("--progress", (frame / lastFrame * 100) + "%");
   time.value = (frame / fps).toFixed(2).padStart(5, "0");
@@ -723,7 +802,7 @@ function updateLocation() {
 function changeClip(next) {
   if (clip === next) {
     if (clip) updateSampleButtons();
-    if (clip?.cues) showFrame(frameSlider.valueAsNumber);
+    if (clip?.cues || clip?.run) showFrame(frameSlider.valueAsNumber);
     return;
   }
   pause();
@@ -770,6 +849,9 @@ function updateClipPicker(view, key = clipPicker.value) {
   document.querySelector("#clip-settings").hidden = !choices.length;
   clipPicker.replaceChildren();
   if (view === "start") key = "launch";
+  else if (view==="mfd") {
+    if(!reviewClips[key]?.run) key="laguna";
+  }
   else {
     if (key === "launch") key = "lap2";
     clipPicker.add(new Option("오텀 링 · 첫 코너", ""));
@@ -782,6 +864,7 @@ function updateClipPicker(view, key = clipPicker.value) {
 
 clipPicker.addEventListener("change", () => {
   changeClip(reviewClips[clipPicker.value] ?? null);
+  if (clip?.run) {history.replaceState(null,"","#bumper"); applyLayout();}
   updateScene();
   updateLocation();
 });
@@ -830,6 +913,7 @@ function showView(view, clipKey) {
   raceSettings.hidden = view !== "standings";
   rivalSettings.hidden = view !== "rivals";
   rivalTags.hidden = view !== "rivals";
+  if(view==="center" && bumperActive()) document.querySelector(".fuel-stack").hidden=false;
   updateClipPicker(view, clipKey);
   updateScene();
   if (!rivalTags.hidden) {
@@ -935,7 +1019,7 @@ sideState.addEventListener("change", () => {
 });
 
 bindButtons("#view", view => {
-  showView(view);
+  showView(view,clip?.run?clipPicker.value:undefined);
   updateLocation();
 });
 
@@ -947,11 +1031,8 @@ if (Array.from(document.querySelectorAll("#view button")).some(button => button.
 function applyLayout() {
   // Keep bookmarks made before the switch was renamed.
   const alternate = !webDriving && (location.hash === "#alternate" || location.hash === "#horizontal");
-  const variant = alternate ? "alternate" : "original";
-  selectButton(document.querySelector("#layout"), variant);
-  steering.setAttribute("variant", variant);
-  pedals.setAttribute("layout", alternate ? "horizontal" : "vertical");
-  centerInstruments();
+  const circular=location.hash==="#bumper" || (!location.hash && clip?.run);
+  setDriveCluster(alternate?"alternate":circular?"bumper":"original");
 }
 
 bindButtons("#layout", layout => {
@@ -971,6 +1052,19 @@ surface.addEventListener("click", () => {
   surface.setAttribute("aria-pressed", String(stage.classList.toggle("bonnet")));
 });
 
+// Keep both instrument types in sync while editing a paused reading.
+function refreshDials(event){
+  if(!bumperActive()) return;
+  if(event.target.id==="revs"){
+    const reference=clip?.shift??8000;
+    const rpm=revBar.level?reference*(.85+.14*revBar.level/100):0;
+    if(currentRun) currentRun={...currentRun,rpm};
+    updateRound(frameSlider.valueAsNumber,rpm);
+  } else updateRound(frameSlider.valueAsNumber);
+}
+for (const type of ["input","change"]) document.querySelector(".controls").addEventListener(type,event=>{
+  if(["speed","unit","revs"].includes(event.target.id)) refreshDials(event);
+});
 function editReadout() {
   pause();
   selectButton(samples, "");

@@ -2,6 +2,7 @@
 // The lap list changes before the timer holds the result. Never derive one
 // colour from another, or infer a penalty from a positive split.
 const centerViews = ["center", "speed", "gear", "revs", "steer", "pedals", "lights"];
+const bumperViews = [...centerViews.filter(v=>v!=="lights"), "mfd"];
 const timingViews = ["timer", "records"];
 const raceViews = [...timingViews, "standings", "laps"];
 const row = (lap, ms, tone, pit = false) => ({lap, ms, tone, pit});
@@ -136,8 +137,22 @@ const reviewClips = {
     label: "오텀 링 · 출발 신호", views: ["start"], fps: 60, count: autumnLead, start: startCues[0][0],
     cues: startCues, samples: startCues.map(([frame, , label]) => [frame, label])
   },
+  laguna: {
+    label: "라구나 세카 · 연속 감단", views: bumperViews,
+    run: "laguna", unit: "km/h", balance: 3, shift: 7210, fps: 60000/1001, count: 600, start: 210,
+    odo: [[0,2.8],[102,2.9],[210,3],[388,3.1],[580,3.2]],
+    samples: [[70,"가속"],[151,"변속등"],[202,"4→3"],[257,"3→2"],[366,"저회전 증단"]]
+  },
+  gardens: {
+    label: "드래곤 트레일 · 자연흡기", views: bumperViews,
+    run: "gardens", unit: "km/h", balance: 0, shift: 7770, fps: 60000/1001, count: 600, start: 420,
+    odo: [[0,1.2],[89,1.3],[203,1.4],[375,1.5],[577,1.6]],
+    samples: [[90,"4단 가속"],[206,"4→3"],[320,"코너"],[420,"페달 겹침"],[574,"변속 차단"]]
+  },
   dial: {
-    label: "몬자 · 원형 회전계 대조", views: ["revs"], fps: 60000 / 1001, count: 720,
+    label: "몬자 · 원형 회전계 대조", views: bumperViews, fps: 60000 / 1001, count: 720,
+    unit: "mph", run: "dial", shift: 7500,
+    odo: [[0,1429.5],[186,1429.6],[348,1429.7],[497,1429.8],[636,1429.9]],
     dial: measuredDial, start: 406,
     samples: [[302, "빨강"], [406, "색 전환"], [514, "분홍"], [546, "변속등"], [612, "변속 후"]]
   },
@@ -292,6 +307,16 @@ const reviewClips = {
     }
   }
 };
+
+// Each trace is indexed by the frame actually presented, including cuts
+// and flashes. A missing ribbon is not an indication of a stalled engine.
+function bumperReading(clip, frame) {
+  const [speed,gear,rpm,band,steer,brake,release,gas,cut,advice,kpa] = bumperRuns[clip.run][frame];
+  const off = clip.dial ? clip.dial.off.includes(frame) : band < 0;
+  const revs = clip.dial ? clip.dial.level[frame] : off ? 100 : band;
+  return {speed,kmh:speed*(clip.unit==="mph"?1.609344:1),gear,rpm:clip.dial?.rpm[frame]??rpm,
+    revs,off,steer,brake,release,gas,cut,advice,kpa:clip.run==="gardens"?null:kpa};
+}
 
 function heldReading(series, frame) {
   return series.findLast(([start]) => start <= frame)[1];

@@ -19,6 +19,16 @@ const [road, asphalt, rubber] = compileFunction(
     readFileSync(join(__dirname, "../components", name + ".js"), "utf8")).join("\n") +
   "\nreturn [RoadSurface, Asphalt, TireMarks];", ["DrivePath"])(path);
 
+test("mirrored rear projection preserves lateral side and looks back across the finish line", () => {
+  const road=path.sections({s:12, yaw:0, offset:1.2, rear:true});
+  for(let i=0; i<10; i++){
+    assert.equal(road[i].station,12-4*i);
+    assert.ok(Math.abs(road[i].x+1.2)<.01);
+    assert.ok(Math.abs(road[i].z-4*i)<.01);
+  }
+  assert.equal(road[4].d,1236);
+});
+
 test("start line follows the measured F410..470 projection, clear of the gantry shadow", () => {
   const reference = [665,668,672,676,682,687,694,703,712,724,738,755,777,806,846,895];
   reference.forEach((y,i) => {

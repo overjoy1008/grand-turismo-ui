@@ -61,8 +61,7 @@ const TireFriction = (() => {
     let stress = 0, slide = 0, rolling = 0, scrubGain = 1;
     return (frame, previous, f, left, right, origin = 0) => {
       const {kmh, steer = 0, brake = 0, load} = frame;
-      // The Monza dial gives no speed or steering. Keep only a quiet,
-      // steady rolling sound there. A stationary car is silent.
+      // With no speed samples, keep a steady roll. Zero is a real stop.
       const speed = kmh == null ? 1 : limit(kmh / 95);
       const moving = kmh == null ? 1 : limit(kmh / 30);
       const turn = limit((Math.abs(steer) - .09) / .91 * (.64 + .59 * speed));

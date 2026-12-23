@@ -3,6 +3,12 @@
 const drivingSound = (() => {
   const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
   const profiles = {
+    laguna: {reference: 241, ratios: [0,2.6,1.94,1.46,1.20], response:.022, cut:.10, voice:"race",
+      orders:[.14,.15,.42,.09,.29,.14], tire:{roll:.031,scrub:.036,pitch:1.05},
+      tone:{bass:1,mid:2,presence:0,rolloff:.43,trim:.88}},
+    gardens: {reference: 260, ratios: [0,3,2.32,1.65,1.36], response:.022, cut:.09, voice:"race",
+      orders:[.25,.32,.23,.13,.20,.08], tire:{roll:.030,scrub:.038,pitch:.98},
+      tone:{bass:2,mid:0,presence:1,rolloff:.45,trim:.92}},
     // Broad adjustments to the engine bands. Leave room for the other cars
     // and speech in the recordings, particularly at Autumn Ring.
     autumn: {reference: 333, ratios: [0, 7.60, 5.02, 3.45], response: .074, cut: .48, voice: "road",
@@ -28,7 +34,7 @@ const drivingSound = (() => {
     if (clip.fullLap) return clip.fullLap;
     if (clip?.cornerAt) return "opening";
     if (clip.cues) return "launch";
-    if (clip.dial) return "dial";
+    if (clip.run) return clip.run;
     if (clip.inputs) return clip === reviewClips.tsukuba ? "tsukuba" : "pad";
     return null; // Timing/standings-only clips have no powertrain trace.
   }
@@ -106,8 +112,13 @@ const drivingSound = (() => {
       return {frames, profile, fps, clip};
     }
     for (let f = 0; f < (clip?.count ?? 780); f++) {
-      if (clip?.dial) {
-        frames.push(dialFrame(clip.dial, f));
+      if (clip?.run) {
+        const a = bumperReading(clip,f);
+        // A downshift can raise revs with the brake held. Do not derive
+        // pitch from the accelerator, or add a second synthetic blip.
+        const motor = clip.dial ? dialFrame(clip.dial,f) :
+          {gear:a.gear,hz:a.rpm/30,load:(a.gas-a.cut)/84,measuredPitch:true};
+        frames.push({...motor,kmh:a.kmh,steer:a.steer/100,brake:a.brake/84});
         continue;
       }
       const data = clip?.inputs;
@@ -144,12 +155,12 @@ const drivingSound = (() => {
   function audition(id, state, previous) {
     const profile = profiles[["launch", "opening", "lap1", "lap2"].includes(id) ? "autumn" : id];
     const ratio = profile.ratios?.[state.gear] ?? (12 / (1 + state.gear * .56));
-    // Monza's dial-only view has no speed input to use below the ribbon.
+    // The manual Monza sample keeps its measured pitch under the strip.
     const threshold = profile.reference * .85;
     const base = id === "dial" ? Math.min(previous?.hz ?? threshold, threshold) :
       state.gear <= 0 ? 55 : clamp(state.speed * ratio, 60, threshold);
     const hz = state.ribbon ? profile.reference * (.85 + .14 * state.ribbon / 100) : base;
-    const kmh = id === "dial" ? undefined : state.speed * (id === "pad" ? 1 : 1.609344);
+    const kmh = state.speed * (["pad","laguna","gardens"].includes(id) ? 1 : 1.609344);
     const now = {gear: state.gear, hz, load: state.throttle / 100, kmh,
       steer: (state.steer ?? 0) / 100, brake: (state.brake ?? 0) / 100};
     const shifting = previous && now.gear !== previous.gear;
