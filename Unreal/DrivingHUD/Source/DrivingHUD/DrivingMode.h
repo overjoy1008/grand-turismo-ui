@@ -45,6 +45,7 @@ private:
     UPROPERTY() TObjectPtr<UDrivePort> Port;
     UPROPERTY() TObjectPtr<class USoundWaveProcedural> Synth;
     UPROPERTY() TObjectPtr<class UAudioComponent> Output;
+    void ResetAudioStream();
     TSharedPtr<class SWebBrowser> Browser;
     FString Script;
     FDriveSession Session;

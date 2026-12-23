@@ -67,6 +67,7 @@ if ($LiveAudio) {
     $switches=([regex]::Matches($text,"DrivingHUD view (bumper|bonnet) mirror [01]") | ForEach-Object { $_.Groups[1].Value }) -join ','
     $expected=if ($Bumper) { 'bumper,bonnet,bumper' } else { 'bumper,bonnet' }
     if ($switches -ne $expected) { throw "Unexpected view sequence $switches in $log" }
+    if ($text -match 'DriveCheck [^\r\n]*empty[1-9]') { throw "Empty audio queue during drive in $log" }
     foreach ($state in 'audio1','G2 AT0','brake1.00','radar1','sound11','paused1','G0','DriveCheck 15.0') {
         if (!$text.Contains($state)) { throw "Missing state $state" }
     }

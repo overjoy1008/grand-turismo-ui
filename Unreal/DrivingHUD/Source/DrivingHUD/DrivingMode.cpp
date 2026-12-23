@@ -77,6 +77,20 @@ void ADrivingMode::FollowVehicle()
     else Body.Update(Track,Session);
 }
 
+void ADrivingMode::ResetAudioStream()
+{
+    // ResetAudio clears its byte count on the next mixer callback. A paused
+    // voice may never issue it before we test the new queue for readiness.
+    if (Output) Output->Stop();
+    Output=nullptr;
+    Priming=true;
+    Received=Sent; // Discard any outstanding samples from the previous run.
+    Synth=NewObject<USoundWaveProcedural>(this);
+    Synth->SetSampleRate(32000);
+    Synth->NumChannels=2;
+    Synth->Duration=INDEFINITELY_LOOPING_DURATION;
+}
+
 void ADrivingMode::BeginPlay()
 {
     Super::BeginPlay();
@@ -102,16 +116,13 @@ void ADrivingMode::BeginPlay()
         UE_LOG(LogTemp,Error,TEXT("DrivingHUD missing web files beside project"));
         return;
     }
-    Synth=NewObject<USoundWaveProcedural>(this);
+    ResetAudioStream();
     if (Audit && !Capture && !Survey)
     {
         FString Tests;
         FFileHelper::LoadFileToString(Tests,*(Base/TEXT("Live/verify.js")));
         Script+=TEXT("\n")+Tests;
     }
-    Synth->SetSampleRate(32000);
-    Synth->NumChannels=2;
-    Synth->Duration=INDEFINITELY_LOOPING_DURATION;
     Port=NewObject<UDrivePort>(this);
     Port->OnPacket=[this](int32 N,const FString& Payload){Handle(N,Payload);};
     IWebBrowserModule::Get();
@@ -185,12 +196,11 @@ void ADrivingMode::Handle(int32 Sequence,const FString& Data)
     if (Capture) Samples.Append(PCM);
     else if (!Paused)
     {
-        if (Smoke && !Priming && Output && !Synth->GetAvailableAudioByteCount()) ++EmptyBuffers;
+        if (Smoke && !Priming && Output && Synth->GetAvailableAudioByteCount()<=0) ++EmptyBuffers;
         Synth->QueueAudio(PCM.GetData(),PCM.Num());
         if (Priming && Synth->GetAvailableAudioByteCount()>=14932 && GetWorld()->AllowAudioPlayback())
         {
-            if (Output) Output->SetPaused(false);
-            else Output=UGameplayStatics::SpawnSound2D(this,Synth);
+            Output=UGameplayStatics::SpawnSound2D(this,Synth);
             Priming=false;
         }
     }
@@ -231,11 +241,6 @@ void ADrivingMode::Tick(float Dt)
         Held.Add(K);
         return true;
     };
-    auto Silence=[this](){
-        if (Output) Output->SetPaused(true);
-        Priming=true;
-        Synth->ResetAudio();
-    };
     if (Press(EKeys::V))
     {
         SelectView(!Bumper);
@@ -247,14 +252,13 @@ void ADrivingMode::Tick(float Dt)
         Elapsed=0;
         Radar=false;
         Paused=false;
-        Silence();
-        Received=Sent;
+        ResetAudioStream();
         ShiftKey=0;
     }
     if (Press(EKeys::P)||Press(EKeys::Gamepad_Special_Right))
     {
         Paused=!Paused;
-        if (Paused) Silence();
+        if (Paused) ResetAudioStream();
     }
     if (Paused) return;
     if (Press(EKeys::M)||Press(EKeys::Gamepad_DPad_Up)) Session.Auto=!Session.Auto;
