@@ -131,7 +131,9 @@ function bumperActive() { return instruments.dataset.cluster==="bumper"; }
 
 const mfdNav=document.querySelector("#mfd-nav");
 const mfdPages=["Track Map","Radar","Session Best","Brake Balance"];
-let latestDrive;
+// The start menu still shows a reference frame behind it. Keep the page
+// indicator on the driving layout from the moment the menu opens.
+let latestDrive=webDriving ? {page:0,bias:0} : null;
 function updateRound(frame,liveRPM,live) {
   if (liveRPM!=null) driveRPM=liveRPM;
   if(live) latestDrive=live;
