@@ -33,19 +33,20 @@
   const go = cue.cues.at(-1)[0];
   const solo = {entries:[raceDrivers.F], position:1, total:1,changeAge:25};
   const markers = [driveFrames[1651].s, driveFrames[2899].s,1240];
+  const session = new DriveSession(markers,go);
   const byId = Object.fromEntries(controls.map(c=>[c.input.id,c]));
   const mix = new HudSoundPlayer();
   mix.id = "lap2";
   const gain = mix.gainFor("engine");
   // Prepare the countdown samples before starting UE's session clock.
   let primed = drivingSound.stream(cue);
-  let prev, synth, lap, origin, sectors, records, split, sector, lastSplit, manualLaunch, parked;
+  let prev, synth, manualLaunch, parked;
   const round = x=>Math.round(100*x);
   function reset() {
     synth = primed ?? drivingSound.stream(cue);
     primed = null;
     prev = null;
-    lap = 1; origin = go; sector = 0; sectors = []; records = []; lastSplit = []; split = null;
+    session.reset();
     manualLaunch = false;
     parked = null;
     resetWind();
@@ -55,24 +56,6 @@
       setInput(byId[id],Number(byId[id].input.defaultValue));
       tires.setHeat(id,0);
     }
-  }
-  function timeAt(frame, s, invalid) {
-    const ms = Math.max(0,Math.round((frame-origin)*1000/60));
-    if (s >= markers[sector]+(lap-1)*1240) {
-      const prior = lastSplit[sector];
-      const delta = prior == null || invalid ? null : ms-prior;
-      const best = !invalid && (prior==null || delta<0) ? "personal" : null;
-      split = {frame, milliseconds:ms, delta, best};
-      sectors.push(ms);
-      if (++sector===3) {
-        const fastest = !invalid && records.every(row=>row.tone==="invalid" || row.ms>ms);
-        records = [{lap,ms,tone:invalid?"invalid":fastest?"personal":""}, ...records].slice(0,9);
-        if (!invalid) lastSplit = sectors;
-        lap++; origin=frame; sector=0; sectors=[];
-      }
-    }
-    const held = split && frame-split.frame<180;
-    return {lap,history:records,visible:true, milliseconds:ms,...(held ? split : {})};
   }
   // Find the map observation by distance along the same road. No replay
   // clock is used for the player's position or for the actual lap times.
@@ -108,9 +91,9 @@
     if (a.pose) {drawTrack(a.pose,sceneLayers);drawBonnet(a.pose,sceneLayers);}
     else if (!window.nativeTrack) scene(a);
     const {j,camera}=locate(a.s,a.offset,a.yaw);
-    paintMap(a.map?.camera??camera,a.map?.rivals??[],a.map??{radar:!!a.radar});
+    paintMap(a.map?.camera??camera,a.map?.rivals??[],a.map??{radar:bumperActive()?a.page===1:!!a.radar});
     paintRace(a.f-autumnLead,a.field??solo,a.timing);
-    if (lap>cue.total) lapCounter.setAttribute("total",String(lap+1));
+    if (a.timing.lap>cue.total) lapCounter.setAttribute("total",String(a.timing.lap+1));
     speedometer.kmh=a.kmh;
     indicator.gear=a.gear||"R";
     indicator.mode=a.auto?"AT":"MT";
@@ -118,7 +101,7 @@
     const hintFrame=a.adviceFrame??(j>=firstLap.start?j:Math.max(0,j-autumnLead));
     indicator.setRecommendation(heldReading(suggestion.suggested,hintFrame)||null,isFrameIn(suggestion.blinkOff,hintFrame));
     revBar.setRPM(a.rpm,8000,a.f*1000/60);
-    updateRound(a.f,a.rpm);
+    updateRound(a.f,a.rpm,a);
     if (a.grid) {revBar.level=a.grid.revs; revBar.toggleAttribute('shift-off',a.grid.off);}
     steering.position=Math.round(a.steer*1000)/10;
     pedals.setInput("throttle",round(a.gas),a.gasRed??round(a.gas*a.cut));
@@ -130,9 +113,9 @@
     startSignal.hidden=a.f>=cue.cues.at(-1)[1];
     if (!startSignal.hidden) drawStart(a.f);
   }
-  function read([f,station,offset,yaw,kmh,rpm,gear,auto,gas,brake,steer,cut,abs,metres,fuel,slip,invalid,radar,layers,hand]) {
+  function read([f,station,offset,yaw,kmh,rpm,gear,auto,gas,brake,steer,cut,abs,metres,fuel,slip,invalid,radar,layers,hand,page=+!!radar,bias=0]) {
     if (!f) reset();
-    const timing=timeAt(f,station,invalid);
+    const timing=session.timeAt(f,station,invalid);
     // Past the back of the starting grid, continue onto the previous
     // straight. Keep the signed station for lap and sector crossings.
     const s=station>=DrivePath.grid && station<0 ? station : station-1240*Math.floor(station/1240);
@@ -146,7 +129,7 @@
       combustion=start.combustion??1; measuredPitch=true;
     }
     const distance=Math.round((.8+metres/1609.344)*10)/10;
-    return {f,grid,s,offset,yaw,kmh,rpm,gear,auto,gas,brake,steer,cut,abs,distance,fuel,slip,invalid,radar,layers,hand,timing,
+    return {f,grid,s,offset,yaw,kmh,rpm,gear,auto,gas,brake,steer,cut,abs,distance,fuel,slip,invalid,radar,layers,hand,page,bias,timing,
       hz,combustion,measuredPitch,load:gas*(1-cut)};
   }
   function pcm(a,b,buffer,offset) {
@@ -155,7 +138,7 @@
     for (let i=0;i<engine.length;i++) {
       const mono=((mask&1)?engine[i]:0)+((mask&2)?shifts[i]:0);
       for (let c=0;c<2;c++) {
-        const x=mono+((mask&4)?tires[c][i]:0)+((mask&8)?hud[c][i]||0:0);
+        const x=mono+((mask&4)?tires[c][i]:0)+((mask&8)?hud?.[c][i]||0:0);
         buffer[offset++]=Math.round(32767*Math.max(-1,Math.min(1,gain*x)));
       }
     }
@@ -164,6 +147,14 @@
   // The Slate browser can deliver several packets per paint, particularly
   // around the pits. Render only the latest image, but synthesize every sample.
   let latest;
+  let lastCapture=839;
+  if(window.captureMode) window.primeMfd=(stations,last)=>{
+    reset();
+    synth=drivingSound.stream(null); // The recording starts after the launch cues.
+    manualLaunch=true;
+    stations.forEach((s,f)=>session.timeAt(f,s,false));
+    lastCapture=last;
+  };
   function present() {
     const state=latest;
     latest=null;
@@ -179,7 +170,10 @@
         if(prev) at=pcm(prev,a,buffer,at);
         prev=a;
       }
-      if(window.captureMode && a.f===839) at=pcm(a,a,buffer,at);
+      if(window.captureMode && a.f===lastCapture) {
+        at=pcm(a,a,buffer,at);
+        if(lastCapture!==839) console.log("MfdResult "+JSON.stringify(a.timing.sectors));
+      }
       const bytes=window.browserDrivePort ? buffer.subarray(0,at) : btoa(String.fromCharCode(...new Uint8Array(buffer.buffer,0,at*2)));
       if (!window.captureMode) send(n,bytes);
       if (!window.captureMode && !window.auditMode) {

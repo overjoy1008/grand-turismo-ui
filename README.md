@@ -12,6 +12,18 @@
 
 [![범퍼 시점으로 첫 코너에 진입하는 UE 화면](docs/media/ue-bumper.jpg)](https://overjoy1008.github.io/grand-turismo-ui/docs/media/ue-bumper.mp4)
 
+### 범퍼형 다기능 표시
+
+**[웹에서 조작하기](https://overjoy1008.github.io/grand-turismo-ui/?drive=1#bumper)** · [UE 2랩 후반 주행 영상 · 26초](https://overjoy1008.github.io/grand-turismo-ui/docs/media/mfd-drive.mp4) · [원본 영상 대조와 계산 방법](references/mfd.md)
+
+주행 시작 후 **J**를 한 번 누르면 **Brake Balance**가 열린다. **I**로 뒤쪽, **K**로 앞쪽에 제동을 더 배분한다. **J**를 한 번 더 누르면 **Session Best**에서 구간 기록을 볼 수 있다. 다른 페이지를 보거나 보닛형으로 운전해도 조절값과 계측이 유지된다.
+
+| [제동 중 뒤쪽 3](docs/media/mfd-0056.jpg) | [2구간은 1.749초 느리고 누적은 4.518초 빠른 순간](docs/media/mfd-0260.jpg) | [결승선 통과 후 랩과 최적 기록](docs/media/mfd-0730.jpg) |
+| --- | --- | --- |
+| [![브레이크 밸런스와 ABS 개입](docs/media/mfd-panel-0056.png)](docs/media/mfd-0056.jpg) | [![2구간에서 빨간 양수와 1구간의 파란 음수](docs/media/mfd-panel-0260.png)](docs/media/mfd-0260.jpg) | [![베스트 1분 4초 864와 최적 기록 1분 3초 115](docs/media/mfd-panel-0730.png)](docs/media/mfd-0730.jpg) |
+
+**J / L** 또는 패드 **좌 / 우**로 지도, 레이더, 구간 기록, 브레이크 밸런스를 순환한다. 패드 **위 / 아래**로 뒤쪽 / 앞쪽 비중을 한 칸씩 조절한다. 실제 차의 제동력 배분 비율은 영상에서 읽을 수 없어 연습 차량용 계수를 사용했다.
+
 ### 세 차량의 계기와 소리
 
 **[세 구간을 소리와 함께 보기 · 32초](https://overjoy1008.github.io/grand-turismo-ui/docs/media/bumper-clips.mp4)** · [원본 링크와 프레임별 분석](references/bumper.md)

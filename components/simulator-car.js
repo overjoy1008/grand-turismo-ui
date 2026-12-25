@@ -9,7 +9,15 @@ class SimulatorCar {
   reset() {
     Object.assign(this, {frame:0, gear:1, auto:true, shift:0, shiftKey:0, downshift:false,
       s:this.road.grid, offset:2.45, yaw:0, speed:0, rpm:950, accel:0, brake:0, turn:0,
-      metres:0, fuel:100, invalid:false, radar:false});
+      metres:0, fuel:100, invalid:false, radar:false, page:0, bias:0});
+  }
+
+  changePage(direction) {
+    this.page=(this.page+direction+4)%4;
+  }
+
+  adjustBias(direction) {
+    if(this.page===3) this.bias=Math.min(5,Math.max(-5,this.bias+direction));
   }
 
   recover() {
@@ -44,7 +52,13 @@ class SimulatorCar {
     const blip=this.downshift && this.shift>=7 ? Math.min(.66,(12-this.shift)*.165) : 0;
     const pedal=Math.max(this.accel,blip);
     const cut=kmh>limits[this.gear]?1:this.shift>10?2/3:this.shift>8?1:0;
-    const abs=this.speed>4 && this.brake>.88 ? .165+.045*Math.sin(this.frame*1.21):0;
+    // Match Dynamics.cpp. The fraction is a practice-car calibration.
+    // Each axle can reach the ABS threshold independently.
+    const front=.60-.02*this.bias;
+    const pulse=.165+.045*Math.sin(this.frame*1.21);
+    const release=demand=>this.speed>4 && demand>.88 ? 1-(1-pulse)/Math.max(1,demand) : 0;
+    const abs=this.bias===0 ? release(this.brake) :
+      front*release(this.brake*front/.60)+(1-front)*release(this.brake*(1-front)/.40);
     const load=pedal*(1-cut);
     const idle=950+(launch?2190:6980)*pedal;
     const aim=Math.min(8100,Math.max(idle,8000*kmh/limits[this.gear])+blip*920);
@@ -55,7 +69,8 @@ class SimulatorCar {
     if(launch) this.speed=Math.max(0,this.speed+force/60);
     const ds=this.speed/60*(this.gear?1:-1);
     const heading=this.road.heading(this.s);
-    const curvature=Math.min(.23,(offRoad?6:12)/(1+this.speed**2))*this.turn*(hand?1.5:1);
+    const response=1+.03*this.bias*this.brake*Math.min(1,this.speed/8);
+    const curvature=Math.min(.23,(offRoad?6:12)/(1+this.speed**2))*this.turn*(hand?1.5:1)*response;
     const bend=this.road.heading(this.s+1)-heading;
     const last=this.s;
     this.s+=ds*Math.cos(this.yaw)/Math.max(.5,1-this.offset*bend);
@@ -71,7 +86,8 @@ class SimulatorCar {
     this.fuel=Math.max(0,this.fuel-load*Math.abs(ds)*.001);
     const slip=hand || this.speed**2*Math.abs(curvature)>9;
     const result=[this.frame++,this.s,this.offset,this.yaw,this.speed*3.6,this.rpm,this.gear,
-      +this.auto,pedal,this.brake,this.turn,cut,abs,this.metres,this.fuel,+slip,+this.invalid,+this.radar,this.layers,+hand];
+      +this.auto,pedal,this.brake,this.turn,cut,abs,this.metres,this.fuel,+slip,+this.invalid,+this.radar,this.layers,+hand,
+      this.page,this.bias];
     if(last>=0 && Math.floor(last/1240)<Math.floor(this.s/1240)) this.invalid=false;
     return result;
   }

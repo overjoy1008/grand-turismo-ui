@@ -98,6 +98,19 @@ void ADrivingMode::BeginPlay()
     GaugeTour=Audit && FParse::Param(FCommandLine::Get(),TEXT("GaugeTour"));
     if (GaugeTour) UGameViewportClient::OnScreenshotCaptured().AddUObject(this,&ADrivingMode::SaveGaugeFrame);
     Capture=FParse::Param(FCommandLine::Get(),TEXT("DriveCapture"));
+    MfdTour=Capture && FParse::Param(FCommandLine::Get(),TEXT("MfdTour"));
+    if (MfdTour)
+    {
+        FilmLength=1560;
+        const FString KeysFile=FPaths::ProjectSavedDir()/TEXT("mfd-keys.txt");
+        if (!FFileHelper::LoadFileToStringArray(MfdKeys,*KeysFile) || MfdKeys.Num()!=4300)
+        {
+            UE_LOG(LogTemp,Error,TEXT("Missing MFD driving samples"));
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        FilmStart=2*MfdKeys.Num()-FilmLength;
+    }
     Smoke=FParse::Param(FCommandLine::Get(),TEXT("DriveSmoke"));
     BodyStudy=FParse::Param(FCommandLine::Get(),TEXT("BodySurvey")) || FParse::Param(FCommandLine::Get(),TEXT("BodyTour"));
     Tour=FParse::Param(FCommandLine::Get(),TEXT("TrackTour")) || FParse::Param(FCommandLine::Get(),TEXT("BodyTour"));
@@ -220,6 +233,41 @@ void ADrivingMode::EndPlay(const EEndPlayReason::Type Reason)
     Super::EndPlay(Reason);
 }
 
+// One adjustment per press. Track both edges even when changing view,
+// so a held D-pad key cannot also trigger recovery or transmission mode.
+void ADrivingMode::ReadDisplayKeys(APlayerController* PC)
+{
+    auto Edge=[this,PC](FKey Key){
+        if (!PC->IsInputKeyDown(Key)) {Held.Remove(Key);return false;}
+        if (Held.Contains(Key)) return false;
+        Held.Add(Key);
+        return true;
+    };
+    const bool Tab=Edge(EKeys::Tab), Left=Edge(EKeys::Gamepad_DPad_Left), Right=Edge(EKeys::Gamepad_DPad_Right);
+    const bool Up=Edge(EKeys::Gamepad_DPad_Up), Down=Edge(EKeys::Gamepad_DPad_Down);
+    const bool J=Edge(EKeys::J), L=Edge(EKeys::L), I=Edge(EKeys::I), K=Edge(EKeys::K);
+    const bool Mode=Edge(EKeys::Gamepad_LeftShoulder), Recover=Edge(EKeys::Gamepad_RightShoulder);
+    const bool M=Edge(EKeys::M), T=Edge(EKeys::T);
+    if (Paused) return;
+    if (M || (Bumper?Mode:Up)) Session.Auto=!Session.Auto;
+    if (T || (Bumper?Recover:Down))
+    {
+        Session.Offset=Session.Yaw=Session.V=0;
+        Session.Gear=1;
+        Session.Invalid=true;
+    }
+    if (!Bumper)
+    {
+        if (Tab || Right) Radar=!Radar;
+        return;
+    }
+    const bool Back=Tab && (PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift));
+    const int Delta=int(L || Right || (Tab && !Back))-int(J || Left || Back);
+    Session.Page=(Session.Page+4+Delta)%4;
+    if (Session.Page==3)
+        Session.Bias=FMath::Clamp(Session.Bias+int(Up || I)-int(Down || K),-5,5);
+}
+
 void ADrivingMode::Tick(float Dt)
 {
     Super::Tick(Dt);
@@ -260,17 +308,10 @@ void ADrivingMode::Tick(float Dt)
         Paused=!Paused;
         if (Paused) ResetAudioStream();
     }
+    ReadDisplayKeys(PC);
     if (Paused) return;
-    if (Press(EKeys::M)||Press(EKeys::Gamepad_DPad_Up)) Session.Auto=!Session.Auto;
     if (Press(EKeys::Q)||Press(EKeys::Gamepad_FaceButton_Left)) ShiftKey=-1;
     if (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom)) ShiftKey=1;
-    if (Press(EKeys::Tab)||Press(EKeys::Gamepad_DPad_Right)) Radar=!Radar;
-    if (Press(EKeys::T)||Press(EKeys::Gamepad_DPad_Down))
-    {
-        Session.Offset=Session.Yaw=Session.V=0;
-        Session.Gear=1;
-        Session.Invalid=true;
-    }
     const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
     for (int I=0;I<4;I++) if (Press(Keys[I])) Layers^=1<<I;
     Elapsed=FMath::Min(.35,Elapsed+Dt);
@@ -395,9 +436,31 @@ void ADrivingMode::Inspect()
             PC->InputKey(FInputKeyEventArgs(nullptr,FInputDeviceId::CreateFromInternalId(0),K,
                 On?IE_Pressed:IE_Released,FPlatformTime::Cycles64()));
     };
-    const int F=Session.Frame;
+    if (MfdTour && !Session.Frame)
+    {
+        // Fast-forward both clocks on the same signed stations. No preset
+        // sector times or best-lap data are injected into the HUD.
+        FString Stations;
+        while (Session.Frame<FilmStart)
+        {
+            if (Session.Frame) Stations+=TEXT(",");
+            Step(PC,FCString::Atoi(*MfdKeys[Session.Frame/2]));
+            if (Session.Invalid) {FPlatformMisc::RequestExit(false);return;}
+            Stations+=FString::Printf(TEXT("%.5f"),Session.Station);
+        }
+        Browser->ExecuteJavascript(FString::Printf(TEXT("primeMfd([%s],%d);"),*Stations,FilmStart+FilmLength-1));
+    }
+    const int F=Session.Frame-FilmStart;
     // Inject actual UE input events. The vehicle runs the production step.
-    if (Verify%4==0)
+    if (Verify%4==0 && MfdTour)
+    {
+        const int32 Keys=FCString::Atoi(*MfdKeys[Session.Frame/2]);
+        Press(EKeys::W,(Keys&1)!=0); Press(EKeys::S,(Keys&2)!=0);
+        Press(EKeys::A,(Keys&4)!=0); Press(EKeys::D,(Keys&8)!=0);
+        Press(EKeys::J,(Keys>>4)==1); Press(EKeys::L,(Keys>>4)==2);
+        Press(EKeys::I,(Keys>>4)==3); Press(EKeys::K,(Keys>>4)==4);
+    }
+    else if (Verify%4==0)
     {
         Press(EKeys::W,(F>=82 && F<104)||(F>=138 && F<160)||(F>=198 && F<217)||(F>=234 && F<710));
         Press(EKeys::S,F>=706 && F<798);
@@ -406,6 +469,7 @@ void ADrivingMode::Inspect()
     }
     if (Verify%4==1)
     {
+        if (MfdTour) ReadDisplayKeys(PC);
         FString A=Step(PC),B=Step(PC);
         Browser->ExecuteJavascript(FString::Printf(TEXT("liveDrive(%d,[%s,%s]);"),++Sent,*A,*B));
         if (F%60==0) UE_LOG(LogTemp,Display,TEXT("DrivingHUD F%d %s"),F,*B);
@@ -415,7 +479,7 @@ void ADrivingMode::Inspect()
         if (Capture || F==100 || F==264 || F==600 || F==792)
             FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/(Capture?
                 FString::Printf(TEXT("drive-%04d.png"),F/2-1):FString::Printf(TEXT("frame-%04d.png"),F)),true,false);
-        if (F>=840)
+        if (F>=FilmLength)
         {
             if (Capture) FFileHelper::SaveArrayToFile(Samples,*(FPaths::ProjectSavedDir()/TEXT("stereo.pcm")));
             UE_LOG(LogTemp,Display,TEXT("DrivingHUD completed %d frames %d bytes"),F,Samples.Num());

@@ -61,10 +61,28 @@ hud-brake-balance text.bias-value {font:40px "HUD Wide",Michroma,sans-serif}
 .sector-list {display:grid;gap:.14em;font-size:16em;line-height:1.56}
 .sector-list>div {display:grid;grid-template-columns:23% 44% 33%;background:rgb(0 0 0 / 35%)}
 .sector-list span:first-child {background:rgb(255 255 255 / 75%);color:#15191b;font-size:.92em}
-.sector-list .best {color:#62fca4}
-.sector-list .best span:first-child {background:#62fca4}
+.sector-list .best {color:#68f653}
+.sector-list .best span:first-child {background:#60e84a}
 .sector-list .ahead {background:#0b82be}
 .sector-list .behind {background:#bf1d40}
+.sector-list .invalid {color:#ff6469}
+.sector-list .equal {background:#303740a6}
+/* In the driving view every MFD page shares one title and page strip. */
+#instruments[data-mfd] #mfd-nav:not([hidden]) {
+  display:block;position:absolute;grid-area:1 / 1 / 2 / 2;
+  place-self:start center;transform:translateY(113em);height:251em;
+  color:var(--dial-ink);
+}
+#mfd-nav .map-dots {top:236em}
+#instruments[data-mfd] :is(.mfd-heading,hud-track-map hud-map-footer) {display:none}
+#instruments:is([data-mfd="2"],[data-mfd="3"]) hud-track-map {display:none}
+#instruments[data-mfd] :is(hud-session-best,hud-brake-balance) {transform:translateY(154em)}
+#instruments[data-cluster="bumper"][data-view="both"][data-mfd] hud-track-map {
+  transform:translateY(139em) scale(.91);
+}
+#instruments[data-mfd] hud-session-best {width:288em}
+#instruments[data-mfd] .sector-list {font-size:17em;line-height:1.61}
+#instruments[data-mfd] .sector-list>div {grid-template-columns:24% 44% 32%}
 #instruments[data-cluster="bumper"]:is([data-view="both"],[data-view="center"]) .readouts + hud-pedals[layout="vertical"] {
   --hud-pedal-span:382em;
   transform:translateY(138em);

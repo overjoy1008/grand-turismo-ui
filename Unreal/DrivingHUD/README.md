@@ -16,15 +16,19 @@
 | W / S | R2·L2 또는 RT·LT | 오른쪽 가속, 왼쪽 제동, RPM, 엔진 부하, 제동 시 ABS, 보닛의 움직임 |
 | A / D | 왼쪽 스틱 | 차의 방향과 조향점, 두 지도, 노면과 미러, 타이어 마찰음 |
 | E / Q | ×·□ 또는 A·X | MT로 전환하며 증단·감단. 기어 숫자, 가속 차단, 감단 시 회전 보정, 변속음 |
-| M | 방향키 위 | AT와 MT 전환 |
+| M | 보닛은 방향키 위, 범퍼는 L1·LB | AT와 MT 전환 |
 | Space | ○ 또는 B | 핸드브레이크, 미끄러짐과 해당 상태등 |
 | R 유지 | △ 또는 Y | 정지 부근에서 후진. 기어에 R 표시 |
-| V | — | 보닛과 범퍼 시점 전환. 범퍼형에서는 계기판 가운데에 Track Map 또는 Radar가 보인다. |
-| Tab | 방향키 오른쪽 | Track Map과 Radar 전환 |
+| V | — | 보닛과 범퍼 시점 전환. 페이지와 브레이크 밸런스, 구간 기록은 유지된다. |
+| J / L 또는 Shift+Tab / Tab | 범퍼에서 방향키 왼쪽 / 오른쪽 | 이전 / 다음 페이지. Track Map → Radar → Session Best → Brake Balance 순서로 반복한다. |
+| I / K | 범퍼에서 방향키 위 / 아래 | Brake Balance에서 뒤쪽 +1 / 앞쪽 −1. 범위는 −5~5다. |
+| Tab | 보닛에서 방향키 오른쪽 | Track Map과 Radar 전환 |
 | 1 / 2 / 3 / 4 | — | 엔진음, 변속음, 타이어음, 출발 신호음을 각각 켜거나 끈다. 초기에는 모두 켜져 있다. |
 | P | Options 또는 Menu | 주행과 랩 시계, 소리를 멈추고 재개한다. |
-| T | 방향키 아래 | 현재 위치의 코스 중앙에서 정지한다. 진행 중인 랩은 무효로 기록한다. |
-| Enter | — | 카운트다운, 위치, 랩 기록, 기어와 지도 상태를 초기화한다. |
+| T | 보닛은 방향키 아래, 범퍼는 R1·RB | 현재 위치의 코스 중앙에서 정지한다. 진행 중인 랩은 무효로 기록한다. |
+| Enter | — | 카운트다운, 위치, 랩 기록, 기어, 페이지와 밸런스를 초기화한다. |
+
+[범퍼형 다기능 표시 주행 영상 · 26초](https://overjoy1008.github.io/grand-turismo-ui/docs/media/mfd-drive.mp4)에서 2랩 후반의 밸런스 조절과 기록 갱신을 볼 수 있다. **V → J**를 차례로 누르면 보닛형에서 바로 브레이크 밸런스를 연다. [원본과 주행 모델의 차이](../../references/mfd.md)에 입력 방향과 기록 계산 기준을 적었다.
 
 패드 위치는 [공식 조작 안내](https://www.gran-turismo.com/us/gt7/apex/how_to_get_started/advice_for_beginners/01)와 [공개 버튼 배치](https://keymap.io/controls/gran-turismo-7/)를 참고했다. 키보드와 연습용 단축키는 이 프로젝트의 설정이다. 실제 패드나 휠을 연결한 시험은 진행하지 않았다.
 
@@ -140,13 +144,14 @@
 저장소 루트에서 아래 명령을 실행한다. 영상 생성은 FFmpeg를 사용하며 결과는 프로젝트의 `Saved` 폴더에 저장한다. 실시간 시험은 기본 오디오 장치로 소리를 출력한다.
 
 ```powershell
-node --test tools/hud.test.cjs tools/drive.test.cjs tools/sound.test.cjs tools/stream.test.cjs tools/simulator.test.cjs
+node --test tools/hud.test.cjs tools/drive.test.cjs tools/sound.test.cjs tools/stream.test.cjs tools/simulator.test.cjs tools/mfd.test.cjs
 .\Unreal\DrivingHUD\Verify.ps1
 .\Unreal\DrivingHUD\Verify.ps1 -FullHD
 .\Unreal\DrivingHUD\Verify.ps1 -LiveAudio
 .\Unreal\DrivingHUD\Verify.ps1 -Capture
 .\Unreal\DrivingHUD\Verify.ps1 -Bumper -FullHD
 .\Unreal\DrivingHUD\Verify.ps1 -Bumper -Capture
+.\Unreal\DrivingHUD\Verify.ps1 -MfdTour
 .\Unreal\DrivingHUD\Verify.ps1 -GaugeSurvey -FullHD
 .\Unreal\DrivingHUD\Verify.ps1 -GaugeTour
 .\Unreal\DrivingHUD\Verify.ps1 -TrackSurvey -FullHD
@@ -158,6 +163,8 @@ node --test tools/hud.test.cjs tools/drive.test.cjs tools/sound.test.cjs tools/s
 **14초 주행 영상**은 UE에서 W·S·A·D 키 이벤트를 보내 촬영했다. 60Hz 입력과 30fps 화면을 저장하고, 오디오 장치에 보내기 직전의 PCM을 결합했다. 실시간 동작은 별도로 15초 동안 확인했다. 로그의 empty는 새 오디오 데이터가 도착했을 때 재생 중인 버퍼가 비어 있던 횟수다.
 
 **범퍼 시점**은 보닛 시점보다 38cm 낮다. 3D 차체를 감추고 UE 후방 카메라의 960×160 출력을 좌우 반전해 화면 위에 표시한다. `-Bumper`는 주행 검사나 녹화를 이 시점에서 시작한다. `-LiveAudio`는 V를 두 번 눌러 시점 전환 순서도 검사한다.
+
+**다기능 표시 검사**는 `-MfdTour`로 실행한다. [입력 생성기](../../tools/mfd-drive.cjs)가 두 바퀴의 조향·가감속과 페이지·밸런스 조작을 준비한다. UE와 웹에서 각각 8,600프레임을 계산하고 차량 상태 22개 항목과 마지막 기록표를 비교한다. 마지막 26초는 `Saved/mfd-drive.mp4`에 저장한다.
 
 **계기판 비교**에서 `-GaugeSurvey`는 계기의 표시 조건과 숫자를 확인하고 6장을 저장한다. `-GaugeTour`는 세 표본의 1,920프레임과 기존 합성기의 출력을 `Saved/gauges.mp4`에 담는다. 원본 영상 파일 없이 Node.js와 FFmpeg로 재현할 수 있다.
 

@@ -17,7 +17,7 @@ public:
 
 struct FDriveSession
 {
-    int32 Frame=0, Gear=1, Shift=0;
+    int32 Frame=0, Gear=1, Shift=0, Page=0, Bias=0;
     bool Auto=true, Downshift=false, Invalid=false;
     double V=0, Rpm=950, Accel=0, Brake=0, Turn=0, Station=-36.1, Offset=2.45, Yaw=0;
     double Odometer=0, Fuel=100;
@@ -55,7 +55,11 @@ private:
     UPROPERTY() TObjectPtr<class USceneCaptureComponent2D> Rear;
     void SelectView(bool UseBumper);
     void FollowVehicle();
+    void ReadDisplayKeys(APlayerController* PC);
     bool Survey=false, Tour=false, BodyStudy=false, GaugeTour=false;
+    bool MfdTour=false;
+    TArray<FString> MfdKeys;
+    int32 FilmStart=0, FilmLength=840;
     TArray<FString> TourFrames;
     void InspectTrack();
     void SaveGaugeFrame(int32 Width,int32 Height,const TArray<FColor>& Pixels);
@@ -71,6 +75,6 @@ private:
     void Exercise(APlayerController* PC);
     void Handle(int32 Sequence,const FString& Data);
     void Attach();
-    FString Step(APlayerController* PC);
+    FString Step(APlayerController* PC,int32 PreRoll=-1);
     void Inspect();
 };

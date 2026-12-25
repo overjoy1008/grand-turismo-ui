@@ -41,8 +41,16 @@ html[data-drive] #stage { position: fixed; inset: 0; min-height: 0 !important; o
 #driving .drive-start:disabled {opacity:.5;}
 .drive-pause {position:absolute; left:50%; top:10px; transform:translateX(-50%); background:#0006; opacity:0;}
 .drive-pause:hover,.drive-pause:focus-visible {opacity:1;}
-.drive-touch {display:none;}
+.drive-mfd-help {font-size:13px;line-height:1.75;color:#c8cdd3;margin:0 0 14px}
+.drive-mfd-help b {color:white}
+.drive-mfd,.drive-touch {display:none;}
 @media(pointer:coarse) {
+  .drive-mfd {display:flex;gap:4px;position:absolute;right:2vw;top:40%}
+  .drive-mfd button {touch-action:none;background:#10141acc;width:42px;padding:0}
+  .drive-mfd button:active {background:#fff;color:black!important}
+  @media (orientation:portrait) {
+    .drive-mfd {top:16%;left:50%;right:auto;transform:translateX(-50%)}
+  }
   .drive-touch {position:absolute; inset:auto 2vw 23%; display:flex; justify-content:space-between;}
   .drive-touch button {touch-action:none; background:#10141aa6; width:clamp(54px,10vw,84px); height:clamp(54px,10vw,84px); border-radius:50%; margin:2px; border:1px solid #ffffff6b; font-weight:700;}
   .drive-touch button.engaged {background:#f6f7fa; color:#10141a!important;}

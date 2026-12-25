@@ -18,6 +18,15 @@ void ADrivingMode::Exercise(APlayerController* PC)
     Hold(EKeys::W,3.9,10.5);
     if (LiveTime<8) Hold(EKeys::V,4.5,4.68);
     else Hold(EKeys::V,11.4,11.58);
+    // In the default pass V enters the bumper view at 4.5. Repeat in
+    // reverse order with -Bumper to verify the bonnet controls stay intact.
+    Hold(EKeys::J,4.9,5.04);
+    Hold(EKeys::I,5.2,5.34);
+    Hold(EKeys::Gamepad_DPad_Up,5.5,5.64);
+    Hold(EKeys::Gamepad_DPad_Left,5.8,5.94);
+    Hold(EKeys::L,6.1,6.24);
+    Hold(EKeys::K,6.65,6.79);
+    Hold(EKeys::Gamepad_DPad_Right,7.9,8.04);
     Hold(EKeys::S,10.5,12);
     Hold(EKeys::D,10.8,11.2);
     Hold(EKeys::E,6.3,6.45);
@@ -34,9 +43,9 @@ void ADrivingMode::Exercise(APlayerController* PC)
     Hold(EKeys::Enter,14.1,14.25);
     if (LiveTime>=SmokePhase*.5)
     {
-        UE_LOG(LogTemp,Display,TEXT("DriveCheck %.1f F%d speed%.1f G%d AT%d steer%.2f brake%.2f radar%d sound%d paused%d audio%d empty%d seq%d"),
-            LiveTime,Session.Frame,Session.V*3.6,Session.Gear,Session.Auto,Session.Turn,Session.Brake,Radar,Layers,Paused,
-            Output && Output->IsPlaying(),EmptyBuffers,Received);
+        UE_LOG(LogTemp,Display,TEXT("DriveCheck %.1f F%d speed%.1f G%d AT%d steer%.2f brake%.2f radar%d sound%d paused%d audio%d empty%d seq%d page%d bias%d"),
+            LiveTime,Session.Frame,Session.V*3.6,Session.Gear,Session.Auto,Session.Turn,Session.Brake,Bumper?Session.Page==1:Radar,Layers,Paused,
+            Output && Output->IsPlaying(),EmptyBuffers,Received,Session.Page,Session.Bias);
         if (SmokePhase++>=30) FPlatformMisc::RequestExit(false);
     }
 }

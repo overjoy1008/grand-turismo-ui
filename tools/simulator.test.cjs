@@ -34,7 +34,7 @@ test("browser delivers the UE DriveCapture channels at 60 Hz", () => {
   const game = new SimulatorCar(DrivePath);
   const frames = Array.from({length:840}, (_,i) => game.step(driveCapture(i)));
   for (const row of expected) {
-    assert.deepEqual(frames[row[0]].map((x,i) => +x.toFixed(digits[i])),row);
+    assert.deepEqual(frames[row[0]].map((x,i) => +x.toFixed(digits[i]??0)),[...row,0,0]);
   }
   assert.ok(frames.slice(0,252).every(row => row[1]===DrivePath.grid && !row[4]));
   assert.ok(frames[252][4]>0);
@@ -50,11 +50,11 @@ test("manual shift, handbrake, radar and audio mask survive the live packet", ()
   const row = game.step({gas:.6,turn:.5,hand:true});
   assert.deepEqual(row.slice(6,9),[2,0,.6]);
   assert.ok(row[10]>0 && row[10]<.5 && row[11]>0);
-  assert.deepEqual(row.slice(15),[1,0,1,5,1]);
+  assert.deepEqual(row.slice(15),[1,0,1,5,1,0,0]);
   game.reset();
   const start = game.step({});
   assert.deepEqual(start.slice(0,8),[0,DrivePath.grid,2.45,0,0,950,1,1]);
-  assert.deepEqual(start.slice(15),[0,0,0,5,0]);
+  assert.deepEqual(start.slice(15),[0,0,0,5,0,0,0]);
 });
 
 test("reverse wraps the previous straight, recovery marks this lap invalid", () => {

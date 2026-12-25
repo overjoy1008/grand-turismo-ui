@@ -98,7 +98,13 @@ const RoundInstrument = (() => {
       this.innerHTML=`<div class="mfd-heading">Brake Balance</div>
         <svg viewBox="-138 -112 276 154" aria-hidden="true">
          <path fill="none" stroke="#f3255c" d="${arc(100,210,330)}" stroke-width="4"/>
-         <path d="M0 -89v11" stroke="white" stroke-width="14" transform="rotate(${bias*12})"/>
+         <g fill="none" stroke="white" stroke-width="14">
+           ${Array.from({length:11},(_,i)=>`<path d="M0 -94v8" opacity="${i===5+bias?1:.12}" transform="rotate(${(i-5)*11})"/>`).join("")}
+         </g>
+         <g fill="white">
+           <circle cy="-56" r="11" fill="#0005"/><circle cy="23" r="11" fill="#0005"/>
+           <path d="M-5 -52L0 -61L5 -52Z M-5 19L0 28L5 19Z"/>
+         </g>
          <text x="-87" y="-15">FRONT</text><text x="87" y="-15">REAR</text>
          <text y="-13" class="bias-value">${bias}</text>
         </svg>`;
@@ -110,15 +116,16 @@ const RoundInstrument = (() => {
       if(!data || data===this.source) return;
       this.source=data;
       this.innerHTML='<div class="mfd-heading">Session Best</div><div class="sector-list"></div>';
-      for(const [label,time,delta] of data){
+      for(const [label,time,delta,invalid] of data){
         const row=document.createElement("div");
         if(label==="BEST") row.className="best";
+        if(invalid) row.className="invalid";
         for(const text of [label,time,delta??""]){
           const item=document.createElement("span");
           item.textContent=text;
           row.append(item);
         }
-        if(delta) row.lastChild.className=delta.startsWith("-")?"ahead":"behind";
+        if(delta) row.lastChild.className=delta.startsWith("-")?"ahead":delta.startsWith("+")?"behind":"equal";
         this.lastChild.append(row);
       }
     }

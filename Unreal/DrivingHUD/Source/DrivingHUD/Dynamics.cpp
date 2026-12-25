@@ -3,11 +3,15 @@
 
 // 60 Hz tick matches the web start cues and sound profile. Heading samples
 // come directly from DrivePath. Steering is relative to the road tangent.
-FString ADrivingMode::Step(APlayerController* PC)
+FString ADrivingMode::Step(APlayerController* PC,int32 PreRoll)
 {
     auto& S=Session;
-    auto Key=[PC](FKey K){return PC->IsInputKeyDown(K);};
-    auto Axis=[PC](FKey K){return double(PC->GetInputAnalogKeyState(K));};
+    auto Key=[PC,PreRoll](FKey K){
+        if (PreRoll<0) return PC->IsInputKeyDown(K);
+        const int Mask=K==EKeys::W?1:K==EKeys::S?2:K==EKeys::A?4:K==EKeys::D?8:0;
+        return (PreRoll&Mask)!=0;
+    };
+    auto Axis=[PC,PreRoll](FKey K){return PreRoll<0?double(PC->GetInputAnalogKeyState(K)):0.;};
     const bool Hand=Key(EKeys::SpaceBar)||Key(EKeys::Gamepad_FaceButton_Right);
     const bool Reverse=Key(EKeys::R)||Key(EKeys::Gamepad_FaceButton_Top);
     double Gas=Key(EKeys::W)?1.:Axis(EKeys::Gamepad_RightTriggerAxis);
@@ -48,7 +52,14 @@ FString ADrivingMode::Step(APlayerController* PC)
     const double Blip=S.Downshift && S.Shift>=7 ? FMath::Min(.66,(12-S.Shift)*.165) : 0;
     const double Pedal=FMath::Max(S.Accel,Blip);
     const double Cut=Kph>Redline[S.Gear]?1:S.Shift>10?2./3:S.Shift>8?1.:0.;
-    const double Abs=S.V>4 && S.Brake>.88?.165+.045*FMath::Sin(S.Frame*1.21):0;
+    // Same front/rear calibration and axle ABS thresholds as SimulatorCar.
+    const double Front=.60-.02*S.Bias;
+    const double Pulse=.165+.045*FMath::Sin(S.Frame*1.21);
+    auto Release=[&](double Demand){
+        return S.V>4 && Demand>.88 ? 1-(1-Pulse)/FMath::Max(1.,Demand) : 0.;
+    };
+    const double Abs=S.Bias==0 ? Release(S.Brake) :
+        Front*Release(S.Brake*Front/.60)+(1-Front)*Release(S.Brake*(1-Front)/.40);
     const double Load=Pedal*(1-Cut);
     const double Idle=950+(Launch?2190:6980)*Pedal;
     const double Aim=FMath::Clamp(FMath::Max(Idle,8000*Kph/Redline[S.Gear])+Blip*920,950.,8100.);
@@ -59,7 +70,8 @@ FString ADrivingMode::Step(APlayerController* PC)
     if (Launch) S.V=FMath::Max(0.,S.V+Acceleration/60);
     const double Ds=S.V/60*(S.Gear?1:-1);
     const double H=Heading(S.Station);
-    const double Curvature=FMath::Min(.23,(Edge>6.5?6.:12.)/(1+S.V*S.V))*S.Turn*(Hand?1.5:1.);
+    const double Response=1+.03*S.Bias*S.Brake*FMath::Min(1.,S.V/8);
+    const double Curvature=FMath::Min(.23,(Edge>6.5?6.:12.)/(1+S.V*S.V))*S.Turn*(Hand?1.5:1.)*Response;
     const double Bend=Heading(S.Station+1)-H;
     const double Last=S.Station;
     S.Station+=Ds*FMath::Cos(S.Yaw)/FMath::Max(.5,1-S.Offset*Bend);
@@ -76,9 +88,10 @@ FString ADrivingMode::Step(APlayerController* PC)
     S.Odometer+=FMath::Abs(Ds);
     S.Fuel=FMath::Max(0.,S.Fuel-Load*FMath::Abs(Ds)*.001);
     const bool Slip=Hand || S.V*S.V*FMath::Abs(Curvature)>9;
-    const FString Frame=FString::Printf(TEXT("[%d,%.5f,%.5f,%.6f,%.4f,%.3f,%d,%d,%.5f,%.5f,%.5f,%.5f,%.5f,%.3f,%.3f,%d,%d,%d,%d,%d]"),
+    const FString Frame=FString::Printf(TEXT("[%d,%.5f,%.5f,%.6f,%.4f,%.3f,%d,%d,%.5f,%.5f,%.5f,%.5f,%.5f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d]"),
         S.Frame++,S.Station,S.Offset,S.Yaw,S.V*3.6,S.Rpm,S.Gear,int(S.Auto),Pedal,S.Brake,S.Turn,Cut,Abs,
-        S.Odometer,S.Fuel,int(Slip),int(S.Invalid),int(Radar),Layers,int(Hand));
+        S.Odometer,S.Fuel,int(Slip),int(S.Invalid),int(Radar),Layers,int(Hand),S.Page,S.Bias);
     if (Last>=0 && FMath::FloorToInt(Last/1240)<FMath::FloorToInt(S.Station/1240)) S.Invalid=false;
+    if (MfdTour) UE_LOG(LogTemp,Display,TEXT("MfdPacket %s"),*Frame);
     return Frame;
 }

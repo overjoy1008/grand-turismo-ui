@@ -1,7 +1,7 @@
 param([switch]$Capture, [switch]$LiveAudio, [switch]$FullHD, [switch]$TrackSurvey, [switch]$TrackTour,
-    [switch]$BodySurvey, [switch]$BodyTour, [switch]$Bumper, [switch]$GaugeSurvey, [switch]$GaugeTour)
+    [switch]$BodySurvey, [switch]$BodyTour, [switch]$Bumper, [switch]$GaugeSurvey, [switch]$GaugeTour, [switch]$MfdTour)
 $ErrorActionPreference = 'Stop'
-$pass = @('Capture','LiveAudio','TrackSurvey','TrackTour','BodySurvey','BodyTour','GaugeSurvey','GaugeTour') | Where-Object { $PSBoundParameters[$_] }
+$pass = @('Capture','LiveAudio','TrackSurvey','TrackTour','BodySurvey','BodyTour','GaugeSurvey','GaugeTour','MfdTour') | Where-Object { $PSBoundParameters[$_] }
 if (@($pass).Count -gt 1 -and $pass) {
     throw 'Choose one capture or verification mode at a time.'
 }
@@ -22,6 +22,13 @@ elseif ($study) {
     $flags += "-$pass"
 }
 else { $flags += @('-DriveVerify','-NoSound') }
+if ($MfdTour) {
+    $Bumper=$true
+    $Capture=$true
+    $flags += '-MfdTour'
+    & node "$PSScriptRoot\..\..\tools\mfd-drive.cjs"
+    if ($LASTEXITCODE) { throw 'Could not prepare MFD inputs.' }
+}
 if ($Capture) { $flags += '-DriveCapture' }
 if ($GaugeSurvey) { $flags += '-GaugeSurvey' }
 if ($GaugeTour) { $flags += '-GaugeTour' }
@@ -67,6 +74,12 @@ if ($LiveAudio) {
     $switches=([regex]::Matches($text,"DrivingHUD view (bumper|bonnet) mirror [01]") | ForEach-Object { $_.Groups[1].Value }) -join ','
     $expected=if ($Bumper) { 'bumper,bonnet,bumper' } else { 'bumper,bonnet' }
     if ($switches -ne $expected) { throw "Unexpected view sequence $switches in $log" }
+    if (!$Bumper) {
+        foreach ($state in 'page3 bias1','page3 bias2','page2 bias2','page0 bias1','page1 bias1','page2 bias1') {
+            if (!$text.Contains($state)) { throw "Missing MFD state $state in $log" }
+        }
+    }
+    if ($text -notmatch 'DriveCheck 15\.0 [^\r\n]*page0 bias0') { throw "MFD did not reset in $log" }
     if ($text -match 'DriveCheck [^\r\n]*empty[1-9]') { throw "Empty audio queue during drive in $log" }
     foreach ($state in 'audio1','G2 AT0','brake1.00','radar1','sound11','paused1','G0','DriveCheck 15.0') {
         if (!$text.Contains($state)) { throw "Missing state $state" }
@@ -87,11 +100,18 @@ if ($study) {
     Write-Output "Verified $count native circuit views."
     return
 }
-if (!$text.Contains('DrivingHUD completed 840 frames')) { throw "No completed drive in $log" }
+$seconds=if ($MfdTour) {26} else {14}
+if (!$text.Contains("DrivingHUD completed $($seconds*60) frames")) { throw "No completed drive in $log" }
+if ($MfdTour) {
+    & node "$PSScriptRoot\..\..\tools\mfd-drive.cjs" "$saved\Logs\$log"
+    if ($LASTEXITCODE) { throw 'MFD parity check failed.' }
+}
 if ($Capture) {
     $files = Get-ChildItem "$saved\drive-????.png" | Where-Object LastWriteTime -ge $start
-    if ($files.Count -ne 420 -or (Get-Item "$saved\stereo.pcm").Length -ne 1792000) { throw 'Capture incomplete' }
-    & ffmpeg -hide_banner -loglevel error -y -framerate 30 -i "$saved\drive-%04d.png" -f s16le -ar 32000 -ac 2 -i "$saved\stereo.pcm" -t 14 -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart -c:a aac -b:a 160k "$saved\driving-hud.mp4"
+    if ($files.Count -ne 30*$seconds -or (Get-Item "$saved\stereo.pcm").Length -ne 128000*$seconds) { throw 'Capture incomplete' }
+    $result=if ($MfdTour) {'mfd-drive.mp4'} else {'driving-hud.mp4'}
+    $quality=if ($MfdTour) {20} else {17}
+    & ffmpeg -hide_banner -loglevel error -y -framerate 30 -i "$saved\drive-%04d.png" -f s16le -ar 32000 -ac 2 -i "$saved\stereo.pcm" -t $seconds -c:v libx264 -pix_fmt yuv420p -crf $quality -movflags +faststart -c:a aac -b:a 160k "$saved\$result"
     if ($LASTEXITCODE) { throw "Encode failed ($LASTEXITCODE)" }
     return
 }

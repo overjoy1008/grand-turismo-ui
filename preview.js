@@ -129,9 +129,24 @@ const monzaBest=[["1","0:35.171","-0.355"],["–","–:––.–––"],["–"
 let drawRear, driveRPM, livePose, currentRun, motorTrace, traceOwner;
 function bumperActive() { return instruments.dataset.cluster==="bumper"; }
 
-function updateRound(frame,liveRPM) {
+const mfdNav=document.querySelector("#mfd-nav");
+const mfdPages=["Track Map","Radar","Session Best","Brake Balance"];
+let latestDrive;
+function updateRound(frame,liveRPM,live) {
   if (liveRPM!=null) driveRPM=liveRPM;
-  if(bumperActive() || instruments.dataset.view==="mfd"){
+  if(live) latestDrive=live;
+  const active=bumperActive() && latestDrive?.page!=null && instruments.dataset.view==="both";
+  if(active){
+    const {page,bias,timing}=latestDrive;
+    if(instruments.dataset.mfd!==String(page)){
+      instruments.dataset.mfd=String(page);
+      mfdNav.hidden=false;
+      mfdNav.setAttribute("page",String(page+1));
+      mfdNav.querySelector(".map-title").textContent=mfdPages[page];
+    }
+    balancePage.update(page===3 ? bias : null);
+    sectorPage.update(page===2 ? timing.sectors : null);
+  } else if(bumperActive() || instruments.dataset.view==="mfd"){
     balancePage.update(clip?.balance);
     sectorPage.update(clip?.dial?monzaBest:null);
   }
@@ -181,6 +196,10 @@ function paintRear(state){
 function setDriveCluster(layout) {
   const bumper=layout==="bumper", alternate=layout==="alternate";
   instruments.dataset.cluster=layout;
+  if(!bumper){
+    delete instruments.dataset.mfd;
+    mfdNav.hidden=true;
+  }
   selectButton(document.querySelector("#layout"),layout);
   steering.setAttribute("variant",alternate?"alternate":"original");
   pedals.setAttribute("layout",alternate?"horizontal":"vertical");
